@@ -469,12 +469,6 @@ function viewProperty() {
 /* ---------- tools ---------- */
 function viewTools() {
   setTop(t('tlTitle'));
-  function dl(tk, dk, file) {
-    return '<div class="card" style="padding:17px 18px">' +
-      '<div class="ctitle" style="font-size:16.5px">' + t(tk) + '</div>' +
-      '<div class="cdesc">' + t(dk) + '</div>' +
-      '<a class="btn teal" href="' + file + '" download>' + t('dlBtn') + '</a></div>';
-  }
   viewEl.innerHTML =
     '<a class="linkcard" href="#/book">' +
     '<div class="t">' + t('bkTitle') + '</div><div class="d">' + t('tlBookD') + '</div></a>' +
@@ -482,12 +476,7 @@ function viewTools() {
     '<div class="t">' + t('tlInsT') + '</div><div class="d">' + t('tlInsD') + '</div></a>' +
     '<a class="linkcard" href="speed.html">' +
     '<div class="t">' + t('tlSpeedT') + '</div><div class="d">' + t('tlSpeedD') + '</div></a>' +
-    '<div class="sect">' + t('dlSect') + '</div>' +
-    dl('sBookT', 'sBookD', 'qc-health-booking.user.js') +
-    dl('sChessT', 'sChessD', 'cma-fqe-chess-lookup.user.js') +
-    dl('sTqT', 'sTqD', 'tq-tennis-lookup.user.js') +
-    dl('sSpeedT', 'sSpeedD', 'tennis-speed.user.js') +
-    '<div class="note">' + t('tlInstall') + '</div>';
+    '';
 }
 
 /* ---------- router + language ---------- */
