@@ -13,6 +13,7 @@ main { max-width: 620px; margin: 0 auto; padding: 18px 14px 40px;}
 @media (min-width: 900px) {
   main { max-width: 1180px; }
   .secs { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  .secs > section:first-child { grid-column: 1 / -1; }
 }
 .backlink { display: inline-block; color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; margin-bottom: 10px;}
 h1 { font-size: 21px; margin: 4px 0 6px; color: #fff;}
@@ -37,11 +38,16 @@ h1 { font-size: 21px; margin: 4px 0 6px; color: #fff;}
 section { margin-bottom: 20px;}
 .sectitle { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #fff; margin: 4px 2px 10px; }
 .sectitle::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(45,212,191,.55), transparent); }
-.actbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; padding: 10px 0; margin-bottom: 14px;
-  background: linear-gradient(180deg, rgba(11,16,38,.96), rgba(11,16,38,.88)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.actbar button { flex: 1; padding: 12px; border-radius: 12px; font-size: 15.5px; font-weight: 700; cursor: pointer; }
-#copyBtnTop { border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
-#shareBtnTop { border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; }
+.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.fab button { position: relative; width: 56px; height: 56px; border-radius: 50%; padding: 0 !important;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.5); margin-top: 0 !important; }
+.fab .tip { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; background: rgba(10,16,40,.95); color: #e6f4ff; border: 1px solid rgba(45,212,191,.4);
+  padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .15s; }
+.fab button:hover .tip, .fab button:focus-visible .tip { opacity: 1; }
 .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px; padding: 14px; margin-bottom: 10px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.35);}
 .card h3 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; color: #fff;}
 .rm { border: 1px solid rgba(255,255,255,.3); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; color: #fca5a5;}
@@ -72,8 +78,8 @@ input[type="date"] { min-width: 0;}
 .add { width: 100%; padding: 11px; border: 1.5px dashed rgba(45,212,191,.6); background: rgba(45,212,191,.08); color: #5eead4; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer;}
 .scanbtn,.decbtn { padding: 9px 14px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;}
 .decbtn { margin-top: 0; flex: none;}
-#copyBtn { width: 100%; padding: 15px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 6px;}
-#shareBtn { width: 100%; padding: 14px; border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;}
+#copyBtn { padding: 13px 20px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 6px;}
+#shareBtn { padding: 13px 20px; border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;}
 .req { color: #f87171; margin-left: 2px; }
 .fld.reqerr { background: rgba(239,68,68,.14); }
 .fld.reqerr > span { background: rgba(239,68,68,.20); color: #fca5a5; }
@@ -102,7 +108,6 @@ input[type="date"] { min-width: 0;}
 <button type="button" data-lang="en" class="on">English</button>
 </div>
 
-<div class="actbar"><button type="button" id="copyBtnTop" data-i18n="copy"></button><button type="button" id="shareBtnTop" style="display:none"></button></div>
 <label class="autop"><input type="checkbox" id="autoParse" checked><span data-i18n="autoParse"></span></label>
 
 <div class="secs">
@@ -116,7 +121,7 @@ input[type="date"] { min-width: 0;}
 </section>
 
 <section>
-<h2 class="sectitle">🪪 <span data-i18n="driver"></span></h2>
+<h2 class="sectitle">🔑 <span data-i18n="driver"></span></h2>
 <div id="drivers"></div>
 <button type="button" class="add" id="addDriver" data-i18n="addDriver"></button>
 </section>
@@ -133,8 +138,8 @@ input[type="date"] { min-width: 0;}
 <button type="button" class="add" id="addProp" data-i18n="addProp"></button>
 </section>
 
-<button type="button" id="copyBtn" data-i18n="copy"></button>
-<button type="button" id="shareBtn" style="display:none"></button>
+<div class="fab"><button type="button" id="copyBtn" aria-label="Copy">📋<span class="tip" data-i18n="copy"></span></button>
+<button type="button" id="shareBtn" aria-label="Share" style="display:none">📤<span class="tip" id="shareTip"></span></button></div>
 <div id="copyMsg"></div>
 <textarea id="outText" rows="12" readonly></textarea>
 <p class="priv" data-i18n="priv"></p>
@@ -650,13 +655,11 @@ return navigator.canShare({ files: [probe] });
 function shareMode() { return shareSupported()? 'share': 'download';}
 function applyShareMode() {
 var label = t(shareMode() === 'share'? 'shareFile': 'dlFile');
-['shareBtn', 'shareBtnTop'].forEach(function (id) {
+['shareBtn'].forEach(function (id) {
 var b = document.getElementById(id);
-if (b) { b.style.display = 'block'; b.textContent = label; }
+if (b) { b.style.display = 'flex'; } var tip = document.getElementById('shareTip'); if (tip) tip.textContent = label;
 });
 }
-document.getElementById('copyBtnTop').addEventListener('click', function () { document.getElementById('copyBtn').click(); });
-document.getElementById('shareBtnTop').addEventListener('click', function () { document.getElementById('shareBtn').click(); });
 applyShareMode();
 function shareFileName() {
 var n = clientInfo().name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
