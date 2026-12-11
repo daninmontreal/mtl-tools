@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>网球战术板 / Tennis Tactics Board</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .stage { display: flex; gap: 10px; align-items: flex-start; justify-content: center; }
+  .bar { display: flex; flex-direction: column; gap: 8px; width: 92px; flex: none; }
+  .bar button { border: 1px solid rgba(45,212,191,.45); background: rgba(10,16,40,.78); color: #e6f4ff;
+    border-radius: 12px; padding: 9px 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .bar button.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .bar .sep { height: 1px; background: rgba(255,255,255,.2); margin: 2px 4px; }
+  #court { position: relative; flex: 1; max-width: 460px; aspect-ratio: 40/84; max-height: 78dvh;
+    border-radius: 10px; overflow: hidden; touch-action: none; border: 3px solid rgba(255,255,255,.85); }
+  #court.grass { background: repeating-linear-gradient(0deg, #2e7d32 0 8.33%, #2a7230 8.33% 16.66%); }
+  #court.hard { background: #2f6fb2; }
+  #court.clay { background: #c25e33; }
+  #court svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .zone { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(255,255,255,.75); }
+  .zone { transition: filter .15s; }
+  .zone span { position: absolute; left: 6px; top: 4px; font-size: 13px; font-weight: 700;
+    color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); opacity: 0; transition: opacity .15s; }
+  .zone:hover span { opacity: 1; }
+  .zone:hover { background: rgba(255,255,255,.14); }
+  .tri { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .tri polygon { fill: rgba(168,85,247,.45); stroke: rgba(255,255,255,.9); stroke-width: .5; stroke-dasharray: 2 1.2; }
+  .tri text { fill: #fff; font-size: 3.2px; font-weight: 700; text-anchor: middle;
+    paint-order: stroke; stroke: rgba(0,0,0,.65); stroke-width: .7; opacity: 0; transition: opacity .15s; }
+  .tri:hover text { opacity: 1; }
+
+  .z-def { background: transparent; }
+  .z-rally { background: transparent; }
+  .z-atk { background: transparent; }
+  .z-net { background: transparent; }
+  .tok { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;
+    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 3;
+    border: 2.5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.45); color: #fff; }
+  .tok:active { cursor: grabbing; z-index: 5; }
+  .tok.ours { background: #2563eb; }
+  .tok.opp { background: #dc2626; }
+  .tok.me { background: #a855f7; font-size: 20px; border-color: #facc15; }
+  .tok.ball { background: #d9f99d; font-size: 20px; border-color: #365314; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  .tok.sel { outline: 3px solid #facc15; outline-offset: 2px; }
+  .hint { text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin-top: 12px; line-height: 1.7; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.8); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; vertical-align: -2px; margin-right: 5px; }
+  @media (max-width: 560px) {
+    main { padding: 10px 8px 24px; }
+    .bar { width: 78px; }
+    .bar button { font-size: 12px; padding: 8px 2px; }
+    .tok { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" id="backLink" href="index.html#/tools"></a>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="stage">
+    <div class="bar" id="bar"></div>
+    <div id="court" class="hard"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <p class="hint" id="hint"></p>
+</main>
+<script>
+var STR = {
+  zh: { back: '‹ 返回工具', title: '🎾 网球战术板',
+    grass: '🌱 草地', hard: '🔵 硬地', clay: '🟠 红土', zones: '战术区域',
+    addOurs: '＋ 我方', addOpp: '＋ 对方', addBall: '＋ 网球', addMe: '＋ 我',
+    del: '删除选中', clear: '清空', reset: '恢复默认',
+    hint: '拖动球员和网球摆放；区域按纵深分：防守（底线后）→ 相持（底线附近）→ 进攻/过渡（底线到发球线）→ 网前（发球线内）。',
+    lgOurs: '我方', lgOpp: '对方', lgMe: '我', lgBall: '网球',
+    zDef: '防守区', zRally: '相持区', zAtk: '进攻/过渡区', zNet: '网前区', zTri: '⚠ 三角禁区：别打进来' },
+  en: { back: '‹ Tools', title: '🎾 Tennis Tactics',
+    grass: '🌱 Grass', hard: '🔵 Hard', clay: '🟠 Clay', zones: 'Zones',
+    addOurs: '+ Ours', addOpp: '+ Opponent', addBall: '+ Ball', addMe: '+ Me',
+    del: 'Delete selected', clear: 'Clear', reset: 'Reset',
+    hint: 'Drag players and the ball. Depth zones: Defence (behind baseline) → Rally (at baseline) → Attack/Transition (baseline to service line) → Net (inside service line).',
+    lgOurs: 'Ours', lgOpp: 'Opponent', lgMe: 'Me', lgBall: 'Ball',
+    zDef: 'Defence', zRally: 'Rally', zAtk: 'Attack/Transition', zNet: 'Net', zTri: '⚠ No-hit triangle' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function t(k) { return STR[LANG][k] || k; }
+function $(id) { return document.getElementById(id); }
+var court = $('court'), sel = null, counters = {}, surface = 'hard', showZones = true;
+/* court geometry: viewBox 40 x 84; playing court x 2..38 (doubles), y 3..81;
+   baselines y=3/81, service lines y=24.4/59.6, net y=42, singles x 6.1/33.9, centre x=20 */
+var LINES = '<svg viewBox="0 0 40 84" preserveAspectRatio="none">' +
+  '<g fill="none" stroke="rgba(255,255,255,.9)" stroke-width="0.28">' +
+  '<rect x="2" y="3" width="36" height="78"/>' +
+  '<line x1="6.1" y1="3" x2="6.1" y2="81"/><line x1="33.9" y1="3" x2="33.9" y2="81"/>' +
+  '<line x1="6.1" y1="24.4" x2="33.9" y2="24.4"/><line x1="6.1" y1="59.6" x2="33.9" y2="59.6"/>' +
+  '<line x1="20" y1="24.4" x2="20" y2="59.6"/>' +
+  '<line x1="19.4" y1="3" x2="20.6" y2="3"/><line x1="19.4" y1="81" x2="20.6" y2="81"/>' +
+  '</g>' +
+  '<rect x="0" y="41.6" width="40" height="0.8" fill="rgba(20,20,20,.85)"/>' +
+  '<rect x="0" y="41.6" width="40" height="0.22" fill="#fff"/>' +
+  '</svg>';
+/* zone bands (% of height): top half mirrored */
+function zoneBands() {
+  if (!showZones) return '';
+  var bands = [
+    ['z-def', 0, 3.6, 'zDef'], ['z-rally', 3.6, 14, 'zRally'],
+    ['z-atk', 14, 29, 'zAtk'], ['z-net', 29, 50, 'zNet'],
+    ['z-net', 50, 71, 'zNet'], ['z-atk', 71, 86, 'zAtk'],
+    ['z-rally', 86, 96.4, 'zRally'], ['z-def', 96.4, 100, 'zDef']
+  ];
+  return bands.map(function (b) {
+    return '<div class="zone ' + b[0] + '" style="top:' + b[1] + '%;height:' + (b[2] - b[1]) + '%"><span>' + t(b[3]) + '</span></div>';
+  }).join('');
+}
+function drawCourt() {
+  var toks = Array.prototype.slice.call(court.querySelectorAll('.tok'));
+  court.className = surface;
+  court.innerHTML = zoneBands() + LINES + (showZones ?
+    '<svg class="tri" viewBox="0 0 40 84" preserveAspectRatio="none" style="pointer-events:none">' +
+    '<polygon points="10,11 30,11 20,38"/><polygon points="10,73 30,73 20,46"/>' +
+    '</svg>' : '');
+  toks.forEach(function (d) { court.appendChild(d); });
+}
+function applyLang() {
+  $('backLink').textContent = t('back'); $('ptitle').textContent = t('title');
+  document.title = t('title'); $('hint').textContent = t('hint');
+  $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  buildBar(); buildLegend(); drawCourt();
+}
+function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+function buildLegend() {
+  $('legend').innerHTML =
+    '<span><i style="background:#2563eb"></i>' + t('lgOurs') + '</span>' +
+    '<span><i style="background:#dc2626"></i>' + t('lgOpp') + '</span>' +
+    '<span><i style="background:#a855f7"></i>' + t('lgMe') + '</span>' +
+    '<span><i style="background:#d9f99d"></i>' + t('lgBall') + '</span>';
+}
+function buildBar() {
+  var items = [
+    ['grass', function () { surface = 'grass'; buildBar(); drawCourt(); }, surface === 'grass'],
+    ['hard', function () { surface = 'hard'; buildBar(); drawCourt(); }, surface === 'hard'],
+    ['clay', function () { surface = 'clay'; buildBar(); drawCourt(); }, surface === 'clay'],
+    ['zones', function () { showZones = !showZones; buildBar(); drawCourt(); }, showZones],
+    null,
+    ['addOurs', function () { addTok('ours', 50, 88); }],
+    ['addOpp', function () { addTok('opp', 50, 12); }],
+    ['addBall', function () { addTok('ball', 50, 50); }],
+    ['addMe', function () { addTok('me', 8, 97); }],
+    null,
+    ['del', function () { if (sel) { sel.remove(); sel = null; } }],
+    ['clear', clearAll],
+    ['reset', resetBoard]
+  ];
+  var bar = $('bar'); bar.innerHTML = '';
+  items.forEach(function (it) {
+    if (!it) { var s = document.createElement('span'); s.className = 'sep'; bar.appendChild(s); return; }
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = t(it[0]);
+    if (it[2]) b.className = 'on';
+    b.addEventListener('click', it[1]); bar.appendChild(b);
+  });
+}
+function labelFor(kind) {
+  if (kind === 'ball') return '🎾';
+  if (kind === 'me') return '⭐';
+  counters[kind] = (counters[kind] || 0) + 1;
+  return counters[kind];
+}
+function addTok(kind, xPct, yPct, label) {
+  var d = document.createElement('div');
+  d.className = 'tok ' + kind;
+  d.textContent = label != null ? label : labelFor(kind);
+  d.style.left = xPct + '%'; d.style.top = yPct + '%';
+  court.appendChild(d);
+  makeDraggable(d);
+  return d;
+}
+function makeDraggable(d) {
+  d.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (sel) sel.classList.remove('sel');
+    sel = d; d.classList.add('sel');
+    d.setPointerCapture(e.pointerId);
+    var move = function (ev) {
+      var r = court.getBoundingClientRect();
+      var x = (ev.clientX - r.left) / r.width * 100;
+      var y = (ev.clientY - r.top) / r.height * 100;
+      d.style.left = Math.max(3, Math.min(97, x)) + '%';
+      d.style.top = Math.max(2, Math.min(98, y)) + '%';
+    };
+    var up = function () {
+      d.removeEventListener('pointermove', move);
+      d.removeEventListener('pointerup', up);
+      d.removeEventListener('pointercancel', up);
+    };
+    d.addEventListener('pointermove', move);
+    d.addEventListener('pointerup', up);
+    d.addEventListener('pointercancel', up);
+  });
+}
+court.addEventListener('pointerdown', function (e) {
+  if (!e.target.classList.contains('tok')) { if (sel) sel.classList.remove('sel'); sel = null; }
+});
+function clearAll() {
+  court.querySelectorAll('.tok').forEach(function (d) { d.remove(); });
+  sel = null; counters = {};
+}
+function resetBoard() {
+  clearAll();
+  addTok('opp', 50, 8, 1); counters.opp = 1;
+  addTok('me', 50, 92);
+  addTok('ball', 50, 50);
+}
+applyLang();
+resetBoard();
+</script>
+</body>
+</html>
