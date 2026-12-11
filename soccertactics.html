@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>足球战术板 / Soccer Tactics Board</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .bar button { border: 1px solid rgba(45,212,191,.45); background: rgba(10,16,40,.78); color: #e6f4ff;
+    border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .bar button:active { transform: scale(.96); }
+  .bar .sep { width: 1px; background: rgba(255,255,255,.2); margin: 4px 2px; }
+  #pitch { position: relative; width: 100%; aspect-ratio: 105/68; max-height: 72dvh; margin: 0 auto;
+    background: repeating-linear-gradient(90deg, #1d7a3a 0 10%, #1a6e34 10% 20%);
+    border: 3px solid rgba(255,255,255,.85); border-radius: 10px; overflow: hidden; touch-action: none; }
+  #pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tok { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;
+    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 2;
+    border: 2.5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.45); color: #fff; }
+  .tok:active { cursor: grabbing; z-index: 5; }
+  .tok.ours { background: #2563eb; }
+  .tok.opp { background: #dc2626; }
+  .tok.gk-ours { background: #f59e0b; color: #1a1a1a; }
+  .tok.gk-opp { background: #111827; color: #facc15; }
+  .tok.me { background: #a855f7; color: #fff; font-size: 20px; border-color: #facc15; }
+  .tok.ball { background: #fff; color: #111; font-size: 22px; border-color: #111; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  .tok.sel { outline: 3px solid #facc15; outline-offset: 2px; }
+  .stage { display: flex; flex-direction: column; }
+  /* phone: pitch always landscape, buttons as right rail */
+  @media (max-width: 760px) {
+    main { padding: 10px 8px 24px; }
+    .stage { flex-direction: row-reverse; align-items: stretch; gap: 8px; }
+    .bar { flex-direction: column; flex-wrap: nowrap; margin: 0; width: 76px; flex: none; overflow-y: auto; }
+    .bar button { padding: 9px 4px; font-size: 12.5px; border-radius: 12px; }
+    .bar .sep { width: auto; height: 1px; margin: 2px 4px; }
+    #pitch { flex: 1; min-width: 0; align-self: center; }
+    .tok { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 13px; }
+    .tok.ball { width: 30px; height: 30px; margin: -15px 0 0 -15px; font-size: 19px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    main { padding-top: 8px; }
+    .topbar { margin-bottom: 8px; }
+    #pitch { max-height: calc(100dvh - 130px); width: auto; margin: 0 auto; }
+    .stage { flex-direction: row-reverse; gap: 8px; }
+    .bar { flex-direction: column; flex-wrap: nowrap; margin: 0; width: 84px; flex: none; overflow-y: auto; }
+    .bar button { padding: 8px 4px; font-size: 12.5px; border-radius: 12px; }
+    .bar .sep { width: auto; height: 1px; margin: 2px 4px; }
+  }
+  #fmenu { display: none; background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.45);
+    border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  #fmenu.open { display: block; }
+  #fmenu .fh { font-size: 13px; color: rgba(255,255,255,.65); margin: 4px 0 8px; }
+  #fmenu .frow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #fmenu button { border: 1px solid rgba(45,212,191,.45); background: rgba(45,212,191,.12); color: #e6f4ff;
+    border-radius: 999px; padding: 8px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .hint { text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin-top: 12px; line-height: 1.7; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.8); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; vertical-align: -2px; margin-right: 5px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" id="backLink" href="index.html#/tools"></a>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div id="fmenu"></div>
+  <div class="stage">
+  <div class="bar" id="bar"></div>
+  <div id="pitch">
+    <svg viewBox="0 0 105 68" preserveAspectRatio="none">
+      <g fill="none" stroke="rgba(255,255,255,.85)" stroke-width="0.35">
+        <line x1="52.5" y1="0" x2="52.5" y2="68"/>
+        <circle cx="52.5" cy="34" r="9.15"/>
+        <rect x="0" y="13.84" width="16.5" height="40.32"/>
+        <rect x="88.5" y="13.84" width="16.5" height="40.32"/>
+        <rect x="0" y="24.84" width="5.5" height="18.32"/>
+        <rect x="99.5" y="24.84" width="5.5" height="18.32"/>
+      </g>
+      <circle cx="52.5" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
+      <circle cx="11" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
+      <circle cx="94" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
+    </svg>
+  </div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <p class="hint" id="hint"></p>
+</main>
+<script>
+var STR = {
+  zh: { back: '‹ 返回工具', title: '⚽ 足球战术板',
+    addOurs: '＋ 我方', addOpp: '＋ 对方', addGkOurs: '＋ 我方门将', addGkOpp: '＋ 对方门将',
+    addBall: '＋ 足球', addMe: '＋ 我', lgMe: '我', del: '删除选中', clear: '清空', reset: '恢复默认', formation: '阵型 ▾', oursF: '我方阵型', oppF: '对方阵型',
+    hint: '拖动球员和足球摆放位置；点选一个再点「删除选中」可移除。',
+    lgOurs: '我方', lgOpp: '对方', lgGkOurs: '我方门将', lgGkOpp: '对方门将', lgBall: '足球' },
+  en: { back: '‹ Tools', title: '⚽ Soccer Tactics',
+    addOurs: '+ Ours', addOpp: '+ Opponent', addGkOurs: '+ Our GK', addGkOpp: '+ Their GK',
+    addBall: '+ Ball', addMe: '+ Me', lgMe: 'Me', del: 'Delete selected', clear: 'Clear', reset: 'Reset', formation: 'Formation ▾', oursF: 'Our formation', oppF: 'Their formation',
+    hint: 'Drag players and the ball into place. Tap one, then Delete selected to remove it.',
+    lgOurs: 'Ours', lgOpp: 'Opponent', lgGkOurs: 'Our GK', lgGkOpp: 'Their GK', lgBall: 'Ball' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function t(k) { return STR[LANG][k] || k; }
+function $(id) { return document.getElementById(id); }
+var pitch = $('pitch'), sel = null, counters = {};
+function applyLang() {
+  $('backLink').textContent = t('back'); $('ptitle').textContent = t('title');
+  document.title = t('title');
+  $('hint').textContent = t('hint');
+  $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  buildBar(); buildLegend();
+}
+function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+function buildLegend() {
+  $('legend').innerHTML =
+    '<span><i style="background:#2563eb"></i>' + t('lgOurs') + '</span>' +
+    '<span><i style="background:#dc2626"></i>' + t('lgOpp') + '</span>' +
+    '<span><i style="background:#f59e0b"></i>' + t('lgGkOurs') + '</span>' +
+    '<span><i style="background:#111827"></i>' + t('lgGkOpp') + '</span>' +
+    '<span><i style="background:#fff"></i>' + t('lgBall') + '</span>' +
+    '<span><i style="background:#a855f7"></i>' + t('lgMe') + '</span>';
+}
+function buildBar() {
+  var items = [
+    ['formation', function () { $('fmenu').classList.toggle('open'); }],
+    ['addOurs', function () { addTok('ours', 30, 50); }],
+    ['addOpp', function () { addTok('opp', 70, 50); }],
+    ['addGkOurs', function () { addTok('gk-ours', 6, 50); }],
+    ['addGkOpp', function () { addTok('gk-opp', 94, 50); }],
+    ['addBall', function () { addTok('ball', 50, 50); }],
+    ['addMe', function () { addTok('me', 50, 92); }],
+    null,
+    ['del', function () { if (sel) { sel.remove(); sel = null; } }],
+    ['clear', clearAll],
+    ['reset', resetBoard]
+  ];
+  var bar = $('bar'); bar.innerHTML = '';
+  items.forEach(function (it) {
+    if (!it) { var s = document.createElement('span'); s.className = 'sep'; bar.appendChild(s); return; }
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = t(it[0]);
+    b.addEventListener('click', it[1]); bar.appendChild(b);
+  });
+}
+function labelFor(kind) {
+  if (kind === 'ball') return '⚽';
+  if (kind === 'me') return '⭐';
+  if (kind.indexOf('gk') === 0) return 'GK';
+  counters[kind] = (counters[kind] || 1) + 1;
+  return counters[kind];
+}
+function addTok(kind, xPct, yPct, label) {
+  var d = document.createElement('div');
+  d.className = 'tok ' + kind;
+  d.textContent = label != null ? label : labelFor(kind);
+  d.style.left = xPct + '%'; d.style.top = yPct + '%';
+  pitch.appendChild(d);
+  makeDraggable(d);
+  return d;
+}
+function makeDraggable(d) {
+  d.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (sel) sel.classList.remove('sel');
+    sel = d; d.classList.add('sel');
+    d.setPointerCapture(e.pointerId);
+    var move = function (ev) {
+      var r = pitch.getBoundingClientRect();
+      var x = (ev.clientX - r.left) / r.width * 100;
+      var y = (ev.clientY - r.top) / r.height * 100;
+      d.style.left = Math.max(2, Math.min(98, x)) + '%';
+      d.style.top = Math.max(3, Math.min(97, y)) + '%';
+    };
+    var up = function () {
+      d.removeEventListener('pointermove', move);
+      d.removeEventListener('pointerup', up);
+      d.removeEventListener('pointercancel', up);
+    };
+    d.addEventListener('pointermove', move);
+    d.addEventListener('pointerup', up);
+    d.addEventListener('pointercancel', up);
+  });
+}
+pitch.addEventListener('pointerdown', function (e) {
+  if (e.target === pitch || e.target.tagName === 'svg') {
+    if (sel) sel.classList.remove('sel'); sel = null;
+  }
+});
+function clearAll() {
+  pitch.querySelectorAll('.tok').forEach(function (d) { d.remove(); });
+  sel = null; counters = {};
+}
+function resetBoard() {
+  clearAll();
+  addTok('gk-ours', 5, 50, 'GK');
+  addTok('gk-opp', 95, 50, 'GK');
+  addTok('ball', 50, 50);
+  addTok('me', 50, 92);
+}
+var FORMATIONS = {
+  '4-4-2': [4,4,2], '4-3-3': [4,3,3], '3-5-2': [3,5,2],
+  '4-5-1': [4,5,1], '3-4-3': [3,4,3], '5-3-2': [5,3,2], '4-2-3-1': [4,2,3,1]
+};
+function deploy(side, name) {
+  var lines = FORMATIONS[name]; if (!lines) return;
+  pitch.querySelectorAll('.tok.' + side).forEach(function (d) { d.remove(); });
+  if (!pitch.querySelector('.tok.gk-' + side)) addTok('gk-' + side, side === 'ours' ? 5 : 95, 50, 'GK');
+  var num = 2, n = lines.length;
+  lines.forEach(function (count, li) {
+    var xOurs = 18 + li * (30 / Math.max(1, n - 1 || 1));
+    if (n === 1) xOurs = 30;
+    var x = side === 'ours' ? xOurs : 100 - xOurs;
+    for (var i = 0; i < count; i++) {
+      var y = count === 1 ? 50 : 14 + i * (72 / (count - 1));
+      addTok(side, x, y, num++);
+    }
+  });
+  counters[side] = num - 1;
+  $('fmenu').classList.remove('open');
+}
+function buildFmenu() {
+  var m = $('fmenu'); m.innerHTML = '';
+  [['ours', t('oursF')], ['opp', t('oppF')]].forEach(function (sd) {
+    var h = document.createElement('div'); h.className = 'fh'; h.textContent = sd[1]; m.appendChild(h);
+    var row = document.createElement('div'); row.className = 'frow';
+    Object.keys(FORMATIONS).forEach(function (name) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+      b.addEventListener('click', function () { deploy(sd[0], name); });
+      row.appendChild(b);
+    });
+    m.appendChild(row);
+  });
+}
+var _applyLang = applyLang;
+applyLang = function () { _applyLang(); buildFmenu(); };
+applyLang();
+resetBoard();
+</script>
+</body>
+</html>
