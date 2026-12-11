@@ -1178,18 +1178,18 @@ function renderMerged() {
   const yr = state.yearFilter;
   const head = '<div class="status">' + (yr ? t('yearPrefix', esc(yr)) : '') +
     t('tournHead', combined.items.length, tt.games, tt.W, tt.D, tt.L, rate) + '</div>';
-  const rows = combined.items.slice(0, state.tournShown).map((t, idx) => {
-    const oldR = parseInt(t.oldR, 10), newR = parseInt(t.newR, 10);
+  const rows = combined.items.slice(0, state.tournShown).map((it, idx) => {
+    const oldR = parseInt(it.oldR, 10), newR = parseInt(it.newR, 10);
     let delta = '';
     if (!isNaN(oldR) && !isNaN(newR)) {
       const d = newR - oldR;
       delta = ' <span class="' + (d >= 0 ? 'delta-up' : 'delta-dn') + '">(' + (d >= 0 ? '+' : '') + d + ')</span>';
     }
-    const tag = t.source === 'FQE' ? '<span class="tag tag-fqe">FQE</span> ' : '<span class="tag tag-cma">CMA</span> ';
-    const roundsHtml = t.games.length
-      ? t.games.map(g => {
+    const tag = it.source === 'FQE' ? '<span class="tag tag-fqe">FQE</span> ' : '<span class="tag tag-cma">CMA</span> ';
+    const roundsHtml = it.games.length
+      ? it.games.map(g => {
           if (g.type === 'game') {
-            const extra = t.source === 'FQE'
+            const extra = it.source === 'FQE'
               ? ' <span class="mut">(FQE ' + esc(g.oppId) + (g.oppAv ? ' · ' + t('preRating') + ' ' + esc(g.oppAv) : '') + ')</span>'
               : ' <span class="mut">(' + esc(g.oppId) + ')</span>';
             return 'R' + g.round + ' <span class="' + resultClass(g.result) + '">' + resultWord(g.result) + '</span> ' + esc(g.oppName) + extra;
@@ -1198,8 +1198,8 @@ function renderMerged() {
           return 'R' + g.round + ' ' + t('unplayed');
         }).join('<br>')
       : '<span class="mut">' + t('detailMissing') + '</span>';
-    return '<tr class="trow" data-idx="' + idx + '"><td>' + esc(t.date) + '</td><td>' + tag + esc(t.title) + '</td>' +
-      '<td>' + esc(t.rankText) + '</td><td>' + esc(t.scoreText) + '</td><td>' + esc(t.oldR) + ' → ' + esc(t.newR) + delta + '</td></tr>' +
+    return '<tr class="trow" data-idx="' + idx + '"><td>' + esc(it.date) + '</td><td>' + tag + esc(it.title) + '</td>' +
+      '<td>' + esc(it.rankText) + '</td><td>' + esc(it.scoreText) + '</td><td>' + esc(it.oldR) + ' → ' + esc(it.newR) + delta + '</td></tr>' +
       '<tr class="detail hidden" id="detail-' + idx + '"><td colspan="5"><div class="rounds">' + roundsHtml + '</div></td></tr>';
   }).join('');
   const more = combined.items.length > state.tournShown
