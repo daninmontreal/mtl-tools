@@ -27,8 +27,24 @@
     padding: 16px; margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0,0,0,.35); }
   .vcard { padding: 0; overflow: hidden; }
   .vctl { padding: 0 14px 12px; }
-  .fsBtn { position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 38px; height: 38px; border-radius: 10px;
-    border: 1px solid rgba(255,255,255,.35); background: rgba(10,16,40,.65); color: #fff; font-size: 18px; cursor: pointer; }
+  .expandBtn { position: absolute; right: 8px; bottom: 8px; z-index: 3; font-size: 12.5px; color: #fff;
+    background: rgba(0,0,0,.62); border: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  /* immersive expand — same as userscript */
+  body.immersive { overflow: hidden; background: #000; }
+  body.immersive .glow, body.immersive .topbar, body.immersive .intro,
+  body.immersive .card:not(.vcard), body.immersive .foot { display: none; }
+  body.immersive .wrap { max-width: none; margin: 0; padding: 0; }
+  body.immersive .vcard { margin: 0; height: 100dvh; display: flex; flex-direction: column;
+    background: #000; border: none; border-radius: 0; box-shadow: none; padding: 0; }
+  body.immersive .videoWrap { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; }
+  body.immersive video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+  body.immersive .vctl { background: rgba(20,20,20,.96); padding: 2px 12px calc(12px + env(safe-area-inset-bottom)); }
+  body.immersive .step { background: #2c2c2c; color: #9ec5ff; padding: 13px 0; font-size: 14px; }
+  body.immersive .step.play { background: #1450a0; color: #fff; }
+  body.immersive .mark { border-color: #555; color: #bbb; background: transparent; padding: 13px 0; }
+  body.immersive .mark.set { border-color: #4caf50; background: #1d2b1d; color: #fff; }
+  body.immersive .mark .s { color: #999; }
+  body.immersive .linkbtn { color: #9ec5ff; }
   .videoWrap { position: relative; background: #000; overflow: hidden; touch-action: none; }
   video { display: block; width: 100%; max-height: 56dvh; background: #000; transform-origin: center center; }
   .importBtn { display: block; width: 100%; padding: 46px 12px; background: rgba(10,16,40,.6); color: #fff;
@@ -92,7 +108,7 @@
       <video id="video" playsinline preload="auto" style="display:none"></video>
       <span class="vbadge tl" id="frameBadge" style="display:none"></span>
       <span class="vbadge tr" id="fpsBadge" style="display:none">240 fps</span>
-      <button class="fsBtn" id="fsBtn" type="button" aria-label="Fullscreen">⛶</button>
+      <button class="expandBtn" id="expandBtn" type="button" style="display:none"></button>
     </div>
     <div class="vctl">
       <input type="file" id="fileInput" accept="video/*" style="display:none">
@@ -164,7 +180,7 @@ var STR = {
     stepB10: '−10帧', stepB1: '−1帧', stepF1: '+1帧', stepF10: '+10帧',
     markReleaseT: '离拍帧', markLandT: '落地帧', notMarked: '未标记',
     frameN: function (f) { return '第 ' + f + ' 帧'; },
-    clearMarks: '清除标记',
+    clearMarks: '清除标记', expand: '⛶ 放大', exitExpand: '退出放大 ✕',
     shots: { serve: '发球', forehand: '正手', backhand: '反手', smash: '高压' },
     distLabel: '飞行距离（按落点微调）',
     fpsLabel: '拍摄帧率（须与拍摄时一致）',
@@ -188,7 +204,7 @@ var STR = {
     stepB10: '−10', stepB1: '−1', stepF1: '+1', stepF10: '+10',
     markReleaseT: 'Release frame', markLandT: 'Landing frame', notMarked: 'Not marked',
     frameN: function (f) { return 'Frame ' + f; },
-    clearMarks: 'Clear marks',
+    clearMarks: 'Clear marks', expand: '⛶ Expand', exitExpand: 'Exit ✕',
     shots: { serve: 'Serve', forehand: 'Forehand', backhand: 'Backhand', smash: 'Smash' },
     distLabel: 'Flight distance (adjust to the landing spot)',
     fpsLabel: 'Capture frame rate (must match the recording)',
@@ -349,7 +365,7 @@ function setLang(l) {
   if (l === lang) return;
   lang = l;
   try { localStorage.setItem('mtlToolsLang', l); localStorage.setItem('tennisSpeedLang', l); } catch (e) {}
-  applyLang();
+  applyLang(); syncExpandBtn();
 }
 $('langZh').addEventListener('click', function () { setLang('zh'); });
 $('langEn').addEventListener('click', function () { setLang('en'); });
@@ -429,7 +445,7 @@ fileInput.addEventListener('change', function () {
   if (video.src) URL.revokeObjectURL(video.src);
   video.src = URL.createObjectURL(f);
   video.style.display = 'block'; importBtn.style.display = 'none';
-  frameBadge.style.display = 'block'; fpsBadge.style.display = 'block';
+  frameBadge.style.display = 'block'; fpsBadge.style.display = 'block'; $('expandBtn').style.display = 'block';
   resetZoom(); video.load();
   if (f.arrayBuffer) {
     f.arrayBuffer().then(function (buf) {
@@ -558,14 +574,15 @@ videoWrap.addEventListener('dblclick', function (e) {
   if (e.target.closest('button') || video.style.display === 'none') return;
   if (zoom.scale > 1.02) resetZoom(); else { zoom.scale = 2.5; zoom.tx = 0; zoom.ty = 0; applyZoom(); }
 });
-$('fsBtn').addEventListener('click', function () {
-  if (document.fullscreenElement) { document.exitFullscreen(); return; }
-  var el = videoWrap;
-  if (el.requestFullscreen) el.requestFullscreen();
-  else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+function syncExpandBtn() {
+  $('expandBtn').textContent = document.body.classList.contains('immersive') ? T().exitExpand : T().expand;
+}
+$('expandBtn').addEventListener('click', function () {
+  document.body.classList.toggle('immersive');
+  syncExpandBtn(); resetZoom();
 });
 
-applyLang();
+applyLang(); syncExpandBtn();
 </script>
 </body>
 </html>
