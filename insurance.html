@@ -35,6 +35,13 @@ h1 { font-size: 21px; margin: 4px 0 6px; color: #fff;}
 .fld > span.bathrow input { flex: 1; min-width: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 6px 8px; background: rgba(255,255,255,.06); color: #fff;}
 .fld span.plus { font-weight: 700;}
 section { margin-bottom: 20px;}
+.sectitle { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #fff; margin: 4px 2px 10px; }
+.sectitle::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(45,212,191,.55), transparent); }
+.actbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; padding: 10px 0; margin-bottom: 14px;
+  background: linear-gradient(180deg, rgba(11,16,38,.96), rgba(11,16,38,.88)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.actbar button { flex: 1; padding: 12px; border-radius: 12px; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+#copyBtnTop { border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+#shareBtnTop { border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; }
 .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px; padding: 14px; margin-bottom: 10px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.35);}
 .card h3 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; color: #fff;}
 .rm { border: 1px solid rgba(255,255,255,.3); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; color: #fca5a5;}
@@ -95,10 +102,12 @@ input[type="date"] { min-width: 0;}
 <button type="button" data-lang="en" class="on">English</button>
 </div>
 
+<div class="actbar"><button type="button" id="copyBtnTop" data-i18n="copy"></button><button type="button" id="shareBtnTop" style="display:none"></button></div>
 <label class="autop"><input type="checkbox" id="autoParse" checked><span data-i18n="autoParse"></span></label>
 
 <div class="secs">
 <section>
+<h2 class="sectitle">👤 <span data-i18n="basic"></span></h2>
 <div class="ftab">
 <label class="fld"><span><span data-i18n="clientName"></span><span class="req">*</span></span><input id="clientName" type="text" autocomplete="name"></label>
 <label class="fld"><span data-i18n="clientEmail"></span><input id="clientEmail" type="email" autocomplete="email"></label>
@@ -107,16 +116,19 @@ input[type="date"] { min-width: 0;}
 </section>
 
 <section>
+<h2 class="sectitle">🪪 <span data-i18n="driver"></span></h2>
 <div id="drivers"></div>
 <button type="button" class="add" id="addDriver" data-i18n="addDriver"></button>
 </section>
 
 <section>
+<h2 class="sectitle">🚗 <span data-i18n="vehicle"></span></h2>
 <div id="vehicles"></div>
 <button type="button" class="add" id="addVehicle" data-i18n="addVehicle"></button>
 </section>
 
 <section>
+<h2 class="sectitle">🏠 <span data-i18n="property"></span></h2>
 <div id="props"></div>
 <button type="button" class="add" id="addProp" data-i18n="addProp"></button>
 </section>
@@ -138,7 +150,7 @@ zh: { title: 'CourtiaQC · 客户资料', sub: '请填写下面的表格，然�
 langZh: '中文', langFr: '法语', langEn: '英语',
 introNote: '请尽量填写所有信息；如果不确定，可以空着——只有客户姓名是必填的。', clientName: '客户姓名', clientEmail: '邮箱', clientPhone: '电话', nameRequired: '请先填写客户姓名（必填）', localNote: '🔒 安全提示：本页信息（包括驾照照片）都在您的设备上本地处理，不会上传。只有车辆 VIN 会发送到 NHTSA 公共数据库，用来解码车型信息。',
 autoParse: '自动解析：上传驾照照片后自动识别，输入完整 VIN 后自动解码（不勾选时，点按钮手动解析）',
-driver: '驾驶员', vehicle: '车辆', property: '房产',
+basic: '基本信息', driver: '驾驶员', vehicle: '车辆', property: '房产',
 surname: '姓', firstname: '名', dob: '出生日期', number: '驾照号', sex: '性别', sexM: '男', sexF: '女',
 cnYears: '驾龄(中国)', qcYears: '驾龄(QC)', demerit: '3年内被扣过分', telematics: '同意使用驾驶习惯追踪 App', optNo: '否', optYes: '是',
 marital: '婚姻状况', marSingle: '未婚', marMarried: '已婚', marCommon: '同居', marSeparated: '分居', marDivorced: '离婚', marWidowed: '丧偶', profession: '职业', firstLicAge: '第一次拿加拿大驾照的年龄', insurerYears: '在现保险公司的年数', insNone: '未投保', insLt1: '不足1年', ins12: '1–2年', ins23: '2–3年', ins34: '3–4年', ins45: '4–5年', ins56: '5–6年', ins6p: '6年以上', claims: '近6年有过理赔', cancelled: '保单被取消过', suspended: '驾照被吊销过',
@@ -159,7 +171,7 @@ fr: { title: 'CourtiaQC · Informations client', sub: 'Remplissez ce formulaire,
 langZh: 'Chinois', langFr: 'Français', langEn: 'Anglais',
 introNote: 'Veuillez remplir le plus d’informations possible. Si vous n’êtes pas sûr, laissez le champ vide — seul le nom du client est obligatoire.', clientName: 'Nom du client', clientEmail: 'Courriel', clientPhone: 'Téléphone', nameRequired: 'Veuillez d’abord inscrire le nom du client (obligatoire)', localNote: '🔒 Note de sécurité : tout sur cette page — y compris la photo de votre permis — est traité localement sur votre appareil et n’est jamais téléversé. Seule exception : le NIV du véhicule, envoyé à la base publique NHTSA pour décoder les détails du véhicule.',
 autoParse: 'Analyse automatique: lecture du permis dès l’ajout de la photo et décodage du NIV dès qu’il est complet (sinon, utilisez les boutons)',
-driver: 'Conducteur', vehicle: 'Véhicule', property: 'Propriété',
+basic: 'Informations de base', driver: 'Conducteur', vehicle: 'Véhicule', property: 'Propriété',
 surname: 'Nom de famille', firstname: 'Prénom', dob: 'Date de naissance', number: 'N° de permis', sex: 'Sexe', sexM: 'Homme', sexF: 'Femme',
 cnYears: 'Expérience de conduite (Chine)', qcYears: 'Expérience de conduite (QC)', demerit: 'Points d’inaptitude (3 dernières années)', telematics: 'Accepte l’app de suivi des habitudes de conduite', optNo: 'Non', optYes: 'Oui',
 marital: 'État matrimonial', marSingle: 'Célibataire', marMarried: 'Marié(e)', marCommon: 'Conjoint de fait', marSeparated: 'Séparé(e)', marDivorced: 'Divorcé(e)', marWidowed: 'Veuf / veuve', profession: 'Profession', firstLicAge: 'Âge au premier permis canadien', insurerYears: 'Années chez l’assureur actuel', insNone: 'Non assuré actuellement', insLt1: 'Moins de 1 an', ins12: '1 à 2 ans', ins23: '2 à 3 ans', ins34: '3 à 4 ans', ins45: '4 à 5 ans', ins56: '5 à 6 ans', ins6p: '6 ans ou plus', claims: 'Réclamations (6 dernières années)', cancelled: 'Assurance déjà annulée', suspended: 'Permis déjà suspendu',
@@ -179,7 +191,7 @@ en: { title: 'CourtiaQC · Client information', sub: 'Fill in this form, then ta
 langZh: 'Chinese', langFr: 'French', langEn: 'English',
 introNote: 'Please fill in as much information as you can. If you are not sure about something, just leave it blank — only the client name is required.', clientName: 'Client name', clientEmail: 'Email', clientPhone: 'Phone', nameRequired: 'Please enter the client name first (required)', localNote: '🔒 Security note: everything on this page — including your licence photo — is processed locally on your device and is never uploaded. The only exception is your vehicle VIN, sent to the public NHTSA database to decode the vehicle details.',
 autoParse: 'Auto-parse: read the licence as soon as a photo is added, and decode the VIN as soon as it is complete (otherwise use the buttons)',
-driver: 'Driver', vehicle: 'Vehicle', property: 'Property',
+basic: 'Basic information', driver: 'Driver', vehicle: 'Vehicle', property: 'Property',
 surname: 'Last name', firstname: 'First name', dob: 'Date of birth', number: 'Licence number', sex: 'Sex', sexM: 'Male', sexF: 'Female',
 cnYears: 'Driving experience (China)', qcYears: 'Driving experience (QC)', demerit: 'Demerit points in the last 3 years', telematics: 'Willing to use a driving-habits tracking app', optNo: 'No', optYes: 'Yes',
 marital: 'Marital status', marSingle: 'Single', marMarried: 'Married', marCommon: 'Common law', marSeparated: 'Separated', marDivorced: 'Divorced', marWidowed: 'Widowed', profession: 'Profession', firstLicAge: 'Age when first licensed in Canada', insurerYears: 'Years with current insurer', insNone: 'Not currently insured', insLt1: 'Less than 1 year', ins12: '1 to 2 years', ins23: '2 to 3 years', ins34: '3 to 4 years', ins45: '4 to 5 years', ins56: '5 to 6 years', ins6p: '6 years or more', claims: 'Claims in the last 6 years', cancelled: 'Insurance ever cancelled', suspended: 'Licence ever suspended',
@@ -637,11 +649,14 @@ return navigator.canShare({ files: [probe] });
 }
 function shareMode() { return shareSupported()? 'share': 'download';}
 function applyShareMode() {
-var b = document.getElementById('shareBtn');
-if (!b) return;
-b.style.display = 'block';
-b.textContent = t(shareMode() === 'share'? 'shareFile': 'dlFile');
+var label = t(shareMode() === 'share'? 'shareFile': 'dlFile');
+['shareBtn', 'shareBtnTop'].forEach(function (id) {
+var b = document.getElementById(id);
+if (b) { b.style.display = 'block'; b.textContent = label; }
+});
 }
+document.getElementById('copyBtnTop').addEventListener('click', function () { document.getElementById('copyBtn').click(); });
+document.getElementById('shareBtnTop').addEventListener('click', function () { document.getElementById('shareBtn').click(); });
 applyShareMode();
 function shareFileName() {
 var n = clientInfo().name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
