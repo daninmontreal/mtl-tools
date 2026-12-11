@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎾 网球测速 / Tennis Speed</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%);
+    background-attachment: fixed; color: #fff; min-height: 100dvh; font-size: 14px;
+  }
+  .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(10px); }
+  .glow.a { top: -120px; right: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(45,212,191,.45), transparent 70%); }
+  .glow.b { bottom: -140px; left: -90px; width: 330px; height: 330px; background: radial-gradient(circle, rgba(56,189,248,.35), transparent 70%); }
+  .wrap { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 16px; gap: 10px; }
+  .back { color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; white-space: nowrap; }
+  .ptitle { font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 6px 15px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .intro { text-align: center; color: rgba(255,255,255,.72); font-size: 12.5px; margin: 0 0 12px; line-height: 1.6; }
+  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 20px;
+    padding: 16px; margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .vcard { padding: 0; overflow: hidden; }
+  .vctl { padding: 0 14px 12px; }
+  .videoWrap { position: relative; background: #000; overflow: hidden; touch-action: none; }
+  video { display: block; width: 100%; max-height: 56dvh; background: #000; transform-origin: center center; }
+  .importBtn { display: block; width: 100%; padding: 46px 12px; background: rgba(10,16,40,.6); color: #fff;
+    border: 0; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .importBtn small { display: block; margin-top: 7px; font-size: 12px; font-weight: 400; color: rgba(255,255,255,.6); line-height: 1.6; }
+  .vbadge { position: absolute; font-size: 12px; color: #fff; background: rgba(0,0,0,.62); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
+  .vbadge.tl { left: 8px; top: 8px; } .vbadge.tr { right: 8px; top: 8px; background: rgba(45,212,191,.85); color: #06202b; font-weight: 700; }
+  input[type=range] { width: 100%; margin: 12px 0 4px; accent-color: #2dd4bf; }
+  .stepbar { display: flex; gap: 6px; margin: 8px 0 2px; }
+  .step { flex: 1; text-align: center; background: rgba(255,255,255,.1); color: #7dd3fc; border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; font-size: 13px; padding: 11px 0; cursor: pointer; font-family: inherit; }
+  .step.play { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; border: 0; }
+  .step:disabled, .mark:disabled { opacity: .45; cursor: default; }
+  .markbar { display: flex; gap: 8px; margin-top: 8px; }
+  .mark { flex: 1; border-radius: 12px; padding: 11px; text-align: center; border: 2px dashed rgba(255,255,255,.35);
+    color: rgba(255,255,255,.75); background: transparent; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .mark.set { border: 2px solid #2dd4bf; color: #fff; background: rgba(45,212,191,.14); }
+  .mark .s { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; }
+  .linkbtn { background: none; border: 0; color: #7dd3fc; font-size: 12.5px; cursor: pointer; padding: 4px 0; font-family: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: rgba(255,255,255,.1); color: rgba(255,255,255,.88); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .chip.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; border: 0; }
+  .rowline { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 10px; }
+  .rowline .lab { font-size: 13.5px; color: rgba(255,255,255,.85); }
+  .stepper { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  .stepper .pm { width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.18); border-radius: 50%;
+    background: rgba(255,255,255,.1); color: #7dd3fc; text-align: center; line-height: 28px; font-size: 17px; cursor: pointer; }
+  .fpsNote { display: none; font-size: 12px; color: rgba(255,255,255,.65); margin-top: 9px; line-height: 1.55; }
+  .result { text-align: center; padding: 20px 16px 16px; }
+  .speed { font-size: 52px; font-weight: 800; color: #5eead4; line-height: 1; }
+  .speed small { font-size: 19px; font-weight: 600; }
+  .speed.idle { color: rgba(255,255,255,.35); }
+  .sub { color: rgba(255,255,255,.65); font-size: 12.5px; margin-top: 8px; line-height: 1.65; }
+  .hint { color: #fca5a5; font-size: 12.5px; margin-top: 8px; line-height: 1.55; }
+  .saveBtn { margin-top: 13px; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border: 0;
+    border-radius: 12px; padding: 12px 24px; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .saveBtn:disabled { opacity: .45; cursor: default; }
+  .hist { font-size: 13px; }
+  .hrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-top: 1px solid rgba(255,255,255,.1); gap: 8px; }
+  .hrow:first-of-type { border-top: 0; }
+  .hs { font-weight: 700; white-space: nowrap; color: #5eead4; }
+  .hdel { background: none; border: 0; color: #fca5a5; font-size: 14px; cursor: pointer; padding: 2px 6px; }
+  .hmeta { color: rgba(255,255,255,.5); font-size: 11.5px; }
+  .foot { text-align: center; color: rgba(255,255,255,.5); font-size: 11.5px; line-height: 1.7; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" id="backLink" href="index.html#/tools"></a>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <p class="intro" id="intro"></p>
+
+  <div class="card vcard">
+    <div class="videoWrap" id="videoWrap">
+      <button class="importBtn" id="importBtn"></button>
+      <video id="video" playsinline preload="auto" style="display:none"></video>
+      <span class="vbadge tl" id="frameBadge" style="display:none"></span>
+      <span class="vbadge tr" id="fpsBadge" style="display:none">240 fps</span>
+    </div>
+    <div class="vctl">
+      <input type="file" id="fileInput" accept="video/*" style="display:none">
+      <input type="range" id="scrub" min="0" max="0" step="0.001" value="0" disabled>
+      <div class="stepbar">
+        <button class="step" id="back10" disabled></button>
+        <button class="step" id="back1" disabled></button>
+        <button class="step play" id="playBtn" disabled></button>
+        <button class="step" id="fwd1" disabled></button>
+        <button class="step" id="fwd10" disabled></button>
+      </div>
+      <div class="markbar">
+        <button class="mark" id="markRelease" disabled><div class="t"></div><div class="s"></div></button>
+        <button class="mark" id="markLand" disabled><div class="t"></div><div class="s"></div></button>
+      </div>
+      <div style="text-align:right"><button class="linkbtn" id="resetMarks"></button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chips" id="shotChips">
+      <button class="chip on" data-shot="serve" data-dist="18.5"></button>
+      <button class="chip" data-shot="forehand" data-dist="23.8"></button>
+      <button class="chip" data-shot="backhand" data-dist="23.8"></button>
+      <button class="chip" data-shot="smash" data-dist="18.5"></button>
+    </div>
+    <div class="rowline">
+      <div class="lab" id="distLab"></div>
+      <div class="stepper"><button class="pm" id="distMinus">−</button><span id="distVal">18.5 m</span><button class="pm" id="distPlus">+</button></div>
+    </div>
+    <div class="rowline">
+      <div class="lab" id="fpsLab"></div>
+      <div class="chips" id="fpsChips">
+        <button class="chip on" data-fps="240">240</button>
+        <button class="chip" data-fps="120">120</button>
+        <button class="chip" data-fps="60">60</button>
+      </div>
+    </div>
+    <div class="fpsNote" id="fpsNote"></div>
+  </div>
+
+  <div class="card result">
+    <div class="speed idle" id="speedVal">—<small> km/h</small></div>
+    <div class="sub" id="speedSub"></div>
+    <div class="hint" id="hint" style="display:none"></div>
+    <button class="saveBtn" id="saveBtn" disabled></button>
+  </div>
+
+  <div class="card hist">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <div style="font-weight:600;font-size:14px;"><span id="histTitle"></span> <span id="histStats" style="font-weight:400;color:rgba(255,255,255,.6);font-size:12.5px;"></span></div>
+      <button class="linkbtn" id="clearHist"></button>
+    </div>
+    <div id="histList"></div>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+'use strict';
+var STR = {
+  zh: {
+    back: '‹ 返回工具', title: '🎾 网球测速',
+    intro: '导入 240fps 慢动作视频，标离拍帧和落地帧，出平均速度。<br>视频只在本地处理，不上传；成绩存本机，关掉页面不丢。',
+    importBtn: '📹 导入视频<small>从相册或文件选一段慢动作录像（.mov / .mp4）<br>提示：相册选片会被 Safari 转成 30fps；要真 240fps，请先把原始 .mov 存到「文件」App 再从文件选</small>',
+    frameBadge: function (f, t) { return '第 ' + f + ' 帧 · ' + t + 's'; },
+    play: '播放', pause: '暂停',
+    stepB10: '−10帧', stepB1: '−1帧', stepF1: '+1帧', stepF10: '+10帧',
+    markReleaseT: '离拍帧', markLandT: '落地帧', notMarked: '未标记',
+    frameN: function (f) { return '第 ' + f + ' 帧'; },
+    clearMarks: '清除标记',
+    shots: { serve: '发球', forehand: '正手', backhand: '反手', smash: '高压' },
+    distLabel: '飞行距离（按落点微调）',
+    fpsLabel: '拍摄帧率（须与拍摄时一致）',
+    fpsDetected: function (f, n, dur) { return '已自动读取帧率：' + f + ' fps · 共 ' + n + ' 帧 · 时长 ' + dur + 's（不对可点上方按钮手动改）'; },
+    fpsDetectFail: '没读到帧率，请手动选帧率',
+    subIdle: '先标记离拍帧和落地帧', subNeedRelease: '先标记离拍帧', subNeedLand: '再标记落地帧', subInvalid: '标记有误',
+    hintBadOrder: function (r, l) { return '落地帧须在离拍帧之后：请重新标记（当前离拍 ' + r + ' 帧，落地 ' + l + ' 帧）。'; },
+    resultSub: function (mph, frames, sec, dist) { return '平均速度 · ' + mph + ' mph<br>飞行 ' + frames + ' 帧 = ' + sec + ' 秒 · 距离 ' + dist + ' m'; },
+    save: '＋ 保存这次成绩', saved: '✓ 已保存',
+    histTitle: '历史记录', clear: '清空', histEmpty: '还没有测量记录',
+    histStats: function (max, avg, n) { return '最快 ' + max + ' · 平均 ' + avg + ' km/h · 共 ' + n + ' 次'; },
+    del: '删除',
+    foot: '这是平均速度（离拍→落地全程），比雷达枪的出拍初速低约一到两成，<br>自己前后对比用同一口径即可。iPhone 慢动作默认 240fps。视频上可双指缩放、双击还原。'
+  },
+  en: {
+    back: '‹ Back to tools', title: '🎾 Tennis Speed',
+    intro: 'Import a 240fps slow-motion video, mark the release and landing frames, and get the average speed.<br>The video is processed locally and never uploaded. Results are saved on this device.',
+    importBtn: '📹 Import video<small>Pick a slow-motion clip from your library or files (.mov / .mp4)<br>Tip: Safari transcodes photo-picker picks to 30fps. For true 240fps, save the original .mov to the Files app first and pick it from there</small>',
+    frameBadge: function (f, t) { return 'Frame ' + f + ' · ' + t + 's'; },
+    play: 'Play', pause: 'Pause',
+    stepB10: '−10', stepB1: '−1', stepF1: '+1', stepF10: '+10',
+    markReleaseT: 'Release frame', markLandT: 'Landing frame', notMarked: 'Not marked',
+    frameN: function (f) { return 'Frame ' + f; },
+    clearMarks: 'Clear marks',
+    shots: { serve: 'Serve', forehand: 'Forehand', backhand: 'Backhand', smash: 'Smash' },
+    distLabel: 'Flight distance (adjust to the landing spot)',
+    fpsLabel: 'Capture frame rate (must match the recording)',
+    fpsDetected: function (f, n, dur) { return 'Detected frame rate: ' + f + ' fps · ' + n + ' frames · ' + dur + 's (tap a button above to override)'; },
+    fpsDetectFail: 'Could not read the frame rate — please select it manually',
+    subIdle: 'Mark the release frame, then the landing frame', subNeedRelease: 'Mark the release frame first',
+    subNeedLand: 'Now mark the landing frame', subInvalid: 'Invalid marks',
+    hintBadOrder: function (r, l) { return 'The landing frame must come after the release frame. Please re-mark (release: frame ' + r + ', landing: frame ' + l + ').'; },
+    resultSub: function (mph, frames, sec, dist) { return 'Average speed · ' + mph + ' mph<br>Flight: ' + frames + ' frames = ' + sec + ' s · Distance ' + dist + ' m'; },
+    save: '＋ Save this result', saved: '✓ Saved',
+    histTitle: 'History', clear: 'Clear', histEmpty: 'No measurements yet',
+    histStats: function (max, avg, n) { return 'Best ' + max + ' · Avg ' + avg + ' km/h · ' + n + ' saved'; },
+    del: 'Delete',
+    foot: "This is the average speed over the full flight (release to landing), roughly 15-20% below a radar gun's initial reading. Compare like with like over time. iPhone slow motion defaults to 240fps. Pinch the video to zoom, double-tap to reset."
+  }
+};
+var lang = localStorage.getItem('mtlToolsLang') || localStorage.getItem('tennisSpeedLang') || 'zh';
+if (lang !== 'zh' && lang !== 'en') lang = 'zh';
+function T() { return STR[lang]; }
+function $(id) { return document.getElementById(id); }
+
+var HIST_KEY = 'tennisSpeedHistory';
+var hist = [];
+try { hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { hist = []; }
+if (!Array.isArray(hist)) hist = [];
+function saveHistory() { try { localStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch (e) {} }
+
+var video = $('video'), fileInput = $('fileInput'), importBtn = $('importBtn'), scrub = $('scrub');
+var frameBadge = $('frameBadge'), fpsBadge = $('fpsBadge'), speedVal = $('speedVal'),
+    speedSub = $('speedSub'), hint = $('hint'), saveBtn = $('saveBtn'),
+    histList = $('histList'), histStats = $('histStats');
+
+var fps = 240, distance = 18.5, shot = 'serve';
+var releaseFrame = null, landFrame = null, lastResult = null, lastDetect = null;
+
+function frameOf(t) { return Math.round(t * fps); }
+function timeOf(f) { return f / fps; }
+function updateFrameUI() {
+  frameBadge.textContent = T().frameBadge(frameOf(video.currentTime || 0), (video.currentTime || 0).toFixed(3));
+  if (video.duration) scrub.value = video.currentTime;
+}
+function enableControls(on) {
+  ['back10','back1','playBtn','fwd1','fwd10','markRelease','markLand'].forEach(function (id) { $(id).disabled = !on; });
+  scrub.disabled = !on;
+}
+function seekToFrame(f) {
+  if (!video.duration) return;
+  f = Math.max(0, Math.min(Math.floor(video.duration * fps), f));
+  video.pause(); $('playBtn').textContent = T().play;
+  video.currentTime = timeOf(f);
+}
+function stepFrames(n) { seekToFrame(frameOf(video.currentTime || 0) + n); }
+function markSub(which) {
+  var b = which === 'release' ? $('markRelease') : $('markLand');
+  var f = which === 'release' ? releaseFrame : landFrame;
+  b.querySelector('.s').textContent = f === null ? T().notMarked : T().frameN(f);
+}
+function setMark(which) {
+  var f = frameOf(video.currentTime || 0);
+  if (which === 'release') { releaseFrame = f; $('markRelease').classList.add('set'); }
+  else { landFrame = f; $('markLand').classList.add('set'); }
+  markSub(which); compute();
+}
+function calcSpeed(distM, frames, fpsVal) {
+  var seconds = frames / fpsVal;
+  if (seconds <= 0) return null;
+  var ms = distM / seconds;
+  return { kmh: ms * 3.6, mph: ms * 2.23694, seconds: seconds };
+}
+window.__speedCalc = calcSpeed;
+function compute() {
+  hint.style.display = 'none'; lastResult = null; saveBtn.disabled = true;
+  if (releaseFrame === null || landFrame === null) {
+    speedVal.innerHTML = '—<small> km/h</small>'; speedVal.classList.add('idle');
+    speedSub.textContent = releaseFrame === null ? (landFrame === null ? T().subIdle : T().subNeedRelease) : T().subNeedLand;
+    return;
+  }
+  var frames = landFrame - releaseFrame;
+  if (frames <= 0) {
+    hint.textContent = T().hintBadOrder(releaseFrame, landFrame); hint.style.display = 'block';
+    speedVal.innerHTML = '—<small> km/h</small>'; speedVal.classList.add('idle');
+    speedSub.textContent = T().subInvalid; return;
+  }
+  var r = calcSpeed(distance, frames, fps);
+  speedVal.innerHTML = r.kmh.toFixed(0) + '<small> km/h</small>'; speedVal.classList.remove('idle');
+  speedSub.innerHTML = T().resultSub(r.mph.toFixed(0), frames, r.seconds.toFixed(3), distance.toFixed(1));
+  lastResult = { kmh: r.kmh, frames: frames, seconds: r.seconds };
+  saveBtn.disabled = false;
+}
+saveBtn.addEventListener('click', function () {
+  if (!lastResult) return;
+  hist.unshift({ shot: shot, kmh: Math.round(lastResult.kmh), dist: distance,
+    fps: Math.round(fps * 10) / 10, frames: lastResult.frames, at: Date.now() });
+  if (hist.length > 100) hist.length = 100;
+  saveHistory(); renderHistory();
+  saveBtn.disabled = true; saveBtn.textContent = T().saved;
+  setTimeout(function () { saveBtn.textContent = T().save; if (lastResult) saveBtn.disabled = false; }, 1200);
+});
+function fmtDate(ts) {
+  var d = new Date(ts); function p(n) { return (n < 10 ? '0' : '') + n; }
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function renderHistory() {
+  if (!hist.length) {
+    histList.innerHTML = '<div style="color:rgba(255,255,255,.5);padding:6px 2px;">' + T().histEmpty + '</div>';
+    histStats.textContent = ''; return;
+  }
+  var max = Math.max.apply(null, hist.map(function (h) { return h.kmh; }));
+  var avg = hist.reduce(function (s, h) { return s + h.kmh; }, 0) / hist.length;
+  histStats.textContent = T().histStats(max, avg.toFixed(0), hist.length);
+  histList.innerHTML = hist.map(function (h, i) {
+    var label = T().shots[h.shot] || h.shot;
+    return '<div class="hrow"><span>' + label + ' <span class="hmeta">' + fmtDate(h.at) + ' · ' + h.dist.toFixed(1) + 'm · ' + h.fps + 'fps</span></span>' +
+      '<span><span class="hs">' + h.kmh + ' km/h</span><button class="hdel" data-del="' + i + '" aria-label="' + T().del + '">✕</button></span></div>';
+  }).join('');
+}
+histList.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-del]'); if (!b) return;
+  hist.splice(parseInt(b.getAttribute('data-del'), 10), 1);
+  saveHistory(); renderHistory();
+});
+function renderFpsNote() {
+  var note = $('fpsNote');
+  if (lastDetect === null) { note.style.display = 'none'; return; }
+  note.style.display = 'block';
+  note.textContent = lastDetect === 'fail' ? T().fpsDetectFail
+    : T().fpsDetected(Math.round(lastDetect.fps), lastDetect.frames, lastDetect.duration.toFixed(1));
+}
+function applyLang() {
+  var s = T();
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = s.title;
+  $('backLink').textContent = s.back;
+  $('ptitle').textContent = s.title;
+  $('langZh').className = lang === 'zh' ? 'on' : '';
+  $('langEn').className = lang === 'en' ? 'on' : '';
+  $('intro').innerHTML = s.intro;
+  importBtn.innerHTML = s.importBtn;
+  $('back10').textContent = s.stepB10; $('back1').textContent = s.stepB1;
+  $('fwd1').textContent = s.stepF1; $('fwd10').textContent = s.stepF10;
+  $('playBtn').textContent = video.paused ? s.play : s.pause;
+  $('markRelease').querySelector('.t').textContent = s.markReleaseT;
+  $('markLand').querySelector('.t').textContent = s.markLandT;
+  markSub('release'); markSub('land');
+  $('resetMarks').textContent = s.clearMarks;
+  document.querySelectorAll('#shotChips .chip').forEach(function (c) {
+    c.textContent = s.shots[c.getAttribute('data-shot')] || c.getAttribute('data-shot');
+  });
+  $('distLab').textContent = s.distLabel;
+  $('fpsLab').textContent = s.fpsLabel;
+  saveBtn.textContent = s.save;
+  $('histTitle').textContent = s.histTitle;
+  $('clearHist').textContent = s.clear;
+  $('foot').innerHTML = s.foot;
+  renderFpsNote(); updateFrameUI(); compute(); renderHistory();
+}
+function setLang(l) {
+  if (l === lang) return;
+  lang = l;
+  try { localStorage.setItem('mtlToolsLang', l); localStorage.setItem('tennisSpeedLang', l); } catch (e) {}
+  applyLang();
+}
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+
+  function parseMp4Fps(buf) {
+    try {
+      var dv = new DataView(buf);
+      function boxType(off) { return String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3)); }
+      function boxSize(off) {
+        var s = dv.getUint32(off);
+        if (s === 1) return dv.getUint32(off + 8) * 4294967296 + dv.getUint32(off + 12);
+        if (s === 0) return buf.byteLength - off;
+        return s;
+      }
+      function findBox(start, end, type) {
+        var off = start;
+        while (off + 8 <= end) {
+          var size = boxSize(off);
+          if (size < 8) return null;
+          if (boxType(off + 4) === type) {
+            return { off: off, size: size, content: off + (dv.getUint32(off) === 1 ? 16 : 8) };
+          }
+          off += size;
+        }
+        return null;
+      }
+      var moov = findBox(0, buf.byteLength, 'moov');
+      if (!moov) return null;
+      var trak = findBox(moov.content, moov.off + moov.size, 'trak');
+      while (trak) {
+        var mdia = findBox(trak.content, trak.off + trak.size, 'mdia');
+        var isVideo = true;
+        if (mdia) {
+          var hdlr = findBox(mdia.content, mdia.off + mdia.size, 'hdlr');
+          if (hdlr && boxType(hdlr.content + 8) !== 'vide') isVideo = false; // 跳过音轨（44100÷1024≈43 就是抓错音轨来的）
+        }
+        if (mdia && isVideo) {
+          var mdhd = findBox(mdia.content, mdia.off + mdia.size, 'mdhd');
+          var minf = findBox(mdia.content, mdia.off + mdia.size, 'minf');
+          if (mdhd && minf) {
+            var stbl = findBox(minf.content, minf.off + minf.size, 'stbl');
+            var stts = stbl && findBox(stbl.content, stbl.off + stbl.size, 'stts');
+            if (stts) {
+              var ver = dv.getUint8(mdhd.content);
+              var timescale = ver === 1 ? dv.getUint32(mdhd.content + 20) : dv.getUint32(mdhd.content + 12);
+              var entryCount = dv.getUint32(stts.content + 4);
+              var samples = 0, units = 0, p = stts.content + 8;
+              for (var i = 0; i < entryCount; i++) {
+                var c = dv.getUint32(p), d = dv.getUint32(p + 4);
+                samples += c; units += c * d; p += 8;
+              }
+              if (timescale && units && samples) {
+                return { fps: samples * timescale / units, frames: samples, duration: units / timescale };
+              }
+            }
+          }
+        }
+        var nextOff = trak.off + trak.size;
+        trak = nextOff < moov.off + moov.size ? findBox(nextOff, moov.off + moov.size, 'trak') : null;
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+
+function applyDetectedFps(d) {
+  fps = d.fps; lastDetect = d;
+  fpsBadge.textContent = Math.round(fps) + ' fps';
+  document.querySelectorAll('#fpsChips .chip').forEach(function (c) {
+    c.classList.toggle('on', Math.abs(parseInt(c.getAttribute('data-fps'), 10) - fps) / fps < 0.02);
+  });
+  renderFpsNote(); updateFrameUI(); compute();
+}
+importBtn.addEventListener('click', function () { fileInput.click(); });
+fileInput.addEventListener('change', function () {
+  var f = fileInput.files && fileInput.files[0];
+  if (!f) return;
+  if (video.src) URL.revokeObjectURL(video.src);
+  video.src = URL.createObjectURL(f);
+  video.style.display = 'block'; importBtn.style.display = 'none';
+  frameBadge.style.display = 'block'; fpsBadge.style.display = 'block';
+  resetZoom(); video.load();
+  if (f.arrayBuffer) {
+    f.arrayBuffer().then(function (buf) {
+      var d = parseMp4Fps(buf);
+      if (d && d.fps > 1 && d.fps < 2000) applyDetectedFps(d);
+      else { lastDetect = 'fail'; renderFpsNote(); }
+    }, function () { lastDetect = 'fail'; renderFpsNote(); });
+  }
+});
+video.addEventListener('loadedmetadata', function () { scrub.max = video.duration; enableControls(true); updateFrameUI(); });
+video.addEventListener('seeked', updateFrameUI);
+video.addEventListener('timeupdate', updateFrameUI);
+scrub.addEventListener('input', function () {
+  video.pause(); $('playBtn').textContent = T().play;
+  video.currentTime = parseFloat(scrub.value);
+});
+$('playBtn').addEventListener('click', function () {
+  if (video.paused) { video.play(); this.textContent = T().pause; }
+  else { video.pause(); this.textContent = T().play; }
+});
+video.addEventListener('ended', function () { $('playBtn').textContent = T().play; });
+$('back10').addEventListener('click', function () { stepFrames(-10); });
+$('back1').addEventListener('click', function () { stepFrames(-1); });
+$('fwd1').addEventListener('click', function () { stepFrames(1); });
+$('fwd10').addEventListener('click', function () { stepFrames(10); });
+$('markRelease').addEventListener('click', function () { setMark('release'); });
+$('markLand').addEventListener('click', function () { setMark('land'); });
+$('resetMarks').addEventListener('click', function () {
+  releaseFrame = landFrame = null;
+  ['markRelease','markLand'].forEach(function (id) { $(id).classList.remove('set'); });
+  markSub('release'); markSub('land'); compute();
+});
+$('shotChips').addEventListener('click', function (e) {
+  var b = e.target.closest('.chip'); if (!b) return;
+  document.querySelectorAll('#shotChips .chip').forEach(function (c) { c.classList.remove('on'); });
+  b.classList.add('on');
+  shot = b.getAttribute('data-shot');
+  distance = parseFloat(b.getAttribute('data-dist'));
+  $('distVal').textContent = distance.toFixed(1) + ' m';
+  compute();
+});
+$('fpsChips').addEventListener('click', function (e) {
+  var b = e.target.closest('.chip'); if (!b) return;
+  document.querySelectorAll('#fpsChips .chip').forEach(function (c) { c.classList.remove('on'); });
+  b.classList.add('on');
+  fps = parseInt(b.getAttribute('data-fps'), 10);
+  fpsBadge.textContent = fps + ' fps';
+  updateFrameUI(); compute();
+});
+$('distMinus').addEventListener('click', function () { distance = Math.max(5, +(distance - 0.5).toFixed(1)); $('distVal').textContent = distance.toFixed(1) + ' m'; compute(); });
+$('distPlus').addEventListener('click', function () { distance = Math.min(40, +(distance + 0.5).toFixed(1)); $('distVal').textContent = distance.toFixed(1) + ' m'; compute(); });
+$('clearHist').addEventListener('click', function () {
+  hist = [];
+  try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+  renderHistory();
+});
+
+/* pinch zoom / pan / double-tap (ported from userscript) */
+var videoWrap = $('videoWrap');
+var zoom = { scale: 1, tx: 0, ty: 0 };
+function applyZoom() {
+  var w = videoWrap.clientWidth || 1, h = videoWrap.clientHeight || 1;
+  var mx = (zoom.scale - 1) * w / 2, my = (zoom.scale - 1) * h / 2;
+  zoom.tx = Math.max(-mx, Math.min(mx, zoom.tx));
+  zoom.ty = Math.max(-my, Math.min(my, zoom.ty));
+  video.style.transform = zoom.scale === 1 && !zoom.tx && !zoom.ty
+    ? '' : 'translate(' + zoom.tx + 'px,' + zoom.ty + 'px) scale(' + zoom.scale + ')';
+}
+function resetZoom() { zoom = { scale: 1, tx: 0, ty: 0 }; applyZoom(); }
+var pinch = null, pan = null, lastTap = 0;
+function touchDist(a, b) { var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY; return Math.sqrt(dx * dx + dy * dy); }
+videoWrap.addEventListener('touchstart', function (e) {
+  if (e.target.closest('button')) return;
+  if (video.style.display === 'none') return;
+  if (e.touches.length === 2) { pinch = { dist: touchDist(e.touches[0], e.touches[1]), scale: zoom.scale }; pan = null; }
+  else if (e.touches.length === 1) {
+    var now = Date.now();
+    if (now - lastTap < 300) {
+      lastTap = 0;
+      if (zoom.scale > 1.02) resetZoom();
+      else { zoom.scale = 2.5; zoom.tx = 0; zoom.ty = 0; applyZoom(); }
+      pan = null; return;
+    }
+    lastTap = now;
+    if (zoom.scale > 1.02) pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: zoom.tx, ty: zoom.ty };
+  }
+}, { passive: true });
+videoWrap.addEventListener('touchmove', function (e) {
+  if (pinch && e.touches.length === 2) {
+    var d = touchDist(e.touches[0], e.touches[1]);
+    if (pinch.dist > 0) {
+      zoom.scale = Math.max(1, Math.min(5, pinch.scale * d / pinch.dist));
+      if (zoom.scale === 1) { zoom.tx = 0; zoom.ty = 0; }
+      applyZoom();
+    }
+    e.preventDefault();
+  } else if (pan && e.touches.length === 1) {
+    zoom.tx = pan.tx + (e.touches[0].clientX - pan.x);
+    zoom.ty = pan.ty + (e.touches[0].clientY - pan.y);
+    applyZoom(); e.preventDefault();
+  }
+}, { passive: false });
+function endTouch(e) { if (e.touches.length < 2) pinch = null; if (e.touches.length === 0) pan = null; }
+videoWrap.addEventListener('touchend', endTouch);
+videoWrap.addEventListener('touchcancel', endTouch);
+
+applyLang();
+</script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourtiaQC</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #fff; min-height: 100dvh;
+  background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%); background-attachment: fixed;}
+main { max-width: 620px; margin: 0 auto; padding: 18px 14px 40px;}
+.secs { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+@media (min-width: 900px) {
+  main { max-width: 1180px; }
+  .secs { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+}
+.backlink { display: inline-block; color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; margin-bottom: 10px;}
+h1 { font-size: 21px; margin: 4px 0 6px; color: #fff;}
+.sub { color: rgba(255,255,255,.75); font-size: 14px; margin: 0 0 12px; line-height: 1.5;}
+.langbar { display: flex; gap: 8px; margin-bottom: 14px;}
+.langbar button { flex: 1; padding: 9px; border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.78); color: #5eead4; border-radius: 999px; font-size: 15px; cursor: pointer;}
+.langbar button.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; border-color: transparent;}
+.autop { display: flex; gap: 10px; align-items: flex-start; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.45); border-radius: 12px; padding: 11px 12px; margin-bottom: 16px; font-size: 14px; cursor: pointer; color: rgba(255,255,255,.92);}
+.autop input { width: 20px; height: 20px; margin-top: 1px; accent-color: #2dd4bf; flex: none;}
+.fld.samerow { background: rgba(45,212,191,.12); cursor: pointer;}
+.fld.samerow input { flex: none; width: 19px; height: 19px; accent-color: #2dd4bf; margin: auto 10px;}
+.fld.samerow span { flex: 1; font-size: 14px; color: #5eead4; font-weight: 600; display: flex; align-items: center; padding: 9px 8px 9px 0;}
+.fld.chkrow { cursor: pointer;}
+.fld.chkrow > span { order: 1; flex: 0 0 34%; background: rgba(45,212,191,.10); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.88); padding: 10px 8px; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.14); margin: 0;}
+.fld.chkrow > input { order: 2; flex: none; width: 20px; height: 20px; accent-color: #2dd4bf; margin: auto 10px; padding: 0;}
+.fld.chkrow.garagebox { background: rgba(45,212,191,.08);}
+.fld.chkrow.garagebox > span { color: #5eead4;}
+.fld.chkrow.garagebox > input { width: 22px; height: 22px;}
+.fld > span.bathrow { flex: 1; display: flex; gap: 6px; align-items: center; padding: 5px 8px; min-width: 0;}
+.fld > span.bathrow input { flex: 1; min-width: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 6px 8px; background: rgba(255,255,255,.06); color: #fff;}
+.fld span.plus { font-weight: 700;}
+section { margin-bottom: 20px;}
+.card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px; padding: 14px; margin-bottom: 10px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.35);}
+.card h3 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; color: #fff;}
+.rm { border: 1px solid rgba(255,255,255,.3); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; color: #fca5a5;}
+.ftab { border: 1px solid rgba(255,255,255,.16); border-radius: 12px; overflow: hidden; background: rgba(10,16,40,.55);}
+.fld { display: flex; align-items: stretch; flex-wrap: wrap; min-width: 0; border-bottom: 1px solid rgba(255,255,255,.12); background: transparent;}
+.fld:last-child { border-bottom: none;}
+.fld:focus-within { background: rgba(45,212,191,.08);}
+.fld > span:first-child { flex: 0 0 34%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; background: rgba(45,212,191,.10); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.88); padding: 10px 8px; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.14); margin: 0;}
+.fld > input,.fld > select { flex: 1; min-width: 0; border: none; border-radius: 0; background: transparent; padding: 10px 8px; font-size: 15.5px; color: #fff; outline: none; color-scheme: dark;}
+.fld > select option { background: #131a3a; color: #fff;}
+.fld input::placeholder, .fld textarea::placeholder { color: rgba(255,255,255,.4);}
+.fld .heatcustom { flex: 1 1 100%; border: none; border-top: 1px solid rgba(255,255,255,.12); background: transparent; padding: 10px 8px; font: inherit; font-size: 15.5px; color: #fff; outline: none; resize: none; overflow: hidden; line-height: 1.35;}
+.fld > textarea { flex: 1; min-width: 0; border: none; border-radius: 0; background: transparent; padding: 10px 8px; font: inherit; font-size: 15.5px; color: #fff; outline: none; resize: none; overflow: hidden; line-height: 1.35;}
+input[type="date"] { min-width: 0;}
+@supports (-webkit-touch-callout: none) { input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left;} }
+.fld input.warn { background: rgba(239,68,68,.15); box-shadow: inset 0 0 0 1.5px #ef4444;}
+.fld.photorow > .photocell { flex: 1; min-width: 0; padding: 8px;}
+.photocell .photobox { border: 1.5px dashed rgba(45,212,191,.55); border-radius: 10px; padding: 9px; background: rgba(45,212,191,.07);}
+.photocell .photobox label { display: block; cursor: pointer; color: rgba(255,255,255,.9);}
+.photocell input[type="file"] { max-width: 100%; font-size: 13.5px; color: rgba(255,255,255,.85); color-scheme: dark;}
+.status { font-size: 13px; margin-top: 7px; min-height: 16px; color: #99f6e4;}
+.status.err { color: #fca5a5;}
+.vincell { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;}
+.vinrow { display: flex; gap: 8px; align-items: center; padding-right: 8px;}
+.vinrow input { flex: 1; min-width: 0; border: none; background: transparent; padding: 10px 0 10px 8px; font-size: 15.5px; color: #fff; outline: none;}
+.vinrow input::placeholder { color: rgba(255,255,255,.4);}
+.vincell .status { padding: 0 8px 7px; margin-top: 0;}
+.add { width: 100%; padding: 11px; border: 1.5px dashed rgba(45,212,191,.6); background: rgba(45,212,191,.08); color: #5eead4; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer;}
+.scanbtn,.decbtn { padding: 9px 14px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;}
+.decbtn { margin-top: 0; flex: none;}
+#copyBtn { width: 100%; padding: 15px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 6px;}
+#shareBtn { width: 100%; padding: 14px; border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;}
+.req { color: #f87171; margin-left: 2px; }
+.fld.reqerr { background: rgba(239,68,68,.14); }
+.fld.reqerr > span { background: rgba(239,68,68,.20); color: #fca5a5; }
+#copyMsg { text-align: center; color: #5eead4; font-weight: 600; margin-top: 10px; min-height: 20px; font-size: 15px;}
+#outText { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; font-size: 13px; display: none; background: rgba(10,16,40,.8); color: #fff;}
+.localnote { background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.45); color: #99f6e4; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
+.intronote { background: rgba(56,189,248,.10); border: 1px solid rgba(56,189,248,.4); color: #bae6fd; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55; margin: 0 0 10px;}
+.hintbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+#hintBtn { background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.5); border-radius: 999px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
+.priv { color: rgba(255,255,255,.55); font-size: 12.5px; line-height: 1.55; margin-top: 14px;}
+</style>
+</head>
+<body>
+<main>
+<a class="backlink" href="index.html#/tools">‹ 返回工具 / Back to tools</a>
+<h1 data-i18n="title"></h1>
+<div class="hintbar"><button type="button" id="hintBtn" aria-label="说明 / Info">💡</button></div>
+<div id="hintBox" style="display:none">
+<p class="intronote" data-i18n="introNote"></p>
+<p class="localnote" data-i18n="localNote"></p>
+</div>
+<script>document.getElementById('hintBtn').addEventListener('click',function(){var b=document.getElementById('hintBox');b.style.display=b.style.display==='none'?'block':'none';});</script>
+<div class="langbar">
+<button type="button" data-lang="zh">中文</button>
+<button type="button" data-lang="fr">Français</button>
+<button type="button" data-lang="en" class="on">English</button>
+</div>
+
+<label class="autop"><input type="checkbox" id="autoParse" checked><span data-i18n="autoParse"></span></label>
+
+<div class="secs">
+<section>
+<div class="ftab">
+<label class="fld"><span><span data-i18n="clientName"></span><span class="req">*</span></span><input id="clientName" type="text" autocomplete="name"></label>
+<label class="fld"><span data-i18n="clientEmail"></span><input id="clientEmail" type="email" autocomplete="email"></label>
+<label class="fld"><span data-i18n="clientPhone"></span><input id="clientPhone" type="tel" autocomplete="tel"></label>
+</div>
+</section>
+
+<section>
+<div id="drivers"></div>
+<button type="button" class="add" id="addDriver" data-i18n="addDriver"></button>
+</section>
+
+<section>
+<div id="vehicles"></div>
+<button type="button" class="add" id="addVehicle" data-i18n="addVehicle"></button>
+</section>
+
+<section>
+<div id="props"></div>
+<button type="button" class="add" id="addProp" data-i18n="addProp"></button>
+</section>
+
+<button type="button" id="copyBtn" data-i18n="copy"></button>
+<button type="button" id="shareBtn" style="display:none"></button>
+<div id="copyMsg"></div>
+<textarea id="outText" rows="12" readonly></textarea>
+<p class="priv" data-i18n="priv"></p>
+</main>
+
+<script src="libs/tesseract/tesseract.min.js"></script>
+<script src="licence.js"></script>
+<script src="vin.js"></script>
+<script>
+'use strict';
+var L = {
+zh: { title: 'CourtiaQC · 客户资料', sub: '请填写下面的表格，然后点「复制」，把文字粘贴到发给经纪人的消息里即可。驾照可以拍照自动识别，车辆可以凭 VIN 自动解码。',
+langZh: '中文', langFr: '法语', langEn: '英语',
+introNote: '请尽量填写所有信息；如果不确定，可以空着——只有客户姓名是必填的。', clientName: '客户姓名', clientEmail: '邮箱', clientPhone: '电话', nameRequired: '请先填写客户姓名（必填）', localNote: '🔒 安全提示：本页信息（包括驾照照片）都在您的设备上本地处理，不会上传。只有车辆 VIN 会发送到 NHTSA 公共数据库，用来解码车型信息。',
+autoParse: '自动解析：上传驾照照片后自动识别，输入完整 VIN 后自动解码（不勾选时，点按钮手动解析）',
+driver: '驾驶员', vehicle: '车辆', property: '房产',
+surname: '姓', firstname: '名', dob: '出生日期', number: '驾照号', sex: '性别', sexM: '男', sexF: '女',
+cnYears: '驾龄(中国)', qcYears: '驾龄(QC)', demerit: '3年内被扣过分', telematics: '同意使用驾驶习惯追踪 App', optNo: '否', optYes: '是',
+marital: '婚姻状况', marSingle: '未婚', marMarried: '已婚', marCommon: '同居', marSeparated: '分居', marDivorced: '离婚', marWidowed: '丧偶', profession: '职业', firstLicAge: '第一次拿加拿大驾照的年龄', insurerYears: '在现保险公司的年数', insNone: '未投保', insLt1: '不足1年', ins12: '1–2年', ins23: '2–3年', ins34: '3–4年', ins45: '4–5年', ins56: '5–6年', ins6p: '6年以上', claims: '近6年有过理赔', cancelled: '保单被取消过', suspended: '驾照被吊销过',
+vehcond: '购买时车况', condNew: '新车', condUsed: '二手车', condDemo: 'Demo 车', usage: '车辆用途', usePleasure: '家用', useCommute: '通勤', useBusiness: '商用', annualKm: '每年行驶公里', commuteKm: '单程通勤距离（公里）', antitheft: '有认可的防盗系统', paytype: '购车方式', payFull: '全款买下', payLoan: '贷款购买', payLease: '租赁',
+owner: '房主', buydate: '购买时间', tenure: '产权情况', tenOwn: '自有（无贷款）', tenMort: '自有（有贷款）', tenRent: '租住', housetype: '房屋类型', htDetached: '独栋', htSemi: '双拼', htTown: '联排', htCondo: '公寓', htDuplex: '双户', htTriplex: '三户', htMulti: '多户（4户以上）', htMobile: '移动房屋', condounits: '公寓楼总单元数', occupancy: '房屋用途', ocOwner: '自住', ocRent: '出租', ocBoth: '自住+部分出租', ocSeason: '季节性（第二居所）', ocVacant: '空置', heatElec: '电暖', heatOil: '燃油', heatGas: '天然气', heatPump: '热泵', heatWood: '木柴', heatDual: '双能源', heatGeo: '地热', heatOther: '其他', heatingCustomPh: '请填写取暖方式',
+area: '使用面积（平方米，不含地下室）', lotarea: '占地面积（平方米）', yearbuilt: '建造年份', bathrooms: '卫生间（全卫+半卫）', rooftype: '屋顶类型', roofFlat: '平屋顶', roofSloped: '斜屋顶', garage: '车库数量', storeys: '房屋层数', st1: '1层', st2: '2层', st3: '3层', stSplit: '错层式', basement: '地下室装修', bsFull: '全部装修', bsPart: '部分装修', bsUnfin: '未装修', bsNoBase: '无地下室', roofmat: '屋顶材料', rmAsphalt: '沥青瓦', rmWoodShakes: '木摇瓦', rmWoodShingles: '木瓦', rmTar: '焦油砾石', rmMetal: '金属（钢）', rmSlate: '石板', rmTile: '陶土/混凝土瓦', rmFiber: '玻璃纤维瓦', rmRubber: '橡胶', rmOther: '其他', homeClaims: '近5年房屋理赔次数', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4次或以上', monAlarm: '有监控报警系统', monFire: '有监控火警系统', monWater: '有监控漏水检测', homeBiz: '家中有生意经营',
+elecMat: '电线材料', elecCopper: '铜线', elecAlu: '铝线', elecKnob: '瓷管布线（老式）', elecYear: '电线更新年份', plumbMat: '水管材料', plumbCopper: '铜管', plumbPex: 'PEX', plumbPvc: 'PVC/塑料', plumbGalv: '镀锌钢', plumbLead: '铅管', plumbYear: '水管更新年份',
+address: '地址', city: '城市', postal: '邮编', sameAddr: '与驾照地址相同',
+photo: '可选 · 驾照照片自动填写（不想拍可直接打字）', scanBtn: '📷 识别驾照', scanning: '正在识别… ', scanOk: '✓ 已自动填入，请核对一遍', scanFail: '没识别出驾照号，请重拍或手动填写', noPhoto: '请先选择驾照照片',
+vin: 'VIN（车辆识别号）', model: '型号', buyyear: '购买年份', modelPh: '例如 Corolla Cross', buyYearPh: '例如 2021',
+decodeBtn: '解码', decoding: '正在解码…', decodeOk: '✓ 已解码：', decodeFail: '解码失败，请核对 VIN 或手动填写型号',
+heating: '供暖方式', oiltank: '油箱年份', roof: '房顶年份', mortgage: '贷款银行', mortgageAddr: '贷款银行地址',
+addDriver: '+ 再加一位驾驶员', addVehicle: '+ 再加一辆车', addProp: '+ 再加一处房产', remove: '删除',
+copy: '📋 复制我的资料', shareFile: '📤 分享表格文件', dlFile: '📥 下载表格文件', shareFallback: '分享没成功，已改为直接下载表格文件 ✓', copied: '✓ 已复制！请粘贴到消息里发给经纪人。', copyManual: '请长按下面文本框，全选并复制，然后发给经纪人：',
+head: '',
+priv: '只有您点「复制」并亲自发送的文字会到达经纪人。' },
+fr: { title: 'CourtiaQC · Informations client', sub: 'Remplissez ce formulaire, puis touchez « Copier » et collez le texte dans un message à votre courtier. Le permis peut être lu par photo et le véhicule décodé par son NIV.',
+langZh: 'Chinois', langFr: 'Français', langEn: 'Anglais',
+introNote: 'Veuillez remplir le plus d’informations possible. Si vous n’êtes pas sûr, laissez le champ vide — seul le nom du client est obligatoire.', clientName: 'Nom du client', clientEmail: 'Courriel', clientPhone: 'Téléphone', nameRequired: 'Veuillez d’abord inscrire le nom du client (obligatoire)', localNote: '🔒 Note de sécurité : tout sur cette page — y compris la photo de votre permis — est traité localement sur votre appareil et n’est jamais téléversé. Seule exception : le NIV du véhicule, envoyé à la base publique NHTSA pour décoder les détails du véhicule.',
+autoParse: 'Analyse automatique: lecture du permis dès l’ajout de la photo et décodage du NIV dès qu’il est complet (sinon, utilisez les boutons)',
+driver: 'Conducteur', vehicle: 'Véhicule', property: 'Propriété',
+surname: 'Nom de famille', firstname: 'Prénom', dob: 'Date de naissance', number: 'N° de permis', sex: 'Sexe', sexM: 'Homme', sexF: 'Femme',
+cnYears: 'Expérience de conduite (Chine)', qcYears: 'Expérience de conduite (QC)', demerit: 'Points d’inaptitude (3 dernières années)', telematics: 'Accepte l’app de suivi des habitudes de conduite', optNo: 'Non', optYes: 'Oui',
+marital: 'État matrimonial', marSingle: 'Célibataire', marMarried: 'Marié(e)', marCommon: 'Conjoint de fait', marSeparated: 'Séparé(e)', marDivorced: 'Divorcé(e)', marWidowed: 'Veuf / veuve', profession: 'Profession', firstLicAge: 'Âge au premier permis canadien', insurerYears: 'Années chez l’assureur actuel', insNone: 'Non assuré actuellement', insLt1: 'Moins de 1 an', ins12: '1 à 2 ans', ins23: '2 à 3 ans', ins34: '3 à 4 ans', ins45: '4 à 5 ans', ins56: '5 à 6 ans', ins6p: '6 ans ou plus', claims: 'Réclamations (6 dernières années)', cancelled: 'Assurance déjà annulée', suspended: 'Permis déjà suspendu',
+vehcond: 'Neuf ou occasion à l’achat', condNew: 'Neuf', condUsed: 'Occasion', condDemo: 'Démonstrateur', usage: 'Usage du véhicule', usePleasure: 'Plaisir', useCommute: 'Trajet travail', useBusiness: 'Affaires', annualKm: 'Kilométrage annuel (km)', commuteKm: 'Distance du trajet aller (km)', antitheft: 'Système antivol approuvé', paytype: 'Mode d’acquisition', payFull: 'Payé au complet', payLoan: 'Financé (prêt)', payLease: 'Loué (bail)',
+owner: 'Propriétaire', buydate: 'Date d’achat', tenure: 'Propriété', tenOwn: 'Propriétaire (sans hypothèque)', tenMort: 'Propriétaire (avec hypothèque)', tenRent: 'Locataire', housetype: 'Type de propriété', htDetached: 'Maison détachée', htSemi: 'Maison jumelée', htTown: 'Maison en rangée', htCondo: 'Copropriété (condo)', htDuplex: 'Duplex', htTriplex: 'Triplex', htMulti: 'Multiplex (4 logements et +)', htMobile: 'Maison mobile', condounits: 'Unités totales de l’immeuble', occupancy: 'Usage de la propriété', ocOwner: 'Propriétaire occupant', ocRent: 'Loué', ocBoth: 'Propriétaire occupant + logements loués', ocSeason: 'Saisonnière (résidence secondaire)', ocVacant: 'Vacante', heatElec: 'Électrique', heatOil: 'Mazout', heatGas: 'Gaz naturel', heatPump: 'Thermopompe', heatWood: 'Bois', heatDual: 'Bi-énergie', heatGeo: 'Géothermie', heatOther: 'Autre', heatingCustomPh: 'Précisez le mode de chauffage',
+area: 'Surface habitable (m², sans sous-sol)', lotarea: 'Superficie du terrain (m²)', yearbuilt: 'Année de construction', elecMat: 'Câblage électrique', elecCopper: 'Cuivre', elecAlu: 'Aluminium', elecKnob: 'Boutons et tubes', elecYear: 'Câblage mis à jour (année)', plumbMat: 'Matériau de plomberie', plumbCopper: 'Cuivre', plumbPex: 'PEX', plumbPvc: 'PVC / plastique', plumbGalv: 'Acier galvanisé', plumbLead: 'Plomb', plumbYear: 'Plomberie mise à jour (année)', bathrooms: 'Salles de bain (complètes + d’eau)', rooftype: 'Type de toit', roofFlat: 'Plat', roofSloped: 'En pente', garage: 'Nombre de garages', storeys: 'Nombre d’étages', st1: '1 étage', st2: '2 étages', st3: '3 étages', stSplit: 'Demi-niveaux (split-level)', basement: 'Finition du sous-sol', bsFull: 'Entièrement fini', bsPart: 'Partiellement fini', bsUnfin: 'Non fini', bsNoBase: 'Aucun sous-sol', roofmat: 'Matériau de la toiture', rmAsphalt: 'Bardeaux d’asphalte', rmWoodShakes: 'Bardeaux de fente en bois', rmWoodShingles: 'Bardeaux de bois', rmTar: 'Papier et gravier', rmMetal: 'Acier / métal', rmSlate: 'Ardoise', rmTile: 'Tuiles (argile/béton)', rmFiber: 'Bardeaux de fibre de verre', rmRubber: 'Caoutchouc', rmOther: 'Autre', homeClaims: 'Réclamations habitation (5 dernières années)', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4 ou plus', monAlarm: 'Système d’alarme surveillé', monFire: 'Alarme incendie surveillée', monWater: 'Détecteur de fuites d’eau surveillé', homeBiz: 'Entreprise exploitée à la maison',
+address: 'Adresse', city: 'Ville', postal: 'Code postal', sameAddr: 'Même adresse que sur le permis',
+photo: 'Optionnel · Photo du permis : remplissage automatique (ou tapez à la main)', scanBtn: '📷 Lire le permis', scanning: 'Lecture en cours… ', scanOk: '✓ Rempli automatiquement — veuillez vérifier', scanFail: 'Numéro de permis non reconnu — reprenez la photo ou remplissez à la main', noPhoto: 'Choisissez d’abord la photo du permis',
+vin: 'NIV', model: 'Modèle', buyyear: 'Année d’achat', modelPh: 'ex. Corolla Cross', buyYearPh: 'ex. 2021',
+decodeBtn: 'Décoder', decoding: 'Décodage en cours…', decodeOk: '✓ Décodé: ', decodeFail: 'Décodage impossible — vérifiez le NIV ou saisissez le modèle',
+heating: 'Mode de chauffage', oiltank: 'Année du réservoir d’huile', roof: 'Année de la toiture', mortgage: 'Créancier hypothécaire', mortgageAddr: 'Adresse du créancier',
+addDriver: '+ Ajouter un conducteur', addVehicle: '+ Ajouter un véhicule', addProp: '+ Ajouter une propriété', remove: 'Retirer',
+copy: '📋 Copier mes informations', shareFile: '📤 Partager le tableau', dlFile: '📥 Télécharger le tableau', shareFallback: 'Le partage n’a pas fonctionné — le tableau a été téléchargé à la place.', copied: '✓ Copié! Collez le texte dans un message à votre courtier.', copyManual: 'Touchez longuement le texte ci-dessous, tout sélectionner, copier, puis envoyez-le à votre courtier:',
+head: '',
+priv: 'Seul le texte que vous copiez et envoyez vous-même parvient à votre courtier.' },
+en: { title: 'CourtiaQC · Client information', sub: 'Fill in this form, then tap “Copy” and paste the text into a message to your broker. Your licence can be read from a photo and your vehicle decoded from its VIN.',
+langZh: 'Chinese', langFr: 'French', langEn: 'English',
+introNote: 'Please fill in as much information as you can. If you are not sure about something, just leave it blank — only the client name is required.', clientName: 'Client name', clientEmail: 'Email', clientPhone: 'Phone', nameRequired: 'Please enter the client name first (required)', localNote: '🔒 Security note: everything on this page — including your licence photo — is processed locally on your device and is never uploaded. The only exception is your vehicle VIN, sent to the public NHTSA database to decode the vehicle details.',
+autoParse: 'Auto-parse: read the licence as soon as a photo is added, and decode the VIN as soon as it is complete (otherwise use the buttons)',
+driver: 'Driver', vehicle: 'Vehicle', property: 'Property',
+surname: 'Last name', firstname: 'First name', dob: 'Date of birth', number: 'Licence number', sex: 'Sex', sexM: 'Male', sexF: 'Female',
+cnYears: 'Driving experience (China)', qcYears: 'Driving experience (QC)', demerit: 'Demerit points in the last 3 years', telematics: 'Willing to use a driving-habits tracking app', optNo: 'No', optYes: 'Yes',
+marital: 'Marital status', marSingle: 'Single', marMarried: 'Married', marCommon: 'Common law', marSeparated: 'Separated', marDivorced: 'Divorced', marWidowed: 'Widowed', profession: 'Profession', firstLicAge: 'Age when first licensed in Canada', insurerYears: 'Years with current insurer', insNone: 'Not currently insured', insLt1: 'Less than 1 year', ins12: '1 to 2 years', ins23: '2 to 3 years', ins34: '3 to 4 years', ins45: '4 to 5 years', ins56: '5 to 6 years', ins6p: '6 years or more', claims: 'Claims in the last 6 years', cancelled: 'Insurance ever cancelled', suspended: 'Licence ever suspended',
+vehcond: 'New or used when purchased', condNew: 'New', condUsed: 'Used', condDemo: 'Demo', usage: 'How the vehicle is used', usePleasure: 'Pleasure', useCommute: 'Commuting', useBusiness: 'Business', annualKm: 'Annual kilometres (km)', commuteKm: 'One-way commute distance (km)', antitheft: 'Approved anti-theft system', paytype: 'Purchase type', payFull: 'Paid in full', payLoan: 'Financed (loan)', payLease: 'Leased',
+owner: 'Homeowner', buydate: 'Purchase date', tenure: 'Ownership', tenOwn: 'Owned (no mortgage)', tenMort: 'Owned (with mortgage)', tenRent: 'Renting', housetype: 'Property type', htDetached: 'Detached', htSemi: 'Semi-detached', htTown: 'Townhouse', htCondo: 'Condo', htDuplex: 'Duplex', htTriplex: 'Triplex', htMulti: 'Multiplex (4+ units)', htMobile: 'Mobile home', condounits: 'Total units in the building', occupancy: 'How the property is used', ocOwner: 'Owner-occupied', ocRent: 'Rented out', ocBoth: 'Owner-occupied + rented units', ocSeason: 'Seasonal (second home)', ocVacant: 'Vacant', heatElec: 'Electric', heatOil: 'Oil', heatGas: 'Natural gas', heatPump: 'Heat pump', heatWood: 'Wood', heatDual: 'Dual energy', heatGeo: 'Geothermal', heatOther: 'Other', heatingCustomPh: 'Specify heating type',
+area: 'Living area (m², excl. basement)', lotarea: 'Lot area (m²)', yearbuilt: 'Year built', elecMat: 'Electrical wiring', elecCopper: 'Copper', elecAlu: 'Aluminum', elecKnob: 'Knob-and-tube', elecYear: 'Wiring updated (year)', plumbMat: 'Plumbing material', plumbCopper: 'Copper', plumbPex: 'PEX', plumbPvc: 'PVC / plastic', plumbGalv: 'Galvanized steel', plumbLead: 'Lead', plumbYear: 'Plumbing updated (year)', bathrooms: 'Bathrooms (full + half)', rooftype: 'Roof type', roofFlat: 'Flat', roofSloped: 'Sloped', garage: 'Number of garages', storeys: 'Number of storeys', st1: '1 storey', st2: '2 storeys', st3: '3 storeys', stSplit: 'Split-level', basement: 'Basement finish', bsFull: 'Fully finished', bsPart: 'Partially finished', bsUnfin: 'Unfinished', bsNoBase: 'No basement', roofmat: 'Roof material', rmAsphalt: 'Asphalt shingles', rmWoodShakes: 'Wood shakes', rmWoodShingles: 'Wood shingles', rmTar: 'Tar and gravel', rmMetal: 'Steel / metal', rmSlate: 'Slate', rmTile: 'Tile (clay/concrete)', rmFiber: 'Fibreglass shingles', rmRubber: 'Rubber', rmOther: 'Other', homeClaims: 'Home claims in the last 5 years', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4 or more', monAlarm: 'Monitored alarm system', monFire: 'Monitored fire alarm', monWater: 'Monitored water leak detection', homeBiz: 'Home-based business',
+address: 'Address', city: 'City', postal: 'Postal code', sameAddr: 'Same address as on the licence',
+photo: 'Optional · Licence photo auto-fill (or just type it in)', scanBtn: '📷 Scan licence', scanning: 'Scanning… ', scanOk: '✓ Filled in automatically — please double-check', scanFail: 'Could not read the licence number — retake the photo or type it in', noPhoto: 'Choose a licence photo first',
+vin: 'VIN', model: 'Model', buyyear: 'Year purchased', modelPh: 'e.g. Corolla Cross', buyYearPh: 'e.g. 2021',
+decodeBtn: 'Decode', decoding: 'Decoding…', decodeOk: '✓ Decoded: ', decodeFail: 'Decode failed — check the VIN or type the model',
+heating: 'Heating', oiltank: 'Oil tank year', roof: 'Roof year', mortgage: 'Mortgage lender', mortgageAddr: 'Mortgage lender address',
+addDriver: '+ Add a driver', addVehicle: '+ Add a vehicle', addProp: '+ Add a property', remove: 'Remove',
+copy: '📋 Copy my information', shareFile: '📤 Share spreadsheet', dlFile: '📥 Download spreadsheet', shareFallback: 'Sharing did not work — the spreadsheet was downloaded instead.', copied: '✓ Copied! Paste the text into a message to your broker.', copyManual: 'Long-press the text below, select all and copy, then send it to your broker:',
+head: '[Client information]',
+priv: 'Only the text you copy and send yourself reaches your broker.' }
+};
+var lang = 'zh';
+function t(k) { return L[lang][k] || k;}
+
+var DRIVER_FIELDS = [
+['surname', '', 0], ['firstname', '', 0], ['dob', 'date', 0], ['number', '', 0],
+['sex', 'sex', 0], ['marital', 'sel:marital', 0], ['address', '', 1], ['city', '', 0], ['postal', '', 0],
+['cnYears', 'number', 0], ['qcYears', 'number', 0], ['firstLicAge', 'number', 0], ['profession', '', 0], ['insurerYears', 'sel:insyears', 0], ['demerit', 'sel:yesno', 0], ['claims', 'sel:yesno', 0], ['cancelled', 'sel:yesno', 0], ['suspended', 'sel:yesno', 0], ['telematics', 'chk', 1]
+];
+var VEHICLE_FIELDS = [['model', '', 0], ['buyyear', 'year', 0], ['vehcond', 'sel:vehcond', 0], ['usage', 'sel:usage', 0], ['annualKm', 'number', 0], ['commuteKm', 'number', 0], ['antitheft', 'sel:yesno', 0], ['paytype', 'sel:paytype', 0]];
+var PROP_FIELDS = [
+['owner', '', 0], ['buydate', 'date', 0], ['tenure', 'sel:tenure', 0],
+['housetype', 'sel:housetype', 0], ['storeys', 'sel:storeys', 0], ['condounits', 'number', 0], ['occupancy', 'sel:occupancy', 0],
+['address', '', 1], ['city', '', 0], ['postal', '', 0],
+['yearbuilt', 'year', 0], ['area', 'number', 0], ['lotarea', 'number', 0], ['bathrooms', 'bath', 0], ['basement', 'sel:basement', 0],
+['heating', 'sel:heating', 0], ['oiltank', 'year', 0],
+['roof', 'year', 0], ['rooftype', 'sel:rooftype', 0], ['roofmat', 'sel:roofmat', 0],
+['elecMat', 'sel:elec', 0], ['elecYear', 'year', 0],
+['plumbMat', 'sel:plumb', 0], ['plumbYear', 'year', 0],
+['garage', 'number', 0], ['homeClaims', 'sel:homeclaims', 0], ['monAlarm', 'chk', 0], ['monFire', 'chk', 0], ['monWater', 'chk', 0], ['homeBiz', 'chk', 0], ['mortgage', '', 1], ['mortgageAddr', '', 1]
+];
+var SELECTS = { sex: ['sexM', 'sexF'], yesno: ['optNo', 'optYes'], vehcond: ['condNew', 'condUsed', 'condDemo'], usage: ['usePleasure', 'useCommute', 'useBusiness'], paytype: ['payFull', 'payLoan', 'payLease'], marital: ['marSingle', 'marMarried', 'marCommon', 'marSeparated', 'marDivorced', 'marWidowed'], insyears: ['insNone', 'insLt1', 'ins12', 'ins23', 'ins34', 'ins45', 'ins56', 'ins6p'], tenure: ['tenOwn', 'tenMort', 'tenRent'], housetype: ['htDetached', 'htSemi', 'htTown', 'htCondo', 'htDuplex', 'htTriplex', 'htMulti', 'htMobile'], occupancy: ['ocOwner', 'ocRent', 'ocBoth', 'ocSeason', 'ocVacant'], heating: ['heatElec', 'heatOil', 'heatGas', 'heatPump', 'heatWood', 'heatDual', 'heatGeo', 'heatOther'], rooftype: ['roofFlat', 'roofSloped'], storeys: ['st1', 'st2', 'st3', 'stSplit'], basement: ['bsFull', 'bsPart', 'bsUnfin', 'bsNoBase'], roofmat: ['rmAsphalt', 'rmWoodShakes', 'rmWoodShingles', 'rmTar', 'rmMetal', 'rmSlate', 'rmTile', 'rmFiber', 'rmRubber', 'rmOther'], homeclaims: ['hc0', 'hc1', 'hc2', 'hc3', 'hc4p'], elec: ['elecCopper', 'elecAlu', 'elecKnob'], plumb: ['plumbCopper', 'plumbPex', 'plumbPvc', 'plumbGalv', 'plumbLead']};
+var LABEL2KEY = { '驾照号': 'number', '出生日期': 'dob', '姓': 'surname', '名': 'firstname', '地址': 'address', '城市': 'city', '邮编': 'postal', '性别': 'sex'};
+
+function fieldHtml(k, type, full) {
+if (k === 'bathrooms') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="bathrooms"></span>' +
+'<span class="bathrow"><input data-k="bathFull" type="number" inputmode="numeric" autocomplete="off"><span class="plus">+</span><input data-k="bathHalf" type="number" inputmode="numeric" autocomplete="off"></span></label>';
+}
+if (k === 'heating') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="heating"></span>' +
+'<select data-k="heating" data-opts="heating"><option value=""></option></select>' +
+'<textarea class="heatcustom" data-k="heatingCustom" rows="1" autocomplete="off" data-i18n-ph="heatingCustomPh" style="display:none"></textarea></label>';
+}
+if (type === 'sex' || type.indexOf('sel:') === 0) {
+var grp = type === 'sex'? 'sex': type.slice(4);
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<select data-k="' + k + '" data-opts="' + grp + '"><option value=""></option></select></label>';
+}
+if (type === 'year') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<select data-k="' + k + '" data-years="1"><option value=""></option></select></label>';
+}
+if (type === 'chk') {
+return '<label class="fld chkrow' + (k === 'garage'? ' garagebox': '') + (full? ' full': '') + '"><input type="checkbox" data-k="' + k + '"><span data-i18n="' + k + '"></span></label>';
+}
+var LONG_KEYS = ['address', 'owner', 'model', 'mortgage', 'mortgageAddr'];
+if (LONG_KEYS.indexOf(k) >= 0) {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<textarea data-k="' + k + '" rows="1" autocomplete="off"' + (k === 'model'? ' data-i18n-ph="modelPh"': '') + '></textarea></label>';
+}
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<input data-k="' + k + '" type="' + (type || 'text') + '" autocomplete="off"' +
+(k === 'model'? ' data-i18n-ph="modelPh"': '') + (k === 'buyyear'? ' data-i18n-ph="buyYearPh" inputmode="numeric"': '') + (['annualKm', 'cnYears', 'qcYears', 'firstLicAge', 'commuteKm'].indexOf(k) >= 0? ' inputmode="numeric"': '') + (k === 'garage'? ' value="0" min="0" inputmode="numeric"': '') + '></label>';
+}
+function cardEl(kind, fieldsHtml) {
+var d = document.createElement('div');
+d.className = 'card'; d.dataset.kind = kind;
+d.innerHTML = '<h3><span class="ct"></span><button type="button" class="rm" data-i18n="remove"></button></h3>' + fieldsHtml;
+d.querySelector('.rm').addEventListener('click', function () { d.remove(); renumber();});
+return d;
+}
+function driverCard() {
+var html = '<div class="ftab">' + DRIVER_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') +
+'<div class="fld photorow"><span data-i18n="photo"></span><div class="photocell"><div class="photobox">' +
+'<label><input type="file" accept="image/*" class="licfile"></label>' +
+'<button type="button" class="scanbtn" data-i18n="scanBtn"></button>' +
+'<div class="status scanstatus"></div></div></div></div></div>';
+var d = cardEl('driver', html);
+var fileInp = d.querySelector('.licfile');
+fileInp.addEventListener('change', function () {
+if (document.getElementById('autoParse').checked && fileInp.files && fileInp.files[0]) runScan(d);
+});
+d.querySelector('.scanbtn').addEventListener('click', function () { runScan(d);});
+return d;
+}
+function vehicleCard() {
+var html = '<div class="ftab"><label class="fld"><span data-i18n="vin"></span>' +
+'<span class="vincell"><span class="vinrow"><input data-k="vin" type="text" autocomplete="off" spellcheck="false" style="text-transform:uppercase">' +
+'<button type="button" class="decbtn" data-i18n="decodeBtn"></button></span>' +
+'<span class="status vinstatus"></span></span></label>' +
+VEHICLE_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') + '</div>';
+var d = cardEl('vehicle', html);
+var vinInp = d.querySelector('[data-k="vin"]');
+vinInp.addEventListener('input', function () {
+var v = vinInp.value.toUpperCase().replace(/\s+/g, '');
+vinInp.classList.toggle('warn',!!v &&!/^[A-HJ-NPR-Z0-9]{17}$/.test(v));
+if (document.getElementById('autoParse').checked && /^[A-HJ-NPR-Z0-9]{17}$/.test(v) && d._decodedFor!== v) runDecode(d);
+});
+d.querySelector('.decbtn').addEventListener('click', function () { runDecode(d);});
+return d;
+}
+function propCard() {
+var d = cardEl('property', '<div class="ftab"><label class="fld samerow"><input type="checkbox" class="samecb"><span data-i18n="sameAddr"></span></label>' +
+PROP_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') + '</div>');
+d.querySelector('.samecb').addEventListener('change', function () { syncProps();});
+var htSel = d.querySelector('select[data-k="housetype"]');
+var cuRow = d.querySelector('[data-k="condounits"]').closest('.fld');
+function syncCondo() { cuRow.style.display = (htSel.selectedIndex - 1 === SELECTS.housetype.indexOf('htCondo'))? '' : 'none';}
+htSel.addEventListener('change', syncCondo);
+syncCondo();
+var tenSel = d.querySelector('select[data-k="tenure"]');
+var moRow = d.querySelector('[data-k="mortgage"]').closest('.fld');
+var moaRow = d.querySelector('[data-k="mortgageAddr"]').closest('.fld');
+function syncMortgage() { var show = (tenSel.selectedIndex - 1 === SELECTS.tenure.indexOf('tenMort'))? '' : 'none'; moRow.style.display = show; moaRow.style.display = show;}
+tenSel.addEventListener('change', syncMortgage);
+syncMortgage();
+var hsel = d.querySelector('select[data-k="heating"]');
+var hcust = d.querySelector('[data-k="heatingCustom"]');
+function syncHeat() { hcust.style.display = (hsel.selectedIndex - 1 === SELECTS.heating.length - 1)? 'block': 'none';}
+hsel.addEventListener('change', syncHeat);
+return d;
+}
+function driverAddrCard() {
+var cards = document.querySelectorAll('.card[data-kind="driver"]');
+for (var i = 0; i < cards.length; i++) { if (val(cards[i], 'address')) return cards[i];}
+return cards[0] || null;
+}
+function copyAddrToProp(prop) {
+var src = driverAddrCard();
+if (!src) return;
+['address', 'city', 'postal'].forEach(function (k) {
+var inp = prop.querySelector('[data-k="' + k + '"]');
+if (inp) inp.value = val(src, k);
+});
+}
+function syncProps() {
+document.querySelectorAll('.card[data-kind="property"]').forEach(function (pc) {
+var cb = pc.querySelector('.samecb');
+if (cb && cb.checked) copyAddrToProp(pc);
+fitAreas(pc);
+});
+}
+function addCard(kind) {
+var box = document.getElementById(kind === 'driver'? 'drivers': kind === 'vehicle'? 'vehicles': 'props');
+var d = kind === 'driver'? driverCard(): kind === 'vehicle'? vehicleCard(): propCard();
+box.appendChild(d);
+applyLangTo(d);
+renumber();
+return d;
+}
+function renumber() {
+['driver', 'vehicle', 'property'].forEach(function (kind) {
+var cards = document.querySelectorAll('.card[data-kind="' + kind + '"]');
+cards.forEach(function (c, i) {
+c.querySelector('.ct').textContent = t(kind) + ' ' + (i + 1);
+c.querySelector('.rm').style.visibility = cards.length === 1? 'hidden': '';
+});
+});
+}
+function applyLangTo(root) {
+root.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n'));});
+root.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph'));});
+root.querySelectorAll('select[data-years]').forEach(function (sel) {
+var cur = sel.selectedIndex;
+var now = new Date().getFullYear();
+var yh = '<option value=""></option>';
+for (var y = now; y >= 1950; y--) yh += '<option>' + y + '</option>';
+sel.innerHTML = yh;
+sel.selectedIndex = cur;
+});
+root.querySelectorAll('select[data-opts]').forEach(function (sel) {
+var cur = sel.selectedIndex;
+var keys = SELECTS[sel.getAttribute('data-opts')] || [];
+sel.innerHTML = '<option value=""></option>' + keys.map(function (ok) { return '<option>' + t(ok) + '</option>';}).join('');
+sel.selectedIndex = Math.min(cur, keys.length);
+});
+}
+function setLang(l) {
+lang = l;
+document.title = t('title');
+document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+document.querySelectorAll('[data-lang]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-lang') === l);});
+applyLangTo(document);
+renumber();
+applyShareMode();
+}
+
+/* ---------- 驾照扫描（本机 OCR，照片不上传） ---------- */
+var ocrWorkerPromise = null, ocrStatusEl = null;
+function getOcrWorker() {
+if (!ocrWorkerPromise) {
+ocrWorkerPromise = Tesseract.createWorker('eng+fra', '1', {
+workerPath: 'libs/tesseract/worker.min.js',
+corePath: 'libs/tesseract/',
+langPath: 'libs/tesseract/lang',
+gzip: true, cacheMethod: 'none',
+logger: function (m) {
+if (m.status === 'recognizing text' && ocrStatusEl) {
+ocrStatusEl.textContent = t('scanning') + Math.round(m.progress * 100) + '%';
+}
+}
+});
+}
+return ocrWorkerPromise;
+}
+function loadScaledCanvas(file) {
+return new Promise(function (resolve, reject) {
+var url = URL.createObjectURL(file);
+var img = new Image();
+img.onload = function () {
+var maxDim = 2000;
+var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+var c = document.createElement('canvas');
+c.width = Math.round(img.naturalWidth * scale);
+c.height = Math.round(img.naturalHeight * scale);
+c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+URL.revokeObjectURL(url);
+resolve(c);
+};
+img.onerror = reject;
+img.src = url;
+});
+}
+function rotateCanvas(src, deg) {
+if (!deg) return src;
+var c = document.createElement('canvas');
+var swap = deg === 90 || deg === 270;
+c.width = swap? src.height: src.width;
+c.height = swap? src.width: src.height;
+var ctx = c.getContext('2d');
+ctx.translate(c.width / 2, c.height / 2);
+ctx.rotate(deg * Math.PI / 180);
+ctx.drawImage(src, -src.width / 2, -src.height / 2);
+return c;
+}
+function fitArea(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 3) + 'px';}
+function fitAreas(root) { (root || document).querySelectorAll('textarea').forEach(fitArea);}
+function setField(card, k, v) {
+if (v == null || v === '') return;
+var inp = card.querySelector('[data-k="' + k + '"]');
+if (!inp) return;
+if (k === 'sex') { inp.selectedIndex = v === '男'? 1: v === '女'? 2: inp.selectedIndex; return;}
+inp.value = v;
+if (inp.tagName === 'TEXTAREA') fitArea(inp);
+}
+function runScan(card) {
+var st = card.querySelector('.scanstatus');
+var fileInp = card.querySelector('.licfile');
+var file = fileInp.files && fileInp.files[0];
+if (!file) { st.textContent = t('noPhoto'); st.className = 'status scanstatus err'; return;}
+st.className = 'status scanstatus'; st.textContent = t('scanning');
+ocrStatusEl = st;
+loadScaledCanvas(file).then(function (canvas) {
+return getOcrWorker().then(function (worker) {
+return window.QCLicence.recognizeLicenceFront(
+function (img) { return worker.recognize(img);},
+function (deg) { return deg === 0? canvas: rotateCanvas(canvas, deg);});
+}).then(function (res) {
+var parsed = res && res.parsed;
+if (!parsed ||!parsed.ok) { st.textContent = t('scanFail'); st.className = 'status scanstatus err'; return;}
+var rec = {};
+(parsed.list || []).forEach(function (f) {
+var k = LABEL2KEY[f.label];
+if (k && rec[k] == null) rec[k] = f.value;
+});
+if (parsed.number) rec.number = parsed.number;
+if (parsed.dob) rec.dob = parsed.dob;
+Object.keys(rec).forEach(function (k) { setField(card, k, rec[k]);});
+syncProps();
+st.textContent = t('scanOk');
+});
+}).catch(function () { st.textContent = t('scanFail'); st.className = 'status scanstatus err';});
+}
+
+/* ---------- VIN 解码 ---------- */
+function runDecode(card) {
+var st = card.querySelector('.vinstatus');
+var vinInp = card.querySelector('[data-k="vin"]');
+var vin = vinInp.value.toUpperCase().replace(/\s+/g, '');
+if (!vin) return;
+st.className = 'status vinstatus'; st.textContent = t('decoding');
+window.QCVin.decodeVin(vin).then(function (res) {
+if (!res || !res.ok || !res.info || (!res.info.make && !res.info.model)) { st.textContent = t('decodeFail'); st.className = 'status vinstatus err'; return;}
+card._decodedFor = vin;
+var info = res.info;
+var model = [info.make, info.model].filter(Boolean).join(' ');
+if (model) setField(card, 'model', model);
+st.textContent = t('decodeOk') + [info.year, model, info.body].filter(Boolean).join(' · ');
+}).catch(function () { st.textContent = t('decodeFail'); st.className = 'status vinstatus err';});
+}
+
+/* ---------- 复制 ---------- */
+function val(card, k) {
+if (k === 'bathrooms') {
+var bf = card.querySelector('[data-k="bathFull"]'), bh = card.querySelector('[data-k="bathHalf"]');
+var fv = bf? String(bf.value || '').trim(): '', hv = bh? String(bh.value || '').trim(): '';
+if (!fv && !hv) return '';
+return (fv || '0') + '+' + (hv || '0');
+}
+if (k === 'garage') {
+var gi = card.querySelector('[data-k="garage"]');
+var gv = gi? String(gi.value || '').trim(): '';
+return gv === '' ? '0' : gv;
+}
+if (k === 'condounits') {
+var hsel2 = card.querySelector('select[data-k="housetype"]');
+if (!hsel2 || hsel2.selectedIndex - 1 !== SELECTS.housetype.indexOf('htCondo')) return '';
+}
+if (k === 'mortgage' || k === 'mortgageAddr') {
+var tsel2 = card.querySelector('select[data-k="tenure"]');
+if (!tsel2 || tsel2.selectedIndex - 1 !== SELECTS.tenure.indexOf('tenMort')) return '';
+}
+var inp = card.querySelector('[data-k="' + k + '"]');
+if (!inp) return '';
+if (inp.type === 'checkbox') return inp.checked? t('optYes'): t('optNo');
+if (k === 'heating' && inp.selectedIndex - 1 === SELECTS.heating.length - 1) {
+var cust = card.querySelector('[data-k="heatingCustom"]');
+var cv = cust? String(cust.value || '').replace(/\s*\n\s*/g, ' ').trim(): '';
+return cv || String(inp.value || '').trim();
+}
+var v = String(inp.value || '');
+if (inp.tagName === 'TEXTAREA') v = v.replace(/\s*\n\s*/g, ' ');
+return v.trim();
+}
+function clientInfo() {
+return {
+name: String(document.getElementById('clientName').value || '').trim(),
+email: String(document.getElementById('clientEmail').value || '').trim(),
+phone: String(document.getElementById('clientPhone').value || '').trim()
+};
+}
+function serialize() {
+var lines = [t('head')];
+var ci = clientInfo();
+if (ci.name) lines.push(t('clientName') + '：' + ci.name);
+if (ci.email) lines.push(t('clientEmail') + '：' + ci.email);
+if (ci.phone) lines.push(t('clientPhone') + '：' + ci.phone);
+function block(kind, fields) {
+document.querySelectorAll('.card[data-kind="' + kind + '"]').forEach(function (c, i) {
+var rows = [];
+fields.forEach(function (k) {
+var v = val(c, k);
+if (v) rows.push(t(k) + '：' + v);
+});
+if (rows.length) { lines.push('— ' + t(kind) + ' ' + (i + 1) + ' —'); lines.push.apply(lines, rows);}
+});
+}
+block('driver', ['surname', 'firstname', 'dob', 'number', 'sex', 'marital', 'address', 'city', 'postal', 'cnYears', 'qcYears', 'firstLicAge', 'profession', 'insurerYears', 'demerit', 'claims', 'cancelled', 'suspended', 'telematics']);
+block('vehicle', ['vin', 'model', 'buyyear', 'vehcond', 'usage', 'annualKm', 'commuteKm', 'antitheft', 'paytype']);
+block('property', ['owner', 'buydate', 'tenure', 'housetype', 'storeys', 'condounits', 'occupancy', 'address', 'city', 'postal', 'yearbuilt', 'area', 'lotarea', 'bathrooms', 'basement', 'heating', 'oiltank', 'roof', 'rooftype', 'roofmat', 'elecMat', 'elecYear', 'plumbMat', 'plumbYear', 'garage', 'homeClaims', 'monAlarm', 'monFire', 'monWater', 'homeBiz', 'mortgage', 'mortgageAddr']);
+return lines.join('\n');
+}
+
+function collectRows() {
+var out = [];
+var ci = clientInfo();
+if (ci.name) out.push([t('clientName'), ci.name]);
+if (ci.email) out.push([t('clientEmail'), ci.email]);
+if (ci.phone) out.push([t('clientPhone'), ci.phone]);
+function block(kind, fields) {
+document.querySelectorAll('.card[data-kind="' + kind + '"]').forEach(function (c, i) {
+var sec = '— ' + t(kind) + ' ' + (i + 1) + ' —';
+var rows = [];
+fields.forEach(function (k) {
+var v = val(c, k);
+if (v) rows.push([t(k), v]);
+});
+if (rows.length) { out.push([sec, '']); rows.forEach(function (r) { out.push(r); }); }
+});
+}
+block('driver', ['surname', 'firstname', 'dob', 'number', 'sex', 'marital', 'address', 'city', 'postal', 'cnYears', 'qcYears', 'firstLicAge', 'profession', 'insurerYears', 'demerit', 'claims', 'cancelled', 'suspended', 'telematics']);
+block('vehicle', ['vin', 'model', 'buyyear', 'vehcond', 'usage', 'annualKm', 'commuteKm', 'antitheft', 'paytype']);
+block('property', ['owner', 'buydate', 'tenure', 'housetype', 'storeys', 'condounits', 'occupancy', 'address', 'city', 'postal', 'yearbuilt', 'area', 'lotarea', 'bathrooms', 'basement', 'heating', 'oiltank', 'roof', 'rooftype', 'roofmat', 'elecMat', 'elecYear', 'plumbMat', 'plumbYear', 'garage', 'homeClaims', 'monAlarm', 'monFire', 'monWater', 'homeBiz', 'mortgage', 'mortgageAddr']);
+return out;
+}
+var CRC_TABLE = null;
+function crc32(bytes) {
+if (!CRC_TABLE) {
+CRC_TABLE = [];
+for (var n = 0; n < 256; n++) {
+var c = n;
+for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+CRC_TABLE[n] = c >>> 0;
+}
+}
+var crc = 0xFFFFFFFF;
+for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+var enc = new TextEncoder();
+var chunks = [], central = [], offset = 0;
+function u16(n) { return [n & 0xFF, (n >>> 8) & 0xFF]; }
+function u32(n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; }
+files.forEach(function (f) {
+var name = enc.encode(f.name), data = enc.encode(f.content), crc = crc32(data);
+var local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+chunks.push(new Uint8Array(local), name, data);
+central.push({ name: name, crc: crc, size: data.length, offset: offset });
+offset += local.length + name.length + data.length;
+});
+var cdStart = offset;
+central.forEach(function (e) {
+var rec = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(e.crc), u32(e.size), u32(e.size), u16(e.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.offset));
+chunks.push(new Uint8Array(rec), e.name);
+offset += rec.length + e.name.length;
+});
+var end = [].concat(u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(offset - cdStart), u32(cdStart), u16(0));
+chunks.push(new Uint8Array(end));
+var total = 0;
+chunks.forEach(function (c) { total += c.length; });
+var out = new Uint8Array(total), pos = 0;
+chunks.forEach(function (c) { out.set(c, pos); pos += c.length; });
+return out;
+}
+function xmlEsc(x) {
+return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function buildXlsxBytes() {
+var rows = collectRows();
+var sr = '';
+rows.forEach(function (r, i) {
+var rn = i + 1;
+sr += '<row r="' + rn + '"><c r="A' + rn + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(r[0]) + '</t></is></c><c r="B' + rn + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(r[1]) + '</t></is></c></row>';
+});
+var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="30"/><col min="2" max="2" width="64"/></cols><sheetData>' + sr + '</sheetData></worksheet>';
+var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Client" sheetId="1" r:id="rId1"/></sheets></workbook>';
+var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+return zipStore([
+{ name: '[Content_Types].xml', content: ct },
+{ name: '_rels/.rels', content: rels },
+{ name: 'xl/workbook.xml', content: wb },
+{ name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+{ name: 'xl/worksheets/sheet1.xml', content: sheet }
+]);
+}
+function buildXlsxBlob() {
+return new Blob([buildXlsxBytes()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+var shareBtn = document.getElementById('shareBtn');
+function shareSupported() {
+try {
+if (!navigator.canShare || !navigator.share) return false;
+var probe = new File([new Blob(['x'])], 'probe.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+return navigator.canShare({ files: [probe] });
+} catch (e) { return false; }
+}
+function shareMode() { return shareSupported()? 'share': 'download';}
+function applyShareMode() {
+var b = document.getElementById('shareBtn');
+if (!b) return;
+b.style.display = 'block';
+b.textContent = t(shareMode() === 'share'? 'shareFile': 'dlFile');
+}
+applyShareMode();
+function shareFileName() {
+var n = clientInfo().name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+if (!n) return '';
+return n + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+}
+function requireName() {
+var inp = document.getElementById('clientName');
+if (String(inp.value || '').trim()) return true;
+var row = inp.closest('.fld');
+if (row) row.classList.add('reqerr');
+document.getElementById('copyMsg').textContent = t('nameRequired');
+try { inp.scrollIntoView({ block: 'center' }); } catch (e) {}
+inp.focus();
+return false;
+}
+document.getElementById('clientName').addEventListener('input', function (e) {
+var row = e.target.closest('.fld');
+if (row) row.classList.remove('reqerr');
+});
+shareBtn.addEventListener('click', function () {
+if (!requireName()) return;
+var blob = buildXlsxBlob();
+function downloadIt() {
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = shareFileName();
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(function () { URL.revokeObjectURL(url);}, 4000);
+}
+function shareFailed() {
+downloadIt();
+document.getElementById('copyMsg').textContent = t('shareFallback');
+}
+if (shareMode() === 'share') {
+var file = new File([blob], shareFileName(), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+try {
+navigator.share({ files: [file], title: t('head') }).catch(shareFailed);
+} catch (e) { shareFailed(); }
+return;
+}
+downloadIt();
+});
+document.getElementById('copyBtn').addEventListener('click', function () {
+if (!requireName()) return;
+var text = serialize();
+var msg = document.getElementById('copyMsg');
+function fallback() {
+var ta = document.getElementById('outText');
+ta.value = text; ta.style.display = 'block'; ta.focus(); ta.select();
+msg.textContent = t('copyManual');
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(function () { msg.textContent = t('copied');}, fallback);
+} else fallback();
+});
+document.querySelectorAll('[data-lang]').forEach(function (b) {
+b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'));});
+});
+document.getElementById('addDriver').addEventListener('click', function () { addCard('driver');});
+document.getElementById('addVehicle').addEventListener('click', function () { addCard('vehicle');});
+document.getElementById('addProp').addEventListener('click', function () { addCard('property');});
+document.addEventListener('input', function (e) {
+if (e.target.tagName === 'TEXTAREA') fitArea(e.target);
+});
+document.addEventListener('input', function (e) {
+var inp = e.target;
+if (!inp.getAttribute || !inp.getAttribute('data-k')) return;
+if (['address', 'city', 'postal'].indexOf(inp.getAttribute('data-k')) === -1) return;
+var card = inp.closest('.card');
+if (card && card.dataset.kind === 'driver') syncProps();
+});
+addCard('driver'); addCard('vehicle'); addCard('property');
+setLang('en');
+</script>
+</body>
+</html>

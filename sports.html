@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🏅 体育</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%);
+    background-attachment: fixed;
+    color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(10px); }
+  .glow.a { top: -120px; right: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(45,212,191,.45), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
+  .glow.b { bottom: -140px; left: -90px; width: 330px; height: 330px; background: radial-gradient(circle, rgba(56,189,248,.35), transparent 70%); animation: drift 18s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,50px) scale(1.15); } }
+  .head { position: relative; z-index: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 18px 16px 0; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 16px; gap: 10px; }
+  .back { color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; white-space: nowrap; }
+  .ptitle { font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; overflow: hidden; font-size: 13px; backdrop-filter: blur(8px); }
+  .lang span { padding: 6px 15px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .tabs { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(45,212,191,.35); border-radius: 999px; padding: 4px; backdrop-filter: blur(12px); }
+  .tabs span { flex: 1; text-align: center; padding: 10px 6px; font-size: 15px; border-radius: 999px; cursor: pointer; color: rgba(255,255,255,.72); transition: background .25s, color .25s; }
+  .tabs span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  iframe { position: relative; z-index: 1; flex: 1; width: 100%; border: 0; display: block;
+    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%); }
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<div class="head">
+  <div class="topbar">
+    <a class="back" id="backLink" href="index.html">‹ 返回</a>
+    <span class="ptitle" id="pageTitle">🏅 体育</span>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="tabs">
+    <span id="tabChess">♙ 国际象棋</span>
+    <span id="tabTennis">🎾 网球</span>
+  </div>
+</div>
+<iframe id="frame" title="Sports"></iframe>
+<script>
+'use strict';
+var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
+var STR = {
+  zh: { back: '‹ 返回', title: '🏅 体育', chess: '♙ 国际象棋', tennis: '🎾 网球' },
+  en: { back: '‹ Back', title: '🏅 Sports', chess: '♙ Chess', tennis: '🎾 Tennis' }
+};
+var PAGES = { chess: 'chess.html?embed=1', tennis: 'tennis.html?embed=1' };
+var frame = document.getElementById('frame');
+var cur = null;
+
+function tabFromHash() {
+  var h = location.hash.replace('#', '');
+  return (h === 'chess' || h === 'tennis') ? h : null;
+}
+function show(tab, pushHash) {
+  if (tab !== 'chess' && tab !== 'tennis') tab = 'chess';
+  cur = tab;
+  document.getElementById('tabChess').className = tab === 'chess' ? 'on' : '';
+  document.getElementById('tabTennis').className = tab === 'tennis' ? 'on' : '';
+  try { localStorage.setItem('mtlSportsTab', tab); } catch (e) {}
+  if (pushHash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  if (frame.getAttribute('src') !== PAGES[tab]) frame.src = PAGES[tab];
+}
+function render() {
+  var s = STR[LANG];
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = s.title;
+  document.getElementById('backLink').textContent = s.back;
+  document.getElementById('pageTitle').textContent = s.title;
+  document.getElementById('tabChess').textContent = s.chess;
+  document.getElementById('tabTennis').textContent = s.tennis;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+}
+function setLang(l) {
+  if (l === LANG) return;
+  LANG = l;
+  try { localStorage.setItem('mtlToolsLang', l); } catch (e) {}
+  render();
+  frame.src = PAGES[cur]; /* reload so inner page picks up the language */
+}
+document.getElementById('tabChess').addEventListener('click', function () { show('chess', true); });
+document.getElementById('tabTennis').addEventListener('click', function () { show('tennis', true); });
+document.getElementById('langZh').addEventListener('click', function () { setLang('zh'); });
+document.getElementById('langEn').addEventListener('click', function () { setLang('en'); });
+window.addEventListener('hashchange', function () {
+  var t = tabFromHash();
+  if (t && t !== cur) show(t, false);
+});
+render();
+show(tabFromHash() || localStorage.getItem('mtlSportsTab') || 'chess', false);
+</script>
+</body>
+</html>
