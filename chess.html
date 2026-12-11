@@ -1143,17 +1143,17 @@ async function bindFqeManual() {
 
 function combineTournaments(cmaList, fqeList) {
   const items = [];
-  (cmaList || []).forEach(t => items.push({
-    source: 'CMA', date: t.date, title: t.title,
-    rankText: t.myRank ? (t.field ? t2('rankOf', t.myRank, t.field) : t2('rank', t.myRank)) : '',
-    scoreText: t.myTotal || '',
-    oldR: t.oldRating, newR: t.newRating, games: t.games || []
+  (cmaList || []).forEach(tt => items.push({
+    source: 'CMA', date: tt.date, title: tt.title,
+    rankText: tt.myRank ? (tt.field ? t('rankOf', tt.myRank, tt.field) : t('rank', tt.myRank)) : '',
+    scoreText: tt.myTotal || '',
+    oldR: tt.oldRating, newR: tt.newRating, games: tt.games || []
   }));
-  (fqeList || []).forEach(t => items.push({
-    source: 'FQE', date: (t.termine || '').replace(/\//g, '-'), title: t.title,
-    rankText: t.myRank ? (t.section ? t.section + ' ' : '') + t2('rank', t.myRank) : '',
-    scoreText: t.myTotal || '',
-    oldR: t.avant, newR: t.apres, games: t.games || []
+  (fqeList || []).forEach(tt => items.push({
+    source: 'FQE', date: (tt.termine || '').replace(/\//g, '-'), title: tt.title,
+    rankText: tt.myRank ? (tt.section ? tt.section + ' ' : '') + t('rank', tt.myRank) : '',
+    scoreText: tt.myTotal || '',
+    oldR: tt.avant, newR: tt.apres, games: tt.games || []
   }));
   items.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
   const totals = { W: 0, D: 0, L: 0, games: 0, points: 0 };
