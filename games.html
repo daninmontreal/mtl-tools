@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>游戏 / Games</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    aspect-ratio: 1/1; text-decoration: none; background: rgba(10,16,40,.78);
+    border: 1px solid rgba(45,212,191,.35); border-radius: 20px; color: #fff;
+    box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .tile:active { transform: scale(.97); }
+  .ticon { font-size: 52px; line-height: 1; }
+  .tname { font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" id="backLink" href="index.html"></a>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="tiles">
+    <a class="tile" href="2048.html"><span class="ticon">🔢</span><span class="tname">2048</span></a>
+  </div>
+</main>
+<script>
+var STR = { zh: { back: '‹ 返回', title: '🎮 游戏' }, en: { back: '‹ Back', title: '🎮 Games' } };
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function $(id) { return document.getElementById(id); }
+function applyLang() {
+  $('backLink').textContent = STR[LANG].back; $('ptitle').textContent = STR[LANG].title;
+  document.title = STR[LANG].title;
+  $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+}
+function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+applyLang();
+</script>
+</body>
+</html>
