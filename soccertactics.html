@@ -49,6 +49,13 @@
     .tok { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 13px; }
     .tok.ball { width: 30px; height: 30px; margin: -15px 0 0 -15px; font-size: 19px; }
   }
+  #pitch svg.vert { display: none; }
+  @media (max-width: 760px) and (orientation: portrait) {
+    #pitch { aspect-ratio: 68/105; height: min(74dvh, 150vw); width: auto; margin: 0 auto;
+      background: repeating-linear-gradient(0deg, #1d7a3a 0 10%, #1a6e34 10% 20%); }
+    #pitch svg.horiz { display: none; }
+    #pitch svg.vert { display: block; }
+  }
   @media (max-height: 500px) and (orientation: landscape) {
     main { padding-top: 8px; }
     .topbar { margin-bottom: 8px; }
@@ -81,7 +88,7 @@
   <div class="stage">
   <div class="bar" id="bar"></div>
   <div id="pitch">
-    <svg viewBox="0 0 105 68" preserveAspectRatio="none">
+    <svg class="horiz" viewBox="0 0 105 68" preserveAspectRatio="none">
       <g fill="none" stroke="rgba(255,255,255,.85)" stroke-width="0.35">
         <line x1="52.5" y1="0" x2="52.5" y2="68"/>
         <circle cx="52.5" cy="34" r="9.15"/>
@@ -93,6 +100,18 @@
       <circle cx="52.5" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
       <circle cx="11" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
       <circle cx="94" cy="34" r="0.5" fill="rgba(255,255,255,.85)"/>
+    </svg><svg class="vert" viewBox="0 0 68 105" preserveAspectRatio="none">
+      <g fill="none" stroke="rgba(255,255,255,.85)" stroke-width="0.35">
+        <line x1="0" y1="52.5" x2="68" y2="52.5"/>
+        <circle cx="34" cy="52.5" r="9.15"/>
+        <rect x="13.84" y="0" width="40.32" height="16.5"/>
+        <rect x="13.84" y="88.5" width="40.32" height="16.5"/>
+        <rect x="24.84" y="0" width="18.32" height="5.5"/>
+        <rect x="24.84" y="99.5" width="18.32" height="5.5"/>
+      </g>
+      <circle cx="34" cy="52.5" r="0.5" fill="rgba(255,255,255,.85)"/>
+      <circle cx="34" cy="11" r="0.5" fill="rgba(255,255,255,.85)"/>
+      <circle cx="34" cy="94" r="0.5" fill="rgba(255,255,255,.85)"/>
     </svg>
   </div>
   </div>
@@ -168,11 +187,20 @@ function addTok(kind, xPct, yPct, label) {
   var d = document.createElement('div');
   d.className = 'tok ' + kind;
   d.textContent = label != null ? label : labelFor(kind);
-  d.style.left = xPct + '%'; d.style.top = yPct + '%';
+  d.dataset.x = xPct; d.dataset.y = yPct;
+  applyPos(d);
   pitch.appendChild(d);
   makeDraggable(d);
   return d;
 }
+function isVert() { return window.matchMedia('(max-width: 760px) and (orientation: portrait)').matches; }
+function applyPos(d) {
+  if (isVert()) { d.style.left = d.dataset.y + '%'; d.style.top = d.dataset.x + '%'; }
+  else { d.style.left = d.dataset.x + '%'; d.style.top = d.dataset.y + '%'; }
+}
+window.addEventListener('resize', function () {
+  pitch.querySelectorAll('.tok').forEach(applyPos);
+});
 function makeDraggable(d) {
   d.addEventListener('pointerdown', function (e) {
     e.preventDefault();
@@ -181,10 +209,11 @@ function makeDraggable(d) {
     d.setPointerCapture(e.pointerId);
     var move = function (ev) {
       var r = pitch.getBoundingClientRect();
-      var x = (ev.clientX - r.left) / r.width * 100;
-      var y = (ev.clientY - r.top) / r.height * 100;
-      d.style.left = Math.max(2, Math.min(98, x)) + '%';
-      d.style.top = Math.max(3, Math.min(97, y)) + '%';
+      var px = (ev.clientX - r.left) / r.width * 100;
+      var py = (ev.clientY - r.top) / r.height * 100;
+      if (isVert()) { d.dataset.x = Math.max(2, Math.min(98, py)); d.dataset.y = Math.max(3, Math.min(97, px)); }
+      else { d.dataset.x = Math.max(2, Math.min(98, px)); d.dataset.y = Math.max(3, Math.min(97, py)); }
+      applyPos(d);
     };
     var up = function () {
       d.removeEventListener('pointermove', move);
