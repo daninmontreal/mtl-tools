@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🚗 车辆保险评估 / Vehicle Insurance Rating</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 18px;
+    padding: 18px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #fff; }
+  .row { display: flex; gap: 8px; }
+  input, select { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; font-size: 16px;
+    border: 1px solid rgba(45,212,191,.45); background: rgba(255,255,255,.06); color: #fff; }
+  select option { color: #111; }
+  button { padding: 12px 18px; border: 0; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .msg { font-size: 14px; color: rgba(230,244,255,.75); margin-top: 10px; line-height: 1.6; }
+  .cand { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(45,212,191,.35); color: #e6f4ff; font-size: 15px; }
+  .cand b { color: #fff; }
+  .warn { background: rgba(250,204,21,.14); border: 1px solid rgba(250,204,21,.5); border-radius: 12px;
+    padding: 10px 12px; font-size: 14px; margin-bottom: 12px; line-height: 1.6; }
+  .idx { margin: 12px 0; }
+  .idx .lab { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+  .idx .lab b { font-size: 17px; color: #fff; }
+  .bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.12); position: relative; overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+  .bar .avg { position: absolute; left: 33.33%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.85); }
+  .note { font-size: 13px; color: rgba(230,244,255,.6); line-height: 1.7; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="index.html#/insurance" id="back">‹ 返回保险</a>
+    <div class="ptitle" id="ptitle">🚗 车辆保险评估</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+
+  <div class="card">
+    <h2 id="hVin"></h2>
+    <div class="row">
+      <input id="vin" maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button id="vinGo"></button>
+    </div>
+    <div class="msg" id="vinMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="hManual"></h2>
+    <div class="row">
+      <input id="q" autocomplete="off">
+      <select id="year" style="flex:0 0 104px"></select>
+      <button id="qGo"></button>
+    </div>
+    <div class="msg" id="qMsg"></div>
+    <div id="cands"></div>
+  </div>
+
+  <div class="card" id="result" style="display:none"></div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+var I18N = {
+  zh: { back: '‹ 返回保险', title: '🚗 车辆保险评估', hVin: '输入 VIN 查询', vinPh: '17 位 VIN', go: '查询',
+    hManual: '或手动搜索车型', qPh: '如 Toyota Corolla / Tesla Model Y', anyYear: '年份不限',
+    decoding: '正在解码 VIN…', vinBad: 'VIN 应为 17 位（不含 I、O、Q）', vinFail: '解码失败，请检查 VIN 或手动搜索',
+    vinOk: '解码结果：', loading: '正在加载车型数据…', searching: '搜索中…',
+    notFound: '没找到该车型（IBC 只收录投保量 ≥1500 的常见车型）', pick: '找到多个匹配，点选你的车型：',
+    fallback: '⚠ IBC 暂无 {req} 款数据，以下按 {used} 款同车型匹配，仅供参考',
+    col: '碰撞 Collision', comp: '综合 Comprehensive', dcpd: '第三方责任 DCPD', ab: '人身伤害 AB', theft: '盗窃 Theft',
+    avg: '100 = 平均，越低保费越便宜；白线为平均线', noData: '无数据',
+    note: '数据来源：IBC（加拿大保险局）How Cars Measure Up 2026，指数基于安省/阿省理赔相对成本，仅供参考，不代表魁省实际保费。VIN 解码由 NHTSA 提供，VIN 会发送至 NHTSA 解码。' },
+  en: { back: '‹ Back to insurance', title: '🚗 Vehicle Insurance Rating', hVin: 'Look up by VIN', vinPh: '17-character VIN', go: 'Search',
+    hManual: 'Or search by model', qPh: 'e.g. Toyota Corolla / Tesla Model Y', anyYear: 'Any year',
+    decoding: 'Decoding VIN…', vinBad: 'VIN must be 17 characters (no I, O, Q)', vinFail: 'Decode failed — check the VIN or search manually',
+    vinOk: 'Decoded: ', loading: 'Loading vehicle data…', searching: 'Searching…',
+    notFound: 'Model not found (IBC covers common models only, volume ≥ 1500)', pick: 'Multiple matches — tap your model:',
+    fallback: '⚠ No IBC data for {req} yet — showing the {used} model instead, for reference only',
+    col: 'Collision', comp: 'Comprehensive', dcpd: 'DCPD', ab: 'Accident Benefits', theft: 'Theft',
+    avg: '100 = average; lower means cheaper premiums. White line = average', noData: 'n/a',
+    note: 'Source: IBC How Cars Measure Up 2026. Indexes reflect relative claim costs (Ontario/Alberta) for reference only, not Québec premiums. VIN decoding by NHTSA — the VIN is sent to NHTSA.' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function t(k) { return I18N[LANG][k]; }
+var DATA = null;
+function loadData() {
+  if (DATA) return Promise.resolve(DATA);
+  return fetch('eval-data.json').then(function (r) { return r.json(); }).then(function (d) { DATA = d; return d; });
+}
+function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean); }
+function search(make, model, year) {
+  return loadData().then(function (rows) {
+    var qtoks = norm(make + ' ' + model);
+    var scored = [];
+    rows.forEach(function (r) {
+      var ctoks = norm(r[0] + ' ' + r[1]);
+      var hit = qtoks.filter(function (q) { return ctoks.indexOf(q) >= 0; }).length;
+      if (hit === qtoks.length && qtoks.length) scored.push(r);
+    });
+    if (!scored.length && qtoks.length > 1) {
+      rows.forEach(function (r) {
+        var ctoks = norm(r[0] + ' ' + r[1]);
+        var hit = qtoks.filter(function (q) { return ctoks.indexOf(q) >= 0; }).length;
+        if (hit >= qtoks.length - 1) scored.push(r);
+      });
+    }
+    var exact = year ? scored.filter(function (r) { return r[3] === year; }) : scored;
+    var usedYear = year, fallback = false;
+    if (year && !exact.length && scored.length) {
+      var years = scored.map(function (r) { return r[3]; }).filter(function (y) { return y < year; });
+      if (!years.length) years = scored.map(function (r) { return r[3]; });
+      usedYear = Math.max.apply(null, years);
+      exact = scored.filter(function (r) { return r[3] === usedYear; });
+      fallback = true;
+    }
+    /* dedupe by make+model+year */
+    var seen = {}, out = [];
+    exact.forEach(function (r) {
+      var k = r[0] + '|' + r[1] + '|' + r[3];
+      if (!seen[k]) { seen[k] = 1; out.push(r); }
+    });
+    out.sort(function (a, b) { return b[3] - a[3] || a[1].localeCompare(b[1]); });
+    return { rows: out.slice(0, 30), fallback: fallback, usedYear: usedYear };
+  });
+}
+function color(v) { return v == null ? '#64748b' : v < 80 ? '#2dd4bf' : v < 120 ? '#facc15' : v < 200 ? '#fb923c' : '#f87171'; }
+function showResult(r, fallback, reqYear) {
+  var el = document.getElementById('result');
+  var items = [[t('col'), r[4]], [t('comp'), r[5]], [t('dcpd'), r[6]], [t('ab'), r[7]], [t('theft'), r[8]]];
+  var html = '';
+  if (fallback) html += '<div class="warn">' + t('fallback').replace('{req}', reqYear).replace('{used}', r[3]) + '</div>';
+  html += '<h2>' + r[3] + ' ' + r[0] + ' ' + r[1] + (r[9] ? ' · ' + r[9] : '') + '</h2>';
+  items.forEach(function (it) {
+    var v = it[1];
+    html += '<div class="idx"><div class="lab"><span>' + it[0] + '</span><b>' +
+      (v == null ? t('noData') : v) + '</b></div><div class="bar">' +
+      (v == null ? '' : '<i style="width:' + Math.min(100, v / 3) + '%;background:' + color(v) + '"></i>') +
+      '<span class="avg"></span></div></div>';
+  });
+  html += '<div class="note">' + t('avg') + '</div>';
+  el.innerHTML = html;
+  el.style.display = '';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function doSearch(make, model, year, msgEl) {
+  msgEl.textContent = t('loading');
+  document.getElementById('cands').innerHTML = '';
+  search(make, model, year).then(function (res) {
+    if (!res.rows.length) { msgEl.textContent = t('notFound'); return; }
+    if (res.rows.length === 1) { msgEl.textContent = ''; showResult(res.rows[0], res.fallback, year); return; }
+    msgEl.textContent = t('pick');
+    var box = document.getElementById('cands');
+    res.rows.forEach(function (r) {
+      var b = document.createElement('button');
+      b.className = 'cand';
+      b.innerHTML = '<b>' + r[3] + ' ' + r[0] + ' ' + r[1] + '</b>' + (r[9] ? ' · ' + r[9] : '');
+      b.onclick = function () { showResult(r, res.fallback, year); };
+      box.appendChild(b);
+    });
+  }).catch(function () { msgEl.textContent = t('notFound'); });
+}
+document.getElementById('vinGo').onclick = function () {
+  var vin = document.getElementById('vin').value.trim().toUpperCase();
+  var msg = document.getElementById('vinMsg');
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) { msg.textContent = t('vinBad'); return; }
+  msg.textContent = t('decoding');
+  fetch('https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/' + vin + '?format=json')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var v = j.Results && j.Results[0];
+      if (!v || !v.Make) { msg.textContent = t('vinFail'); return; }
+      var year = parseInt(v.ModelYear, 10) || null;
+      msg.textContent = t('vinOk') + (year || '') + ' ' + v.Make + ' ' + (v.Model || '') +
+        (v.Trim ? ' ' + v.Trim : '');
+      doSearch(v.Make, (v.Model || '') + ' ' + (v.Trim || ''), year, msg);
+    })
+    .catch(function () { msg.textContent = t('vinFail'); });
+};
+document.getElementById('qGo').onclick = function () {
+  var q = document.getElementById('q').value.trim();
+  var y = parseInt(document.getElementById('year').value, 10) || null;
+  if (q) doSearch('', q, y, document.getElementById('qMsg'));
+};
+document.getElementById('q').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') document.getElementById('qGo').click();
+});
+document.getElementById('vin').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') document.getElementById('vinGo').click();
+});
+function render() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('back').textContent = t('back');
+  document.getElementById('ptitle').textContent = t('title');
+  document.getElementById('hVin').textContent = t('hVin');
+  document.getElementById('vin').placeholder = t('vinPh');
+  document.getElementById('vinGo').textContent = t('go');
+  document.getElementById('hManual').textContent = t('hManual');
+  document.getElementById('q').placeholder = t('qPh');
+  document.getElementById('qGo').textContent = t('go');
+  document.getElementById('note').textContent = t('note');
+  var ys = document.getElementById('year'), cur = ys.value;
+  ys.innerHTML = '<option value="">' + t('anyYear') + '</option>';
+  for (var y = 2026; y >= 1998; y--) ys.innerHTML += '<option value="' + y + '">' + y + '</option>';
+  ys.value = cur;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+}
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+render();
+loadData();
+</script>
+</body>
+</html>
