@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IGA 订场助手 / IGA Booking Assistant</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px;
+    padding: 18px; margin-bottom: 14px; line-height: 1.75; font-size: 15px; }
+  .card h2 { margin: 0 0 8px; font-size: 17px; color: #fff; }
+  .btn { display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 16px;
+    padding: 14px; border-radius: 14px; margin: 10px 0;
+    background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .btn.ghost { background: rgba(10,16,40,.78); color: #7dd3fc; border: 1px solid rgba(45,212,191,.5); }
+  ol { margin: 6px 0; padding-left: 22px; }
+  .note { color: rgba(230,244,255,.65); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="index.html#/tools" id="back">← 工具</a>
+    <div class="ptitle" id="ptitle">🎾 IGA 订场助手</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="card">
+    <h2 id="hWhat"></h2>
+    <div id="what"></div>
+    <a class="btn" href="iga-booking-assistant.user.js" download id="dl"></a>
+    <a class="btn ghost" href="https://activitymessenger.com/" target="_blank" rel="noopener" id="open"></a>
+  </div>
+  <div class="card">
+    <h2 id="hHow"></h2>
+    <ol id="steps"></ol>
+    <div class="note" id="note"></div>
+  </div>
+</main>
+<script>
+var I18N = {
+  zh: { back: '← 工具', title: '🎾 IGA 订场助手', hWhat: '这是什么',
+    what: 'Stade IGA 订场油猴脚本（iPhone / iPad Safari）：在 Activity Messenger 订场页面里轮询抢场、占场、设置球员，付款交回平台自己的结算页完成。脚本不碰你的账号密码，登录和付款都在平台页面上自己完成。',
+    dl: '⬇ 下载油猴脚本', open: '打开 Activity Messenger →', hHow: '安装（iPhone）',
+    steps: ['App Store 安装免费应用「Userscripts」（作者 Justin Wasack）',
+      '设置 → Safari → 扩展 → 打开 Userscripts，允许访问所有网站',
+      '点上面按钮下载脚本，用 Userscripts 打开/导入',
+      '在 Safari 打开 Activity Messenger 并登录，进 Stade IGA 订场页，右下角会出现绿色按钮'],
+    note: '仅支持 iPhone / iPad。订场规则以 Stade IGA 平台为准；脚本只是帮你盯场和填表，最终确认和付款由你完成。' },
+  en: { back: '← Tools', title: '🎾 IGA Booking Assistant', hWhat: 'What is this',
+    what: 'A userscript for booking Stade IGA courts (iPhone / iPad Safari): it polls for open courts inside the Activity Messenger booking page, holds the court and sets players; payment happens on the platform\u2019s own checkout page. It never touches your password \u2014 you log in and pay on the site yourself.',
+    dl: '⬇ Download userscript', open: 'Open Activity Messenger →', hHow: 'Install (iPhone)',
+    steps: ['Install the free \u201cUserscripts\u201d app (by Justin Wasack) from the App Store',
+      'Settings \u2192 Safari \u2192 Extensions \u2192 enable Userscripts, allow on all websites',
+      'Download the script above and open/import it with Userscripts',
+      'Open Activity Messenger in Safari, log in, go to the Stade IGA booking page \u2014 a green button appears at bottom right'],
+    note: 'iPhone / iPad only. Stade IGA platform rules apply; the script only watches and fills \u2014 final confirmation and payment are yours.' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function render() {
+  var d = I18N[LANG];
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('hWhat').textContent = d.hWhat;
+  document.getElementById('what').textContent = d.what;
+  document.getElementById('dl').textContent = d.dl;
+  document.getElementById('open').textContent = d.open;
+  document.getElementById('hHow').textContent = d.hHow;
+  document.getElementById('steps').innerHTML = d.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+  document.getElementById('note').textContent = d.note;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+}
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+render();
+</script>
+</body>
+</html>
