@@ -1,522 +1,742 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MTL Tools</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourtiaQC</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%);
-    background-attachment: fixed;
-    color: #fff; min-height: 100dvh;
-  }
-  .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(10px); }
-  .glow.a { top: -120px; right: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(45,212,191,.45), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
-  .glow.b { bottom: -140px; left: -90px; width: 330px; height: 330px; background: radial-gradient(circle, rgba(129,140,248,.4), transparent 70%); animation: drift 18s ease-in-out infinite alternate-reverse; }
-  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,50px) scale(1.15); } }
-  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 22px; }
-  .back { color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; }
-  .ptitle { font-size: 17px; font-weight: 700; }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; overflow: hidden; font-size: 13px; backdrop-filter: blur(8px); }
-  .lang span { padding: 6px 15px; cursor: pointer; color: rgba(255,255,255,.75); }
-  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  .card {
-    background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35);
-    border-radius: 20px; padding: 22px 20px; margin-bottom: 16px;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 32px rgba(0,0,0,.35);
-    animation: rise .55s cubic-bezier(.2,.9,.3,1.2) both;
-  }
-  .card:nth-child(2) { animation-delay: .08s; } .card:nth-child(3) { animation-delay: .16s; } .card:nth-child(4) { animation-delay: .24s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
-  .card:active { transform: scale(.985); }
-  a.card.tap { display: block; text-decoration: none; color: #fff; cursor: pointer; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
-  .tile { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; aspect-ratio: 1 / 1;
-    background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 24px;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 32px rgba(0,0,0,.35); text-decoration: none;
-    animation: rise .55s cubic-bezier(.2,.9,.3,1.2) both; }
-  .tile:nth-child(2) { animation-delay: .08s; } .tile:nth-child(3) { animation-delay: .16s; }
-  .tile:nth-child(4) { animation-delay: .24s; }
-  .tile:active { transform: scale(.97); }
-  .tlabel { font-size: 19px; font-weight: 700; color: #fff; letter-spacing: 2px; }
-  .ticon { font-size: 64px; line-height: 1; filter: drop-shadow(0 6px 18px rgba(45,212,191,.35)); }
-  .icon { font-size: 32px; margin-bottom: 10px; }
-  .ctitle { font-size: 20px; font-weight: 700; letter-spacing: .5px; color: #fff; }
-  .cdesc { font-size: 13px; color: rgba(255,255,255,.85); margin-top: 5px; line-height: 1.55; }
-  .btn { display: inline-block; margin-top: 15px; font-size: 13.5px; font-weight: 700; border-radius: 999px; padding: 8px 19px; text-decoration: none; border: 0; cursor: pointer; }
-  .btn.teal { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
-  .btn.pink { background: linear-gradient(90deg,#a78bfa,#f472b6); color: #2b0a24; }
-  .btn.amber { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
-  .btn.indigo { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
-  .row { display: flex; gap: 8px; margin-bottom: 12px; }
-  .row input {
-    flex: 1; min-width: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
-    border-radius: 12px; padding: 12px 14px; font-size: 16px; color: #fff; outline: none;
-  }
-  .row input::placeholder { color: rgba(255,255,255,.45); }
-  .row .go { border: 0; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .seg { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 3px; margin-bottom: 16px; }
-  .seg span { flex: 1; text-align: center; padding: 8px; font-size: 14px; border-radius: 999px; cursor: pointer; color: rgba(255,255,255,.72); }
-  .seg span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  .hcard { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 15px; margin-bottom: 10px; backdrop-filter: blur(12px); animation: rise .45s ease both; }
-  .hhead { display: flex; justify-content: space-between; gap: 10px; }
-  .hname { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
-  .hdist { font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap; }
-  .tag { font-size: 11px; background: rgba(244,114,182,.28); color: #f9a8d4; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
-  .tag.gov { background: rgba(45,212,191,.25); color: #5eead4; }
-  .bar { height: 9px; background: rgba(255,255,255,.12); border-radius: 5px; margin: 11px 0 8px; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 5px; transition: width .8s ease; }
-  .bar i.g { background: linear-gradient(90deg,#34d399,#2dd4bf); box-shadow: 0 0 12px rgba(45,212,191,.75); }
-  .bar i.y { background: linear-gradient(90deg,#facc15,#f97316); box-shadow: 0 0 12px rgba(249,115,22,.7); }
-  .bar i.r { background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 12px rgba(239,68,68,.8); }
-  .hmeta { font-size: 12.5px; color: rgba(255,255,255,.68); }
-  .sect { color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 1.5px; margin: 20px 0 9px; }
-  .linkcard { display: block; text-decoration: none; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 15px; padding: 15px; margin-bottom: 10px; backdrop-filter: blur(12px); animation: rise .45s ease both; }
-  .linkcard:active { transform: scale(.985); }
-  .linkcard .t { font-size: 15px; font-weight: 600; }
-  .linkcard .d { font-size: 12.5px; color: rgba(255,255,255,.62); margin-top: 3px; line-height: 1.5; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 14px; }
-  .grid .k { font-size: 11.5px; color: rgba(255,255,255,.55); }
-  .grid .v { color: #fde68a; font-size: 16.5px; font-weight: 700; margin-top: 2px; }
-  .note { font-size: 11.5px; color: rgba(255,255,255,.45); margin-top: 14px; line-height: 1.6; }
-  .msg { color: rgba(255,255,255,.75); font-size: 14px; padding: 14px 2px; line-height: 1.6; }
-  ol.steps { margin: 10px 0 0; padding-left: 20px; font-size: 13.5px; color: rgba(255,255,255,.82); line-height: 1.75; }
-  ol.steps b { color: #fff; }
-  .hidden { display: none !important; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #fff; min-height: 100dvh;
+  background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%); background-attachment: fixed;}
+main { max-width: 620px; margin: 0 auto; padding: 18px 14px 40px;}
+.secs { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+@media (min-width: 900px) {
+  main { max-width: 1180px; }
+  .secs { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  .secs > section:first-child { grid-column: 1 / -1; }
+}
+.backlink { display: inline-block; color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; margin-bottom: 10px;}
+h1 { font-size: 21px; margin: 4px 0 6px; color: #fff;}
+.sub { color: rgba(255,255,255,.75); font-size: 14px; margin: 0 0 12px; line-height: 1.5;}
+.langbar { display: flex; gap: 8px; margin-bottom: 14px;}
+.langbar button { flex: 1; padding: 9px; border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.78); color: #5eead4; border-radius: 999px; font-size: 15px; cursor: pointer;}
+.langbar button.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; border-color: transparent;}
+.autop { display: flex; gap: 10px; align-items: flex-start; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.45); border-radius: 12px; padding: 11px 12px; margin-bottom: 16px; font-size: 14px; cursor: pointer; color: rgba(255,255,255,.92);}
+.autop input { width: 20px; height: 20px; margin-top: 1px; accent-color: #2dd4bf; flex: none;}
+.fld.samerow { background: rgba(45,212,191,.12); cursor: pointer;}
+.fld.samerow input { flex: none; width: 19px; height: 19px; accent-color: #2dd4bf; margin: auto 10px;}
+.fld.samerow span { flex: 1; font-size: 14px; color: #5eead4; font-weight: 600; display: flex; align-items: center; padding: 9px 8px 9px 0;}
+.fld.chkrow { cursor: pointer;}
+.fld.chkrow > span { order: 1; flex: 0 0 34%; background: rgba(45,212,191,.10); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.88); padding: 10px 8px; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.14); margin: 0;}
+.fld.chkrow > input { order: 2; flex: none; width: 20px; height: 20px; accent-color: #2dd4bf; margin: auto 10px; padding: 0;}
+.fld.chkrow.garagebox { background: rgba(45,212,191,.08);}
+.fld.chkrow.garagebox > span { color: #5eead4;}
+.fld.chkrow.garagebox > input { width: 22px; height: 22px;}
+.fld > span.bathrow { flex: 1; display: flex; gap: 6px; align-items: center; padding: 5px 8px; min-width: 0;}
+.fld > span.bathrow input { flex: 1; min-width: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 6px 8px; background: rgba(255,255,255,.06); color: #fff;}
+.fld span.plus { font-weight: 700;}
+section { margin-bottom: 20px;}
+.sectitle { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #fff; margin: 4px 2px 10px; }
+.sectitle::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(45,212,191,.55), transparent); }
+.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.fab button { position: relative; width: 56px; height: 56px; border-radius: 50% !important; padding: 0 !important;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.5); margin-top: 0 !important; }
+.fab .tip { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; background: rgba(10,16,40,.95); color: #e6f4ff; border: 1px solid rgba(45,212,191,.4);
+  padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .15s; }
+.fab button:hover .tip, .fab button:focus-visible .tip { opacity: 1; }
+.card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px; padding: 14px; margin-bottom: 10px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.35);}
+.card h3 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; color: #fff;}
+.rm { border: 1px solid rgba(255,255,255,.3); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; color: #fca5a5;}
+.ftab { border: 1px solid rgba(255,255,255,.16); border-radius: 12px; overflow: hidden; background: rgba(10,16,40,.55);}
+.fld { display: flex; align-items: stretch; flex-wrap: wrap; min-width: 0; border-bottom: 1px solid rgba(255,255,255,.12); background: transparent;}
+.fld:last-child { border-bottom: none;}
+.fld:focus-within { background: rgba(45,212,191,.08);}
+.fld > span:first-child { flex: 0 0 34%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; background: rgba(45,212,191,.10); font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.88); padding: 10px 8px; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.14); margin: 0;}
+.fld > input,.fld > select { flex: 1; min-width: 0; border: none; border-radius: 0; background: transparent; padding: 10px 8px; font-size: 15.5px; color: #fff; outline: none; color-scheme: dark;}
+.fld > select option { background: #131a3a; color: #fff;}
+.fld input::placeholder, .fld textarea::placeholder { color: rgba(255,255,255,.4);}
+.fld .heatcustom { flex: 1 1 100%; border: none; border-top: 1px solid rgba(255,255,255,.12); background: transparent; padding: 10px 8px; font: inherit; font-size: 15.5px; color: #fff; outline: none; resize: none; overflow: hidden; line-height: 1.35;}
+.fld > textarea { flex: 1; min-width: 0; border: none; border-radius: 0; background: transparent; padding: 10px 8px; font: inherit; font-size: 15.5px; color: #fff; outline: none; resize: none; overflow: hidden; line-height: 1.35;}
+input[type="date"] { min-width: 0;}
+@supports (-webkit-touch-callout: none) { input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left;} }
+.fld input.warn { background: rgba(239,68,68,.15); box-shadow: inset 0 0 0 1.5px #ef4444;}
+.fld.photorow > .photocell { flex: 1; min-width: 0; padding: 8px;}
+.photocell .photobox { border: 1.5px dashed rgba(45,212,191,.55); border-radius: 10px; padding: 9px; background: rgba(45,212,191,.07);}
+.photocell .photobox label { display: block; cursor: pointer; color: rgba(255,255,255,.9);}
+.photocell input[type="file"] { max-width: 100%; font-size: 13.5px; color: rgba(255,255,255,.85); color-scheme: dark;}
+.status { font-size: 13px; margin-top: 7px; min-height: 16px; color: #99f6e4;}
+.status.err { color: #fca5a5;}
+.vincell { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;}
+.vinrow { display: flex; gap: 8px; align-items: center; padding-right: 8px;}
+.vinrow input { flex: 1; min-width: 0; border: none; background: transparent; padding: 10px 0 10px 8px; font-size: 15.5px; color: #fff; outline: none;}
+.vinrow input::placeholder { color: rgba(255,255,255,.4);}
+.vincell .status { padding: 0 8px 7px; margin-top: 0;}
+.add { width: 100%; padding: 11px; border: 1.5px dashed rgba(45,212,191,.6); background: rgba(45,212,191,.08); color: #5eead4; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer;}
+.scanbtn,.decbtn { padding: 9px 14px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;}
+.decbtn { margin-top: 0; flex: none;}
+#copyBtn { padding: 13px 20px; border: none; background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 6px;}
+#shareBtn { padding: 13px 20px; border: 1px solid rgba(56,189,248,.6); background: rgba(56,189,248,.14); color: #7dd3fc; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;}
+.req { color: #f87171; margin-left: 2px; }
+.fld.reqerr { background: rgba(239,68,68,.14); }
+.fld.reqerr > span { background: rgba(239,68,68,.20); color: #fca5a5; }
+#copyMsg { text-align: center; color: #5eead4; font-weight: 600; margin-top: 10px; min-height: 20px; font-size: 15px;}
+#outText { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; font-size: 13px; display: none; background: rgba(10,16,40,.8); color: #fff;}
+.localnote { background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.45); color: #99f6e4; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
+.intronote { background: rgba(56,189,248,.10); border: 1px solid rgba(56,189,248,.4); color: #bae6fd; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55; margin: 0 0 10px;}
+.hintbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+#hintBtn { background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.5); border-radius: 999px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
+.priv { color: rgba(255,255,255,.55); font-size: 12.5px; line-height: 1.55; margin-top: 14px;}
 </style>
 </head>
 <body>
-<div class="glow a"></div><div class="glow b"></div>
-<div class="wrap">
-  <div class="topbar">
-    <a class="back hidden" id="backBtn" href="#/"></a>
-    <span class="ptitle hidden" id="pageTitle"></span>
-    <span id="topSpacer"></span>
-    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
-  </div>
-  <div id="view"></div>
+<main>
+<a class="backlink" href="index.html#/insurance">‹ 返回保险 / Back to insurance</a>
+<h1 data-i18n="title"></h1>
+<div class="hintbar"><button type="button" id="hintBtn" aria-label="说明 / Info">💡</button></div>
+<div id="hintBox" style="display:none">
+<p class="intronote" data-i18n="introNote"></p>
+<p class="localnote" data-i18n="localNote"></p>
 </div>
-<script src="er-data.js"></script>
+<script>document.getElementById('hintBtn').addEventListener('click',function(){var b=document.getElementById('hintBox');b.style.display=b.style.display==='none'?'block':'none';});</script>
+<div class="langbar">
+<button type="button" data-lang="zh">中文</button>
+<button type="button" data-lang="fr">Français</button>
+<button type="button" data-lang="en" class="on">English</button>
+</div>
+
+<label class="autop"><input type="checkbox" id="autoParse" checked><span data-i18n="autoParse"></span></label>
+
+<div class="secs">
+<section>
+<h2 class="sectitle">👤 <span data-i18n="basic"></span></h2>
+<div class="ftab">
+<label class="fld"><span><span data-i18n="clientName"></span><span class="req">*</span></span><input id="clientName" type="text" autocomplete="name"></label>
+<label class="fld"><span data-i18n="clientEmail"></span><input id="clientEmail" type="email" autocomplete="email"></label>
+<label class="fld"><span data-i18n="clientPhone"></span><input id="clientPhone" type="tel" autocomplete="tel"></label>
+</div>
+</section>
+
+<section>
+<h2 class="sectitle">🔑 <span data-i18n="driver"></span></h2>
+<div id="drivers"></div>
+<button type="button" class="add" id="addDriver" data-i18n="addDriver"></button>
+</section>
+
+<section>
+<h2 class="sectitle">🚗 <span data-i18n="vehicle"></span></h2>
+<div id="vehicles"></div>
+<button type="button" class="add" id="addVehicle" data-i18n="addVehicle"></button>
+</section>
+
+<section>
+<h2 class="sectitle">🏠 <span data-i18n="property"></span></h2>
+<div id="props"></div>
+<button type="button" class="add" id="addProp" data-i18n="addProp"></button>
+</section>
+
+<div class="fab"><button type="button" id="copyBtn" aria-label="Copy">📋<span class="tip" data-i18n="copy"></span></button>
+<button type="button" id="shareBtn" aria-label="Share" style="display:none">📤<span class="tip" id="shareTip"></span></button></div>
+<div id="copyMsg"></div>
+<textarea id="outText" rows="12" readonly></textarea>
+<p class="priv" data-i18n="priv"></p>
+</main>
+
+<script src="libs/tesseract/tesseract.min.js"></script>
+<script src="licence.js"></script>
+<script src="vin.js"></script>
 <script>
 'use strict';
-var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
-var STR = {
-  zh: {
-    back: '‹ 返回',
-    erTitle: '🏥 急诊状态查询', erDesc: '附近医院急诊占用率、等待人数<br>成人 / 儿童模式', erBtn: '立即查询 →',
-    bkTitle: '📅 诊所预约', bkDesc: '官方预约入口<br>iPhone 一键填表脚本', bkBtn: '去预约 →',
-    prTitle: '🏠 房产信息查询', prDesc: '输入地址查建造年份、面积、评估价', prBtn: '查一查 →',
-    spTitle: '🏅 体育', gmTitle: '🎮 游戏', spDesc: '国际象棋、网球选手查询', spBtn: '打开 →',
-    tlTitle: '🧰 工具', lbMed: '医疗', insTitle: '🛡️ 保险', regT: '📋 信息登记', regD: '填写客户保险信息，复制发给经纪 →', propT: '🏠 房产查询', propD: '输入地址查建造年份、面积、评估价 →', lbIns: '保险', lbSport: '体育', lbTool: '工具', lbFun: '娱乐', tlDesc: '脚本下载、诊所预约等小工具', tlBtn: '打开工具 →',
-    tlBookD: 'RVSQ / TELUS 官方入口 + iPhone 一键填表 →',
-    tlInsT: '📋 保险信息录入', tlInsD: '填驾驶员/车辆/房产资料，复制发给经纪人 →',
-    tlSpeedT: '🎾 网球测速', tlTacT: '⚽ 足球战术板', tlTacD: '摆放我方/对方球员、门将和足球，拖动讲战术 →', tlTenT: '🎾 网球战术板', tlTenD: '草地/硬地/红土，战术区域分区，拖动讲战术 →', tlIgaT: '🎾 IGA 订场助手', tlIgaD: 'Stade IGA 抢场油猴脚本，iPhone 安装说明 →', tlSpeedD: '用慢动作视频测发球平均速度，网页版直接用 →',
-    dlSect: '脚本下载（IPHONE 油猴）',
-    sBookT: '📅 诊所预约填表', sBookD: 'iPhone 一键填表，健康卡号只存手机，不上传',
-    sChessT: '♟️ 国际象棋查询', sChessD: '在 CMA / FQE 网站上查等级分、比赛与交手记录',
-    sTqT: '🎾 TQ 网球选手查询', sTqD: '在 Tennis Québec 网站上查排名、比赛与交手记录',
-    sSpeedT: '🎾 网球测速', sSpeedD: '用手机视频测发球平均速度',
-    dlBtn: '下载',
-    tlInstall: '安装：iPhone 上先装免费应用 Userscripts（App Store），在「设置 → Safari 浏览器 → 扩展」里启用并允许所有网站；再点上面的「下载」，在 Safari 打开脚本文件、点扩展图标安装。详细步骤见诊所预约页。',
-    postalPh: '邮编，如 H3A 1A1', locate: '📍 定位', adult: '成人', child: '儿童',
-    occ: '占用', stretcher: '担架', over24: '超24小时', pedTag: '儿童专科',
-    erHint: '输入邮编或点定位，查看附近急诊。',
-    erBadPostal: '邮编格式不对，请输入魁省邮编（如 H3A 1A1）。',
-    erLoading: '正在加载急诊数据…', erFail: '数据加载失败，请稍后再试。',
-    erUpdated: '数据更新于 ', erSrc: '数据来源：MSSS / Données Québec（开放数据）。紧急情况请打 911。',
-    locFail: '定位失败，请手动输入邮编。',
-    official: '官方预约入口', govTag: '政府官方',
-    rvsqD: '家庭医生 / 附近诊所预约 →',
-    telusD: '省级预约枢纽，号源与 RVSQ 不完全重叠 →',
-    gapT: '没有家庭医生？打 811 转 3', gapD: 'GAP 服务帮你找附近可约的诊所（电话服务）',
-    scriptSect: 'IPHONE 一键填表脚本',
-    scriptT: '家人信息存一次，预约自动填',
-    scriptD: '在 RVSQ / TELUS 预约时自动填好身份信息、勾同意、进入选医生页面。健康卡号只存在你自己手机里，不上传任何服务器。选时间和最终确认仍由你手动完成。',
-    dlScript: '下载脚本', installT: '安装说明（iPhone）',
-    steps: [
-      '在 App Store 搜索并安装免费应用 <b>Userscripts</b>（作者 Justin Wasack）。',
-      '打开 iPhone「设置 → Safari 浏览器 → 扩展」，启用 <b>Userscripts</b>，并允许它访问所有网站。',
-      '回到本页点<b>「下载脚本」</b>，在 Safari 打开下载的 qc-health-booking.user.js，点地址栏旁的扩展图标，选择安装。',
-      '打开 RVSQ 或 TELUS 预约网站，页面上会出现紫色「预约填表」按钮，点开添加家人信息（姓名、健康卡号等），共享电话/邮箱/邮编只需填一次。',
-      '之后每次预约：在面板里选平台、点家人名字，一键自动填表到选医生/时间页面。'
-    ],
-    prPh: '输入地址或邮编，如 123 Rue … / H3A 1A1', search: '查询',
-    prHint: '输邮编列出地址点选；输地址直接查评估卷。',
-    prLoading: '查询中…', prNotFound: '没找到这个地址，请检查拼写或加上城市名。', prFail: '查询失败，请稍后再试。',
-    prPick: '找到多个结果，点选一个：', prPickAddr: '个地址，点一个看数据：',
-    fAddr: '规范地址', fYear: '建造年份', fArea: '建筑面积', fFloors: '层数', fUnits: '户数',
-    fBUnits: '整栋单元数', fLot: '占地面积', fMat: '地块号', fValL: '土地评估价', fValB: '建筑评估价',
-    fValT: '总评估价', fValP: '上期总评估价',
-    prSrc: '数据来源：魁省市政评估卷与 Registre québécois des adresses（公开数据），仅供参考，以市政厅记录为准。',
-    svcChecking: '正在检查查询服务…', svcOk: '查询服务正常', svcDown: '查询服务暂时不可用，请稍后再试。'
-  },
-  en: {
-    back: '‹ Back',
-    erTitle: '🏥 ER Status', erDesc: 'Nearby emergency room occupancy<br>Adult / Child mode', erBtn: 'Check now →',
-    bkTitle: '📅 Clinic Booking', bkDesc: 'Official booking links<br>iPhone one-tap autofill script', bkBtn: 'Book →',
-    prTitle: '🏠 Property Lookup', prDesc: 'Year built, area and assessed value by address', prBtn: 'Look up →',
-    spTitle: '🏅 Sports', gmTitle: '🎮 Games', spDesc: 'Chess and tennis player lookup', spBtn: 'Open →',
-    tlTitle: '🧰 Tools', lbMed: 'Health', insTitle: '🛡️ Insurance', regT: '📋 Information Registration', regD: 'Fill in client insurance info, copy and send to broker →', propT: '🏠 Property Lookup', propD: 'Year built, area and assessed value by address →', lbIns: 'Insurance', lbSport: 'Sports', lbTool: 'Tools', lbFun: 'Games', tlDesc: 'Script downloads, clinic booking and more', tlBtn: 'Open tools →',
-    tlBookD: 'Official RVSQ / TELUS links + iPhone one-tap autofill →',
-    tlInsT: '📋 Insurance intake', tlInsD: 'Fill in driver / vehicle / property info and send it to your broker →',
-    tlSpeedT: '🎾 Tennis speed', tlTacT: '⚽ Soccer tactics', tlTacD: 'Drag our players, opponents, goalkeepers and the ball →', tlTenT: '🎾 Tennis tactics', tlTenD: 'Grass/hard/clay, tactical zones, drag to teach →', tlIgaT: '🎾 IGA Booking Assistant', tlIgaD: 'Stade IGA court-grabbing userscript, iPhone install guide →', tlSpeedD: 'Measure average serve speed from slow-motion video, right in the browser →',
-    dlSect: 'SCRIPT DOWNLOADS (IPHONE USERSCRIPTS)',
-    sBookT: '📅 Clinic booking autofill', sBookD: 'One-tap booking autofill on iPhone; health card numbers stay on your phone',
-    sChessT: '♟️ Chess lookup', sChessD: 'Ratings, tournaments and head-to-head on the CMA / FQE sites',
-    sTqT: '🎾 TQ tennis lookup', sTqD: 'Rankings, matches and head-to-head on the Tennis Québec site',
-    sSpeedT: '🎾 Tennis serve speed', sSpeedD: 'Measure average serve speed from phone video',
-    dlBtn: 'Download',
-    tlInstall: 'Install: get the free Userscripts app (App Store), enable it in Settings → Safari → Extensions and allow all websites; then tap Download above, open the script file in Safari and install via the extension icon. Detailed steps are on the clinic booking page.',
-    postalPh: 'Postal code, e.g. H3A 1A1', locate: '📍 Locate', adult: 'Adult', child: 'Child',
-    occ: 'Occupancy', stretcher: 'Stretchers', over24: '>24h', pedTag: 'Pediatric',
-    erHint: 'Enter a postal code or tap Locate to see nearby ERs.',
-    erBadPostal: 'Invalid postal code. Please enter a Québec postal code (e.g. H3A 1A1).',
-    erLoading: 'Loading ER data…', erFail: 'Failed to load data. Please try again later.',
-    erUpdated: 'Updated ', erSrc: 'Source: MSSS / Données Québec (open data). For emergencies call 911.',
-    locFail: 'Location failed. Please enter a postal code.',
-    official: 'OFFICIAL BOOKING', govTag: 'Government',
-    rvsqD: 'Book with your family doctor or a nearby clinic →',
-    telusD: 'Provincial booking hub; availability differs from RVSQ →',
-    gapT: 'No family doctor? Call 811, option 3', gapD: 'The GAP service helps you find a nearby clinic (by phone)',
-    scriptSect: 'IPHONE ONE-TAP AUTOFILL SCRIPT',
-    scriptT: 'Save family info once, autofill every booking',
-    scriptD: 'On RVSQ / TELUS, it fills the identity form, ticks consent and takes you to the doctor/time page. Health card numbers stay on your own phone and are never uploaded. Choosing a time and final confirmation stay manual.',
-    dlScript: 'Download script', installT: 'Install guide (iPhone)',
-    steps: [
-      'Install the free <b>Userscripts</b> app from the App Store (by Justin Wasack).',
-      'Open iPhone Settings → Safari → Extensions, enable <b>Userscripts</b> and allow it on all websites.',
-      'Back on this page, tap <b>Download script</b>, open the downloaded qc-health-booking.user.js in Safari, tap the extension icon and install it.',
-      'Open the RVSQ or TELUS booking site. A purple autofill button appears; tap it to add family members (name, health card number, etc.). Shared phone/email/postal code are entered once.',
-      'Next time you book: pick the platform in the panel, tap a family member, and the form fills itself up to the doctor/time page.'
-    ],
-    prPh: 'Address or postal code, e.g. 123 Rue … / H3A 1A1', search: 'Search',
-    prHint: 'Postal code lists addresses to pick from; an address searches the assessment roll directly.',
-    prLoading: 'Searching…', prNotFound: 'Address not found. Check the spelling or add the city.', prFail: 'Search failed. Please try again later.',
-    prPick: 'Multiple results — tap one:', prPickAddr: ' addresses — tap one:',
-    fAddr: 'Address', fYear: 'Year built', fArea: 'Building area', fFloors: 'Floors', fUnits: 'Units',
-    fBUnits: 'Units in building', fLot: 'Lot area', fMat: 'Matricule', fValL: 'Land value', fValB: 'Building value',
-    fValT: 'Total value', fValP: 'Previous total',
-    prSrc: 'Source: Québec municipal assessment roll and Registre québécois des adresses (public data). For reference only; municipal records prevail.',
-    svcChecking: 'Checking lookup service…', svcOk: 'Lookup service is up', svcDown: 'Lookup service is temporarily unavailable. Please try again later.'
-  }
+var L = {
+zh: { title: 'CourtiaQC · 客户资料', sub: '请填写下面的表格，然后点「复制」，把文字粘贴到发给经纪人的消息里即可。驾照可以拍照自动识别，车辆可以凭 VIN 自动解码。',
+langZh: '中文', langFr: '法语', langEn: '英语',
+introNote: '请尽量填写所有信息；如果不确定，可以空着——只有客户姓名是必填的。', clientName: '客户姓名', clientEmail: '邮箱', clientPhone: '电话', nameRequired: '请先填写客户姓名（必填）', localNote: '🔒 安全提示：本页信息（包括驾照照片）都在您的设备上本地处理，不会上传。只有车辆 VIN 会发送到 NHTSA 公共数据库，用来解码车型信息。',
+autoParse: '自动解析：上传驾照照片后自动识别，输入完整 VIN 后自动解码（不勾选时，点按钮手动解析）',
+basic: '基本信息', driver: '驾驶员', vehicle: '车辆', property: '房产',
+surname: '姓', firstname: '名', dob: '出生日期', number: '驾照号', sex: '性别', sexM: '男', sexF: '女',
+cnYears: '驾龄(中国)', qcYears: '驾龄(QC)', demerit: '3年内被扣过分', telematics: '同意使用驾驶习惯追踪 App', optNo: '否', optYes: '是',
+marital: '婚姻状况', marSingle: '未婚', marMarried: '已婚', marCommon: '同居', marSeparated: '分居', marDivorced: '离婚', marWidowed: '丧偶', profession: '职业', firstLicAge: '第一次拿加拿大驾照的年龄', insurerYears: '在现保险公司的年数', insNone: '未投保', insLt1: '不足1年', ins12: '1–2年', ins23: '2–3年', ins34: '3–4年', ins45: '4–5年', ins56: '5–6年', ins6p: '6年以上', claims: '近6年有过理赔', cancelled: '保单被取消过', suspended: '驾照被吊销过',
+vehcond: '购买时车况', condNew: '新车', condUsed: '二手车', condDemo: 'Demo 车', usage: '车辆用途', usePleasure: '家用', useCommute: '通勤', useBusiness: '商用', annualKm: '每年行驶公里', commuteKm: '单程通勤距离（公里）', antitheft: '有认可的防盗系统', paytype: '购车方式', payFull: '全款买下', payLoan: '贷款购买', payLease: '租赁',
+owner: '房主', buydate: '购买时间', tenure: '产权情况', tenOwn: '自有（无贷款）', tenMort: '自有（有贷款）', tenRent: '租住', housetype: '房屋类型', htDetached: '独栋', htSemi: '双拼', htTown: '联排', htCondo: '公寓', htDuplex: '双户', htTriplex: '三户', htMulti: '多户（4户以上）', htMobile: '移动房屋', condounits: '公寓楼总单元数', occupancy: '房屋用途', ocOwner: '自住', ocRent: '出租', ocBoth: '自住+部分出租', ocSeason: '季节性（第二居所）', ocVacant: '空置', heatElec: '电暖', heatOil: '燃油', heatGas: '天然气', heatPump: '热泵', heatWood: '木柴', heatDual: '双能源', heatGeo: '地热', heatOther: '其他', heatingCustomPh: '请填写取暖方式',
+area: '使用面积（平方米，不含地下室）', lotarea: '占地面积（平方米）', yearbuilt: '建造年份', bathrooms: '卫生间（全卫+半卫）', rooftype: '屋顶类型', roofFlat: '平屋顶', roofSloped: '斜屋顶', garage: '车库数量', storeys: '房屋层数', st1: '1层', st2: '2层', st3: '3层', stSplit: '错层式', basement: '地下室装修', bsFull: '全部装修', bsPart: '部分装修', bsUnfin: '未装修', bsNoBase: '无地下室', roofmat: '屋顶材料', rmAsphalt: '沥青瓦', rmWoodShakes: '木摇瓦', rmWoodShingles: '木瓦', rmTar: '焦油砾石', rmMetal: '金属（钢）', rmSlate: '石板', rmTile: '陶土/混凝土瓦', rmFiber: '玻璃纤维瓦', rmRubber: '橡胶', rmOther: '其他', homeClaims: '近5年房屋理赔次数', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4次或以上', monAlarm: '有监控报警系统', monFire: '有监控火警系统', monWater: '有监控漏水检测', homeBiz: '家中有生意经营',
+elecMat: '电线材料', elecCopper: '铜线', elecAlu: '铝线', elecKnob: '瓷管布线（老式）', elecYear: '电线更新年份', plumbMat: '水管材料', plumbCopper: '铜管', plumbPex: 'PEX', plumbPvc: 'PVC/塑料', plumbGalv: '镀锌钢', plumbLead: '铅管', plumbYear: '水管更新年份',
+address: '地址', city: '城市', postal: '邮编', sameAddr: '与驾照地址相同',
+photo: '可选 · 驾照照片自动填写（不想拍可直接打字）', scanBtn: '📷 识别驾照', scanning: '正在识别… ', scanOk: '✓ 已自动填入，请核对一遍', scanFail: '没识别出驾照号，请重拍或手动填写', noPhoto: '请先选择驾照照片',
+vin: 'VIN（车辆识别号）', model: '型号', buyyear: '购买年份', modelPh: '例如 Corolla Cross', buyYearPh: '例如 2021',
+decodeBtn: '解码', decoding: '正在解码…', decodeOk: '✓ 已解码：', decodeFail: '解码失败，请核对 VIN 或手动填写型号',
+heating: '供暖方式', oiltank: '油箱年份', roof: '房顶年份', mortgage: '贷款银行', mortgageAddr: '贷款银行地址',
+addDriver: '+ 再加一位驾驶员', addVehicle: '+ 再加一辆车', addProp: '+ 再加一处房产', remove: '删除',
+copy: '📋 复制我的资料', shareFile: '📤 分享表格文件', dlFile: '📥 下载表格文件', shareFallback: '分享没成功，已改为直接下载表格文件 ✓', copied: '✓ 已复制！请粘贴到消息里发给经纪人。', copyManual: '请长按下面文本框，全选并复制，然后发给经纪人：',
+head: '',
+priv: '只有您点「复制」并亲自发送的文字会到达经纪人。' },
+fr: { title: 'CourtiaQC · Informations client', sub: 'Remplissez ce formulaire, puis touchez « Copier » et collez le texte dans un message à votre courtier. Le permis peut être lu par photo et le véhicule décodé par son NIV.',
+langZh: 'Chinois', langFr: 'Français', langEn: 'Anglais',
+introNote: 'Veuillez remplir le plus d’informations possible. Si vous n’êtes pas sûr, laissez le champ vide — seul le nom du client est obligatoire.', clientName: 'Nom du client', clientEmail: 'Courriel', clientPhone: 'Téléphone', nameRequired: 'Veuillez d’abord inscrire le nom du client (obligatoire)', localNote: '🔒 Note de sécurité : tout sur cette page — y compris la photo de votre permis — est traité localement sur votre appareil et n’est jamais téléversé. Seule exception : le NIV du véhicule, envoyé à la base publique NHTSA pour décoder les détails du véhicule.',
+autoParse: 'Analyse automatique: lecture du permis dès l’ajout de la photo et décodage du NIV dès qu’il est complet (sinon, utilisez les boutons)',
+basic: 'Informations de base', driver: 'Conducteur', vehicle: 'Véhicule', property: 'Propriété',
+surname: 'Nom de famille', firstname: 'Prénom', dob: 'Date de naissance', number: 'N° de permis', sex: 'Sexe', sexM: 'Homme', sexF: 'Femme',
+cnYears: 'Expérience de conduite (Chine)', qcYears: 'Expérience de conduite (QC)', demerit: 'Points d’inaptitude (3 dernières années)', telematics: 'Accepte l’app de suivi des habitudes de conduite', optNo: 'Non', optYes: 'Oui',
+marital: 'État matrimonial', marSingle: 'Célibataire', marMarried: 'Marié(e)', marCommon: 'Conjoint de fait', marSeparated: 'Séparé(e)', marDivorced: 'Divorcé(e)', marWidowed: 'Veuf / veuve', profession: 'Profession', firstLicAge: 'Âge au premier permis canadien', insurerYears: 'Années chez l’assureur actuel', insNone: 'Non assuré actuellement', insLt1: 'Moins de 1 an', ins12: '1 à 2 ans', ins23: '2 à 3 ans', ins34: '3 à 4 ans', ins45: '4 à 5 ans', ins56: '5 à 6 ans', ins6p: '6 ans ou plus', claims: 'Réclamations (6 dernières années)', cancelled: 'Assurance déjà annulée', suspended: 'Permis déjà suspendu',
+vehcond: 'Neuf ou occasion à l’achat', condNew: 'Neuf', condUsed: 'Occasion', condDemo: 'Démonstrateur', usage: 'Usage du véhicule', usePleasure: 'Plaisir', useCommute: 'Trajet travail', useBusiness: 'Affaires', annualKm: 'Kilométrage annuel (km)', commuteKm: 'Distance du trajet aller (km)', antitheft: 'Système antivol approuvé', paytype: 'Mode d’acquisition', payFull: 'Payé au complet', payLoan: 'Financé (prêt)', payLease: 'Loué (bail)',
+owner: 'Propriétaire', buydate: 'Date d’achat', tenure: 'Propriété', tenOwn: 'Propriétaire (sans hypothèque)', tenMort: 'Propriétaire (avec hypothèque)', tenRent: 'Locataire', housetype: 'Type de propriété', htDetached: 'Maison détachée', htSemi: 'Maison jumelée', htTown: 'Maison en rangée', htCondo: 'Copropriété (condo)', htDuplex: 'Duplex', htTriplex: 'Triplex', htMulti: 'Multiplex (4 logements et +)', htMobile: 'Maison mobile', condounits: 'Unités totales de l’immeuble', occupancy: 'Usage de la propriété', ocOwner: 'Propriétaire occupant', ocRent: 'Loué', ocBoth: 'Propriétaire occupant + logements loués', ocSeason: 'Saisonnière (résidence secondaire)', ocVacant: 'Vacante', heatElec: 'Électrique', heatOil: 'Mazout', heatGas: 'Gaz naturel', heatPump: 'Thermopompe', heatWood: 'Bois', heatDual: 'Bi-énergie', heatGeo: 'Géothermie', heatOther: 'Autre', heatingCustomPh: 'Précisez le mode de chauffage',
+area: 'Surface habitable (m², sans sous-sol)', lotarea: 'Superficie du terrain (m²)', yearbuilt: 'Année de construction', elecMat: 'Câblage électrique', elecCopper: 'Cuivre', elecAlu: 'Aluminium', elecKnob: 'Boutons et tubes', elecYear: 'Câblage mis à jour (année)', plumbMat: 'Matériau de plomberie', plumbCopper: 'Cuivre', plumbPex: 'PEX', plumbPvc: 'PVC / plastique', plumbGalv: 'Acier galvanisé', plumbLead: 'Plomb', plumbYear: 'Plomberie mise à jour (année)', bathrooms: 'Salles de bain (complètes + d’eau)', rooftype: 'Type de toit', roofFlat: 'Plat', roofSloped: 'En pente', garage: 'Nombre de garages', storeys: 'Nombre d’étages', st1: '1 étage', st2: '2 étages', st3: '3 étages', stSplit: 'Demi-niveaux (split-level)', basement: 'Finition du sous-sol', bsFull: 'Entièrement fini', bsPart: 'Partiellement fini', bsUnfin: 'Non fini', bsNoBase: 'Aucun sous-sol', roofmat: 'Matériau de la toiture', rmAsphalt: 'Bardeaux d’asphalte', rmWoodShakes: 'Bardeaux de fente en bois', rmWoodShingles: 'Bardeaux de bois', rmTar: 'Papier et gravier', rmMetal: 'Acier / métal', rmSlate: 'Ardoise', rmTile: 'Tuiles (argile/béton)', rmFiber: 'Bardeaux de fibre de verre', rmRubber: 'Caoutchouc', rmOther: 'Autre', homeClaims: 'Réclamations habitation (5 dernières années)', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4 ou plus', monAlarm: 'Système d’alarme surveillé', monFire: 'Alarme incendie surveillée', monWater: 'Détecteur de fuites d’eau surveillé', homeBiz: 'Entreprise exploitée à la maison',
+address: 'Adresse', city: 'Ville', postal: 'Code postal', sameAddr: 'Même adresse que sur le permis',
+photo: 'Optionnel · Photo du permis : remplissage automatique (ou tapez à la main)', scanBtn: '📷 Lire le permis', scanning: 'Lecture en cours… ', scanOk: '✓ Rempli automatiquement — veuillez vérifier', scanFail: 'Numéro de permis non reconnu — reprenez la photo ou remplissez à la main', noPhoto: 'Choisissez d’abord la photo du permis',
+vin: 'NIV', model: 'Modèle', buyyear: 'Année d’achat', modelPh: 'ex. Corolla Cross', buyYearPh: 'ex. 2021',
+decodeBtn: 'Décoder', decoding: 'Décodage en cours…', decodeOk: '✓ Décodé: ', decodeFail: 'Décodage impossible — vérifiez le NIV ou saisissez le modèle',
+heating: 'Mode de chauffage', oiltank: 'Année du réservoir d’huile', roof: 'Année de la toiture', mortgage: 'Créancier hypothécaire', mortgageAddr: 'Adresse du créancier',
+addDriver: '+ Ajouter un conducteur', addVehicle: '+ Ajouter un véhicule', addProp: '+ Ajouter une propriété', remove: 'Retirer',
+copy: '📋 Copier mes informations', shareFile: '📤 Partager le tableau', dlFile: '📥 Télécharger le tableau', shareFallback: 'Le partage n’a pas fonctionné — le tableau a été téléchargé à la place.', copied: '✓ Copié! Collez le texte dans un message à votre courtier.', copyManual: 'Touchez longuement le texte ci-dessous, tout sélectionner, copier, puis envoyez-le à votre courtier:',
+head: '',
+priv: 'Seul le texte que vous copiez et envoyez vous-même parvient à votre courtier.' },
+en: { title: 'CourtiaQC · Client information', sub: 'Fill in this form, then tap “Copy” and paste the text into a message to your broker. Your licence can be read from a photo and your vehicle decoded from its VIN.',
+langZh: 'Chinese', langFr: 'French', langEn: 'English',
+introNote: 'Please fill in as much information as you can. If you are not sure about something, just leave it blank — only the client name is required.', clientName: 'Client name', clientEmail: 'Email', clientPhone: 'Phone', nameRequired: 'Please enter the client name first (required)', localNote: '🔒 Security note: everything on this page — including your licence photo — is processed locally on your device and is never uploaded. The only exception is your vehicle VIN, sent to the public NHTSA database to decode the vehicle details.',
+autoParse: 'Auto-parse: read the licence as soon as a photo is added, and decode the VIN as soon as it is complete (otherwise use the buttons)',
+basic: 'Basic information', driver: 'Driver', vehicle: 'Vehicle', property: 'Property',
+surname: 'Last name', firstname: 'First name', dob: 'Date of birth', number: 'Licence number', sex: 'Sex', sexM: 'Male', sexF: 'Female',
+cnYears: 'Driving experience (China)', qcYears: 'Driving experience (QC)', demerit: 'Demerit points in the last 3 years', telematics: 'Willing to use a driving-habits tracking app', optNo: 'No', optYes: 'Yes',
+marital: 'Marital status', marSingle: 'Single', marMarried: 'Married', marCommon: 'Common law', marSeparated: 'Separated', marDivorced: 'Divorced', marWidowed: 'Widowed', profession: 'Profession', firstLicAge: 'Age when first licensed in Canada', insurerYears: 'Years with current insurer', insNone: 'Not currently insured', insLt1: 'Less than 1 year', ins12: '1 to 2 years', ins23: '2 to 3 years', ins34: '3 to 4 years', ins45: '4 to 5 years', ins56: '5 to 6 years', ins6p: '6 years or more', claims: 'Claims in the last 6 years', cancelled: 'Insurance ever cancelled', suspended: 'Licence ever suspended',
+vehcond: 'New or used when purchased', condNew: 'New', condUsed: 'Used', condDemo: 'Demo', usage: 'How the vehicle is used', usePleasure: 'Pleasure', useCommute: 'Commuting', useBusiness: 'Business', annualKm: 'Annual kilometres (km)', commuteKm: 'One-way commute distance (km)', antitheft: 'Approved anti-theft system', paytype: 'Purchase type', payFull: 'Paid in full', payLoan: 'Financed (loan)', payLease: 'Leased',
+owner: 'Homeowner', buydate: 'Purchase date', tenure: 'Ownership', tenOwn: 'Owned (no mortgage)', tenMort: 'Owned (with mortgage)', tenRent: 'Renting', housetype: 'Property type', htDetached: 'Detached', htSemi: 'Semi-detached', htTown: 'Townhouse', htCondo: 'Condo', htDuplex: 'Duplex', htTriplex: 'Triplex', htMulti: 'Multiplex (4+ units)', htMobile: 'Mobile home', condounits: 'Total units in the building', occupancy: 'How the property is used', ocOwner: 'Owner-occupied', ocRent: 'Rented out', ocBoth: 'Owner-occupied + rented units', ocSeason: 'Seasonal (second home)', ocVacant: 'Vacant', heatElec: 'Electric', heatOil: 'Oil', heatGas: 'Natural gas', heatPump: 'Heat pump', heatWood: 'Wood', heatDual: 'Dual energy', heatGeo: 'Geothermal', heatOther: 'Other', heatingCustomPh: 'Specify heating type',
+area: 'Living area (m², excl. basement)', lotarea: 'Lot area (m²)', yearbuilt: 'Year built', elecMat: 'Electrical wiring', elecCopper: 'Copper', elecAlu: 'Aluminum', elecKnob: 'Knob-and-tube', elecYear: 'Wiring updated (year)', plumbMat: 'Plumbing material', plumbCopper: 'Copper', plumbPex: 'PEX', plumbPvc: 'PVC / plastic', plumbGalv: 'Galvanized steel', plumbLead: 'Lead', plumbYear: 'Plumbing updated (year)', bathrooms: 'Bathrooms (full + half)', rooftype: 'Roof type', roofFlat: 'Flat', roofSloped: 'Sloped', garage: 'Number of garages', storeys: 'Number of storeys', st1: '1 storey', st2: '2 storeys', st3: '3 storeys', stSplit: 'Split-level', basement: 'Basement finish', bsFull: 'Fully finished', bsPart: 'Partially finished', bsUnfin: 'Unfinished', bsNoBase: 'No basement', roofmat: 'Roof material', rmAsphalt: 'Asphalt shingles', rmWoodShakes: 'Wood shakes', rmWoodShingles: 'Wood shingles', rmTar: 'Tar and gravel', rmMetal: 'Steel / metal', rmSlate: 'Slate', rmTile: 'Tile (clay/concrete)', rmFiber: 'Fibreglass shingles', rmRubber: 'Rubber', rmOther: 'Other', homeClaims: 'Home claims in the last 5 years', hc0: '0', hc1: '1', hc2: '2', hc3: '3', hc4p: '4 or more', monAlarm: 'Monitored alarm system', monFire: 'Monitored fire alarm', monWater: 'Monitored water leak detection', homeBiz: 'Home-based business',
+address: 'Address', city: 'City', postal: 'Postal code', sameAddr: 'Same address as on the licence',
+photo: 'Optional · Licence photo auto-fill (or just type it in)', scanBtn: '📷 Scan licence', scanning: 'Scanning… ', scanOk: '✓ Filled in automatically — please double-check', scanFail: 'Could not read the licence number — retake the photo or type it in', noPhoto: 'Choose a licence photo first',
+vin: 'VIN', model: 'Model', buyyear: 'Year purchased', modelPh: 'e.g. Corolla Cross', buyYearPh: 'e.g. 2021',
+decodeBtn: 'Decode', decoding: 'Decoding…', decodeOk: '✓ Decoded: ', decodeFail: 'Decode failed — check the VIN or type the model',
+heating: 'Heating', oiltank: 'Oil tank year', roof: 'Roof year', mortgage: 'Mortgage lender', mortgageAddr: 'Mortgage lender address',
+addDriver: '+ Add a driver', addVehicle: '+ Add a vehicle', addProp: '+ Add a property', remove: 'Remove',
+copy: '📋 Copy my information', shareFile: '📤 Share spreadsheet', dlFile: '📥 Download spreadsheet', shareFallback: 'Sharing did not work — the spreadsheet was downloaded instead.', copied: '✓ Copied! Paste the text into a message to your broker.', copyManual: 'Long-press the text below, select all and copy, then send it to your broker:',
+head: '[Client information]',
+priv: 'Only the text you copy and send yourself reaches your broker.' }
 };
-function t(k) { return STR[LANG][k]; }
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var lang = 'zh';
+function t(k) { return L[lang][k] || k;}
 
-/* ---------- views ---------- */
-var viewEl = document.getElementById('view');
-var backBtn = document.getElementById('backBtn');
-var pageTitle = document.getElementById('pageTitle');
-var topSpacer = document.getElementById('topSpacer');
+var DRIVER_FIELDS = [
+['surname', '', 0], ['firstname', '', 0], ['dob', 'date', 0], ['number', '', 0],
+['sex', 'sex', 0], ['marital', 'sel:marital', 0], ['address', '', 1], ['city', '', 0], ['postal', '', 0],
+['cnYears', 'number', 0], ['qcYears', 'number', 0], ['firstLicAge', 'number', 0], ['profession', '', 0], ['insurerYears', 'sel:insyears', 0], ['demerit', 'sel:yesno', 0], ['claims', 'sel:yesno', 0], ['cancelled', 'sel:yesno', 0], ['suspended', 'sel:yesno', 0], ['telematics', 'chk', 1]
+];
+var VEHICLE_FIELDS = [['model', '', 0], ['buyyear', 'year', 0], ['vehcond', 'sel:vehcond', 0], ['usage', 'sel:usage', 0], ['annualKm', 'number', 0], ['commuteKm', 'number', 0], ['antitheft', 'sel:yesno', 0], ['paytype', 'sel:paytype', 0]];
+var PROP_FIELDS = [
+['owner', '', 0], ['buydate', 'date', 0], ['tenure', 'sel:tenure', 0],
+['housetype', 'sel:housetype', 0], ['storeys', 'sel:storeys', 0], ['condounits', 'number', 0], ['occupancy', 'sel:occupancy', 0],
+['address', '', 1], ['city', '', 0], ['postal', '', 0],
+['yearbuilt', 'year', 0], ['area', 'number', 0], ['lotarea', 'number', 0], ['bathrooms', 'bath', 0], ['basement', 'sel:basement', 0],
+['heating', 'sel:heating', 0], ['oiltank', 'year', 0],
+['roof', 'year', 0], ['rooftype', 'sel:rooftype', 0], ['roofmat', 'sel:roofmat', 0],
+['elecMat', 'sel:elec', 0], ['elecYear', 'year', 0],
+['plumbMat', 'sel:plumb', 0], ['plumbYear', 'year', 0],
+['garage', 'number', 0], ['homeClaims', 'sel:homeclaims', 0], ['monAlarm', 'chk', 0], ['monFire', 'chk', 0], ['monWater', 'chk', 0], ['homeBiz', 'chk', 0], ['mortgage', '', 1], ['mortgageAddr', '', 1]
+];
+var SELECTS = { sex: ['sexM', 'sexF'], yesno: ['optNo', 'optYes'], vehcond: ['condNew', 'condUsed', 'condDemo'], usage: ['usePleasure', 'useCommute', 'useBusiness'], paytype: ['payFull', 'payLoan', 'payLease'], marital: ['marSingle', 'marMarried', 'marCommon', 'marSeparated', 'marDivorced', 'marWidowed'], insyears: ['insNone', 'insLt1', 'ins12', 'ins23', 'ins34', 'ins45', 'ins56', 'ins6p'], tenure: ['tenOwn', 'tenMort', 'tenRent'], housetype: ['htDetached', 'htSemi', 'htTown', 'htCondo', 'htDuplex', 'htTriplex', 'htMulti', 'htMobile'], occupancy: ['ocOwner', 'ocRent', 'ocBoth', 'ocSeason', 'ocVacant'], heating: ['heatElec', 'heatOil', 'heatGas', 'heatPump', 'heatWood', 'heatDual', 'heatGeo', 'heatOther'], rooftype: ['roofFlat', 'roofSloped'], storeys: ['st1', 'st2', 'st3', 'stSplit'], basement: ['bsFull', 'bsPart', 'bsUnfin', 'bsNoBase'], roofmat: ['rmAsphalt', 'rmWoodShakes', 'rmWoodShingles', 'rmTar', 'rmMetal', 'rmSlate', 'rmTile', 'rmFiber', 'rmRubber', 'rmOther'], homeclaims: ['hc0', 'hc1', 'hc2', 'hc3', 'hc4p'], elec: ['elecCopper', 'elecAlu', 'elecKnob'], plumb: ['plumbCopper', 'plumbPex', 'plumbPvc', 'plumbGalv', 'plumbLead']};
+var LABEL2KEY = { '驾照号': 'number', '出生日期': 'dob', '姓': 'surname', '名': 'firstname', '地址': 'address', '城市': 'city', '邮编': 'postal', '性别': 'sex'};
 
-function setTop(title, backHref) {
-  if (title) {
-    backBtn.textContent = t('back'); backBtn.href = backHref || '#/';
-    backBtn.classList.remove('hidden');
-    pageTitle.textContent = title; pageTitle.classList.remove('hidden');
-    topSpacer.classList.add('hidden');
-  } else {
-    backBtn.classList.add('hidden'); pageTitle.classList.add('hidden');
-    topSpacer.classList.remove('hidden');
-  }
+function fieldHtml(k, type, full) {
+if (k === 'bathrooms') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="bathrooms"></span>' +
+'<span class="bathrow"><input data-k="bathFull" type="number" inputmode="numeric" autocomplete="off"><span class="plus">+</span><input data-k="bathHalf" type="number" inputmode="numeric" autocomplete="off"></span></label>';
 }
-
-function viewHome() {
-  setTop(null);
-  viewEl.innerHTML =
-    '<div class="tiles">' +
-    '<a class="tile" href="#/er" aria-label="' + t('erTitle') + '"><span class="ticon">🏥</span><span class="tlabel">' + t('lbMed') + '</span></a>' +
-    '<a class="tile" href="#/insurance" aria-label="' + t('prTitle') + '"><span class="ticon">🏠</span><span class="tlabel">' + t('lbIns') + '</span></a>' +
-    '<a class="tile" href="sports.html" aria-label="' + t('spTitle') + '"><span class="ticon">🏅</span><span class="tlabel">' + t('lbSport') + '</span></a>' +
-    '<a class="tile" href="#/tools" aria-label="' + t('tlTitle') + '"><span class="ticon">🧰</span><span class="tlabel">' + t('lbTool') + '</span></a>' +
-    '<a class="tile" href="games.html" aria-label="' + t('gmTitle') + '"><span class="ticon">🎮</span><span class="tlabel">' + t('lbFun') + '</span></a>' +
-    '</div>';
+if (k === 'heating') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="heating"></span>' +
+'<select data-k="heating" data-opts="heating"><option value=""></option></select>' +
+'<textarea class="heatcustom" data-k="heatingCustom" rows="1" autocomplete="off" data-i18n-ph="heatingCustomPh" style="display:none"></textarea></label>';
 }
-
-/* ---------- ER ---------- */
-var ER_API = 'https://www.donneesquebec.ca/recherche/api/3/action/datastore_search?resource_id=a9272cc9-8234-40d1-9806-9f6b4c75c20d&limit=300';
-var erCache = null, erMode = 'adult', erOrigin = null;
-
-function haversine(lat1, lon1, lat2, lon2) {
-  var R = 6371, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lon2 - lon1) * Math.PI / 180;
-  var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
-  return 2 * R * Math.asin(Math.sqrt(a));
+if (type === 'sex' || type.indexOf('sel:') === 0) {
+var grp = type === 'sex'? 'sex': type.slice(4);
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<select data-k="' + k + '" data-opts="' + grp + '"><option value=""></option></select></label>';
 }
-function titleCase(s) {
-  return String(s || '').toLowerCase().replace(/(^|[\s\-'’])(\S)/g, function (m, p, c) { return p + c.toUpperCase(); })
-    .replace(/\bDe\b/g, 'de').replace(/\bDu\b/g, 'du').replace(/\bDes\b/g, 'des').replace(/\bLa\b/g, 'la').replace(/\bLe\b/g, 'le');
+if (type === 'year') {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<select data-k="' + k + '" data-years="1"><option value=""></option></select></label>';
 }
-function erResults() {
-  if (!erCache || !erOrigin) return [];
-  var out = [];
-  erCache.records.forEach(function (r) {
-    var h = window.ER_HOSPITALS[String(r.No_permis_installation)];
-    if (!h) return;
-    var kind = h[2] === 1 ? 'pediatric' : (h[2] === 2 ? 'specialized' : 'general');
-    if (erMode === 'adult' && kind === 'pediatric') return;
-    if (erMode === 'child' && kind === 'specialized') return;
-    var cap = parseInt(r.Nombre_de_civieres_fonctionnelles, 10) || 0;
-    var occ = parseInt(r.Nombre_de_civieres_occupees, 10) || 0;
-    out.push({
-      name: titleCase(r.Nom_installation), kind: kind,
-      dist: haversine(erOrigin[0], erOrigin[1], h[0], h[1]),
-      cap: cap, occ: occ, pct: cap > 0 ? Math.round(occ / cap * 100) : null,
-      over24: parseInt(r.Nombre_de_patients_sur_civiere_plus_de_24_heures, 10) || 0
-    });
-  });
-  out.sort(function (a, b) {
-    if (erMode === 'child') {
-      var pa = a.kind === 'pediatric' ? 0 : 1, pb = b.kind === 'pediatric' ? 0 : 1;
-      if (pa !== pb) return pa - pb;
-    }
-    return a.dist - b.dist;
-  });
-  return out.slice(0, 20);
+if (type === 'chk') {
+return '<label class="fld chkrow' + (k === 'garage'? ' garagebox': '') + (full? ' full': '') + '"><input type="checkbox" data-k="' + k + '"><span data-i18n="' + k + '"></span></label>';
 }
-function renderER() {
-  var box = document.getElementById('erOut');
-  if (!box) return;
-  if (!erOrigin) { box.innerHTML = '<div class="msg">' + t('erHint') + '</div>'; return; }
-  if (!erCache) { box.innerHTML = '<div class="msg">' + t('erLoading') + '</div>'; return; }
-  var rows = erResults().map(function (r, i) {
-    var cls = r.pct == null ? 'g' : (r.pct >= 85 ? 'r' : (r.pct >= 60 ? 'y' : 'g'));
-    var w = r.pct == null ? 0 : Math.min(100, r.pct);
-    return '<div class="hcard" style="animation-delay:' + (i * 0.04) + 's">' +
-      '<div class="hhead"><span class="hname">' + esc(r.name) +
-      (r.kind === 'pediatric' ? '<span class="tag">' + t('pedTag') + '</span>' : '') +
-      '</span><span class="hdist">' + r.dist.toFixed(1) + ' km</span></div>' +
-      '<div class="bar"><i class="' + cls + '" style="width:' + w + '%"></i></div>' +
-      '<div class="hmeta">' + t('occ') + ' <b>' + (r.pct == null ? '—' : r.pct + '%') + '</b> · ' +
-      t('stretcher') + ' ' + r.occ + '/' + r.cap +
-      (r.over24 ? ' · ' + t('over24') + ' ' + r.over24 : '') + '</div></div>';
-  }).join('');
-  box.innerHTML = rows + '<div class="note">' + t('erUpdated') + esc(erCache.updated) + '<br>' + t('erSrc') + '</div>';
+var LONG_KEYS = ['address', 'owner', 'model', 'mortgage', 'mortgageAddr'];
+if (LONG_KEYS.indexOf(k) >= 0) {
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<textarea data-k="' + k + '" rows="1" autocomplete="off"' + (k === 'model'? ' data-i18n-ph="modelPh"': '') + '></textarea></label>';
 }
-function loadER() {
-  if (erCache) { renderER(); return; }
-  fetch(ER_API).then(function (r) { return r.json(); }).then(function (d) {
-    var recs = (d && d.result && d.result.records) || [];
-    if (recs.length < 20) throw new Error('few');
-    erCache = { records: recs, updated: String(recs[0].Mise_a_jour || '').replace('T', ' ').slice(0, 16) };
-    renderER();
-  }).catch(function () {
-    var box = document.getElementById('erOut');
-    if (box) box.innerHTML = '<div class="msg">' + t('erFail') + '</div>';
-  });
+return '<label class="fld' + (full? ' full': '') + '"><span data-i18n="' + k + '"></span>' +
+'<input data-k="' + k + '" type="' + (type || 'text') + '" autocomplete="off"' +
+(k === 'model'? ' data-i18n-ph="modelPh"': '') + (k === 'buyyear'? ' data-i18n-ph="buyYearPh" inputmode="numeric"': '') + (['annualKm', 'cnYears', 'qcYears', 'firstLicAge', 'commuteKm'].indexOf(k) >= 0? ' inputmode="numeric"': '') + (k === 'garage'? ' value="0" min="0" inputmode="numeric"': '') + '></label>';
 }
-function viewER() {
-  setTop(t('erTitle'));
-  viewEl.innerHTML =
-    '<div class="row"><input id="erPostal" type="text" placeholder="' + t('postalPh') + '" autocomplete="off" autocapitalize="characters">' +
-    '<button class="go" id="erLocate" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('locate') + '</button></div>' +
-    '<div class="seg"><span id="segAdult">' + t('adult') + '</span><span id="segChild">' + t('child') + '</span></div>' +
-    '<div id="erOut"></div>';
-  var segA = document.getElementById('segAdult'), segC = document.getElementById('segChild');
-  function seg() { segA.className = erMode === 'adult' ? 'on' : ''; segC.className = erMode === 'child' ? 'on' : ''; }
-  seg();
-  segA.onclick = function () { erMode = 'adult'; seg(); renderER(); };
-  segC.onclick = function () { erMode = 'child'; seg(); renderER(); };
-  var inp = document.getElementById('erPostal');
-  var saved = localStorage.getItem('mtlToolsPostal');
-  if (saved) inp.value = saved;
-  function fromPostal() {
-    var pc = inp.value.replace(/\s+/g, '').toUpperCase();
-    var f = window.ER_FSA[pc.slice(0, 3)];
-    if (!/^[A-Z][0-9][A-Z]/.test(pc) || !f) {
-      document.getElementById('erOut').innerHTML = '<div class="msg">' + t('erBadPostal') + '</div>';
-      return;
-    }
-    localStorage.setItem('mtlToolsPostal', pc);
-    erOrigin = f; renderER(); loadER();
-  }
-  inp.addEventListener('change', fromPostal);
-  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') fromPostal(); });
-  document.getElementById('erLocate').onclick = function () {
-    if (!navigator.geolocation) { alert(t('locFail')); return; }
-    navigator.geolocation.getCurrentPosition(function (p) {
-      erOrigin = [p.coords.latitude, p.coords.longitude]; renderER(); loadER();
-    }, function () { alert(t('locFail')); }, { timeout: 10000 });
-  };
-  renderER();
-  if (erOrigin) loadER();
-  else if (saved) fromPostal();
+function cardEl(kind, fieldsHtml) {
+var d = document.createElement('div');
+d.className = 'card'; d.dataset.kind = kind;
+d.innerHTML = '<h3><span class="ct"></span><button type="button" class="rm" data-i18n="remove"></button></h3>' + fieldsHtml;
+d.querySelector('.rm').addEventListener('click', function () { d.remove(); renumber();});
+return d;
 }
-
-/* ---------- booking ---------- */
-function viewBook() {
-  setTop(t('bkTitle'), '#/tools');
-  viewEl.innerHTML =
-    '<div class="sect">' + t('official') + '</div>' +
-    '<a class="linkcard" href="https://www.rvsq.gouv.qc.ca/prendrerendezvous/Principale.aspx?culture=fr" target="_blank" rel="noopener">' +
-    '<div class="t">Rendez-vous santé Québec<span class="tag gov">' + t('govTag') + '</span></div><div class="d">' + t('rvsqD') + '</div></a>' +
-    '<a class="linkcard" href="https://appointmentaccess.telushealth.com/" target="_blank" rel="noopener">' +
-    '<div class="t">TELUS Santé</div><div class="d">' + t('telusD') + '</div></a>' +
-    '<div class="linkcard"><div class="t">' + t('gapT') + '</div><div class="d">' + t('gapD') + '</div></div>' +
-    '<div class="sect">' + t('scriptSect') + '</div>' +
-    '<div class="card" style="border-color:rgba(167,139,250,.45)">' +
-    '<div class="ctitle" style="font-size:16.5px">' + t('scriptT') + '</div>' +
-    '<div class="cdesc">' + t('scriptD') + '</div>' +
-    '<a class="btn pink" href="qc-health-booking.user.js" download>' + t('dlScript') + '</a>' +
-    '<div class="sect" style="margin-top:22px">' + t('installT') + '</div>' +
-    '<ol class="steps">' + t('steps').map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
+function driverCard() {
+var html = '<div class="ftab">' + DRIVER_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') +
+'<div class="fld photorow"><span data-i18n="photo"></span><div class="photocell"><div class="photobox">' +
+'<label><input type="file" accept="image/*" class="licfile"></label>' +
+'<button type="button" class="scanbtn" data-i18n="scanBtn"></button>' +
+'<div class="status scanstatus"></div></div></div></div></div>';
+var d = cardEl('driver', html);
+var fileInp = d.querySelector('.licfile');
+fileInp.addEventListener('change', function () {
+if (document.getElementById('autoParse').checked && fileInp.files && fileInp.files[0]) runScan(d);
+});
+d.querySelector('.scanbtn').addEventListener('click', function () { runScan(d);});
+return d;
 }
-
-/* ---------- property ---------- */
-var LOOKUP_API = 'https://qc-lookup.daninmontreal.workers.dev';
-function money(v) { var n = Number(v); return v && !isNaN(n) ? '$' + n.toLocaleString('en-CA') : ''; }
-function factsHtml(info, canonical) {
-  var cells = '';
-  function cell(k, v) { if (v !== '' && v != null) cells += '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
-  cell(t('fYear'), esc(info.year));
-  cell(t('fArea'), info.area ? esc(info.area) + ' m²' : '');
-  cell(t('fLot'), info.lot ? esc(info.lot) + ' m²' : '');
-  cell(t('fFloors'), esc(info.floors));
-  cell(t('fUnits'), esc(info.units));
-  cell(t('fBUnits'), esc(info.buildingUnits));
-  cell(t('fValL'), money(info.valL));
-  cell(t('fValB'), money(info.valB));
-  cell(t('fValT'), money(info.valTotal));
-  cell(t('fValP'), money(info.valPrev));
-  cell(t('fMat'), esc(info.matricule));
-  return '<div class="hcard" style="border-color:rgba(45,212,191,.4)">' +
-    '<div class="hname">' + esc(canonical) + '</div><div class="grid">' + cells + '</div></div>';
+function vehicleCard() {
+var html = '<div class="ftab"><label class="fld"><span data-i18n="vin"></span>' +
+'<span class="vincell"><span class="vinrow"><input data-k="vin" type="text" autocomplete="off" spellcheck="false" style="text-transform:uppercase">' +
+'<button type="button" class="decbtn" data-i18n="decodeBtn"></button></span>' +
+'<span class="status vinstatus"></span></span></label>' +
+VEHICLE_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') + '</div>';
+var d = cardEl('vehicle', html);
+var vinInp = d.querySelector('[data-k="vin"]');
+vinInp.addEventListener('input', function () {
+var v = vinInp.value.toUpperCase().replace(/\s+/g, '');
+vinInp.classList.toggle('warn',!!v &&!/^[A-HJ-NPR-Z0-9]{17}$/.test(v));
+if (document.getElementById('autoParse').checked && /^[A-HJ-NPR-Z0-9]{17}$/.test(v) && d._decodedFor!== v) runDecode(d);
+});
+d.querySelector('.decbtn').addEventListener('click', function () { runDecode(d);});
+return d;
 }
-function viewProperty() {
-  setTop(t('prTitle'));
-  viewEl.innerHTML =
-    '<div class="row"><input id="prQ" type="text" placeholder="' + t('prPh') + '" autocomplete="off">' +
-    '<button class="go" id="prGo" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('search') + '</button></div>' +
-    '<div id="prSvc" class="note" style="margin-top:0;margin-bottom:6px">● ' + t('svcChecking') + '</div>' +
-    '<div id="prOut"><div class="msg">' + t('prHint') + '</div></div>';
-  (function checkSvc() {
-    var el = document.getElementById('prSvc');
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    fetch(LOOKUP_API + '/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function () {
-        if (timer) clearTimeout(timer);
-        if (el) { el.innerHTML = '<span style="color:#34d399">●</span> ' + t('svcOk'); }
-      })
-      .catch(function () {
-        if (timer) clearTimeout(timer);
-        if (el) { el.innerHTML = '<span style="color:#f87171">●</span> ' + t('svcDown'); }
-      });
-  })();
-  var qEl = document.getElementById('prQ'), outEl = document.getElementById('prOut');
-  function busy() { outEl.innerHTML = '<div class="msg">' + t('prLoading') + '</div>'; }
-  function fail(m) { outEl.innerHTML = '<div class="msg">' + m + '</div>'; }
-  function renderLookup(r) {
-    if (r.ok) { outEl.innerHTML = factsHtml(r.info, r.canonical) + '<div class="note">' + t('prSrc') + '</div>'; return; }
-    if (r.reason === 'candidates' && r.candidates) {
-      outEl.innerHTML = '<div class="msg">' + t('prPick') + '</div>' + r.candidates.map(function (c, i) {
-        return '<div class="linkcard" data-i="' + i + '" style="cursor:pointer"><div class="t">' + esc(c.canonical) + '</div>' +
-          '<div class="d">' + t('fYear') + ' ' + esc(c.info.year) + ' · ' + esc(c.info.area) + ' m² · ' + money(c.info.valTotal) + '</div></div>';
-      }).join('');
-      Array.prototype.forEach.call(outEl.querySelectorAll('[data-i]'), function (el) {
-        el.onclick = function () {
-          var c = r.candidates[Number(el.getAttribute('data-i'))];
-          outEl.innerHTML = factsHtml(c.info, c.canonical) + '<div class="note">' + t('prSrc') + '</div>';
-        };
-      });
-      return;
-    }
-    fail(r.reason === 'notfound' ? t('prNotFound') : t('prFail'));
-  }
-  function doLookup(addr, cityCode) {
-    busy();
-    var url = LOOKUP_API + '/api/lookup?address=' + encodeURIComponent(addr) +
-      (cityCode ? '&cityCode=' + encodeURIComponent(cityCode) : '');
-    fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .then(renderLookup).catch(function () { fail(t('prFail')); });
-  }
-  function search() {
-    var q = qEl.value.trim();
-    if (!q) return;
-    var pc = q.replace(/\s+/g, '').toUpperCase();
-    if (/^[A-Z][0-9][A-Z][0-9][A-Z][0-9]$/.test(pc)) {
-      busy();
-      fetch(LOOKUP_API + '/api/postal?code=' + encodeURIComponent(pc), { cache: 'no-store' })
-        .then(function (r) { return r.json(); }).then(function (r) {
-          if (!r.ok || !r.addresses.length) { fail(t('prNotFound')); return; }
-          outEl.innerHTML = '<div class="msg">' + esc(pc.slice(0, 3) + ' ' + pc.slice(3)) + ' · ' + r.count + t('prPickAddr') + '</div>' +
-            r.addresses.map(function (a, i) {
-              return '<div class="linkcard" data-i="' + i + '" style="cursor:pointer"><div class="t">' +
-                esc(a.civic) + ' ' + esc(a.street) + (a.unit ? ' app. ' + esc(a.unit) : '') +
-                '</div><div class="d">' + esc(a.city) + '</div></div>';
-            }).join('');
-          Array.prototype.forEach.call(outEl.querySelectorAll('[data-i]'), function (el) {
-            el.onclick = function () {
-              var a = r.addresses[Number(el.getAttribute('data-i'))];
-              var addr = a.civic + ' ' + a.street + (a.unit ? ' app. ' + a.unit : '') + ', ' + a.city;
-              qEl.value = addr; doLookup(addr, a.cityCode);
-            };
-          });
-        }).catch(function () { fail(t('prFail')); });
-    } else {
-      doLookup(q, null);
-    }
-  }
-  document.getElementById('prGo').onclick = search;
-  qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+function propCard() {
+var d = cardEl('property', '<div class="ftab"><label class="fld samerow"><input type="checkbox" class="samecb"><span data-i18n="sameAddr"></span></label>' +
+PROP_FIELDS.map(function (f) { return fieldHtml(f[0], f[1], f[2]);}).join('') + '</div>');
+d.querySelector('.samecb').addEventListener('change', function () { syncProps();});
+var htSel = d.querySelector('select[data-k="housetype"]');
+var cuRow = d.querySelector('[data-k="condounits"]').closest('.fld');
+function syncCondo() { cuRow.style.display = (htSel.selectedIndex - 1 === SELECTS.housetype.indexOf('htCondo'))? '' : 'none';}
+htSel.addEventListener('change', syncCondo);
+syncCondo();
+var tenSel = d.querySelector('select[data-k="tenure"]');
+var moRow = d.querySelector('[data-k="mortgage"]').closest('.fld');
+var moaRow = d.querySelector('[data-k="mortgageAddr"]').closest('.fld');
+function syncMortgage() { var show = (tenSel.selectedIndex - 1 === SELECTS.tenure.indexOf('tenMort'))? '' : 'none'; moRow.style.display = show; moaRow.style.display = show;}
+tenSel.addEventListener('change', syncMortgage);
+syncMortgage();
+var hsel = d.querySelector('select[data-k="heating"]');
+var hcust = d.querySelector('[data-k="heatingCustom"]');
+function syncHeat() { hcust.style.display = (hsel.selectedIndex - 1 === SELECTS.heating.length - 1)? 'block': 'none';}
+hsel.addEventListener('change', syncHeat);
+return d;
 }
-
-/* ---------- insurance ---------- */
-function viewInsurance() {
-  setTop(t('insTitle'));
-  viewEl.innerHTML =
-    '<a class="linkcard" href="insurance.html">' +
-    '<div class="t">' + t('regT') + '</div><div class="d">' + t('regD') + '</div></a>' +
-    '<a class="linkcard" href="#/property">' +
-    '<div class="t">' + t('propT') + '</div><div class="d">' + t('propD') + '</div></a>';
+function driverAddrCard() {
+var cards = document.querySelectorAll('.card[data-kind="driver"]');
+for (var i = 0; i < cards.length; i++) { if (val(cards[i], 'address')) return cards[i];}
+return cards[0] || null;
 }
-
-/* ---------- tools ---------- */
-function viewTools() {
-  setTop(t('tlTitle'));
-  viewEl.innerHTML =
-    '<a class="linkcard" href="#/book">' +
-    '<div class="t">' + t('bkTitle') + '</div><div class="d">' + t('tlBookD') + '</div></a>' +
-    '<a class="linkcard" href="speed.html">' +
-    '<div class="t">' + t('tlSpeedT') + '</div><div class="d">' + t('tlSpeedD') + '</div></a>' +
-    '<a class="linkcard" href="soccertactics.html">' +
-    '<div class="t">' + t('tlTacT') + '</div><div class="d">' + t('tlTacD') + '</div></a>' +
-    '<a class="linkcard" href="tennistactics.html">' +
-    '<div class="t">' + t('tlTenT') + '</div><div class="d">' + t('tlTenD') + '</div></a>' +
-    '<a class="linkcard" href="iga.html">' +
-    '<div class="t">' + t('tlIgaT') + '</div><div class="d">' + t('tlIgaD') + '</div></a>' +
-    '';
+function copyAddrToProp(prop) {
+var src = driverAddrCard();
+if (!src) return;
+['address', 'city', 'postal'].forEach(function (k) {
+var inp = prop.querySelector('[data-k="' + k + '"]');
+if (inp) inp.value = val(src, k);
+});
 }
-
-/* ---------- router + language ---------- */
-function route() {
-  var h = location.hash || '#/';
-  if (h === '#/er') viewER();
-  else if (h === '#/book') viewBook();
-  else if (h === '#/property') viewProperty();
-  else if (h === '#/insurance') viewInsurance();
-  else if (h === '#/tools') viewTools();
-  else viewHome();
-  window.scrollTo(0, 0);
+function syncProps() {
+document.querySelectorAll('.card[data-kind="property"]').forEach(function (pc) {
+var cb = pc.querySelector('.samecb');
+if (cb && cb.checked) copyAddrToProp(pc);
+fitAreas(pc);
+});
+}
+function addCard(kind) {
+var box = document.getElementById(kind === 'driver'? 'drivers': kind === 'vehicle'? 'vehicles': 'props');
+var d = kind === 'driver'? driverCard(): kind === 'vehicle'? vehicleCard(): propCard();
+box.appendChild(d);
+applyLangTo(d);
+renumber();
+return d;
+}
+function renumber() {
+['driver', 'vehicle', 'property'].forEach(function (kind) {
+var cards = document.querySelectorAll('.card[data-kind="' + kind + '"]');
+cards.forEach(function (c, i) {
+c.querySelector('.ct').textContent = t(kind) + ' ' + (i + 1);
+c.querySelector('.rm').style.visibility = cards.length === 1? 'hidden': '';
+});
+});
+}
+function applyLangTo(root) {
+root.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n'));});
+root.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph'));});
+root.querySelectorAll('select[data-years]').forEach(function (sel) {
+var cur = sel.selectedIndex;
+var now = new Date().getFullYear();
+var yh = '<option value=""></option>';
+for (var y = now; y >= 1950; y--) yh += '<option>' + y + '</option>';
+sel.innerHTML = yh;
+sel.selectedIndex = cur;
+});
+root.querySelectorAll('select[data-opts]').forEach(function (sel) {
+var cur = sel.selectedIndex;
+var keys = SELECTS[sel.getAttribute('data-opts')] || [];
+sel.innerHTML = '<option value=""></option>' + keys.map(function (ok) { return '<option>' + t(ok) + '</option>';}).join('');
+sel.selectedIndex = Math.min(cur, keys.length);
+});
 }
 function setLang(l) {
-  LANG = l; localStorage.setItem('mtlToolsLang', l);
-  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
-  document.getElementById('langZh').className = l === 'zh' ? 'on' : '';
-  document.getElementById('langEn').className = l === 'en' ? 'on' : '';
-  route();
+lang = l;
+document.title = t('title');
+document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+document.querySelectorAll('[data-lang]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-lang') === l);});
+applyLangTo(document);
+renumber();
+applyShareMode();
 }
-document.getElementById('langZh').onclick = function () { setLang('zh'); };
-document.getElementById('langEn').onclick = function () { setLang('en'); };
-window.addEventListener('hashchange', route);
-setLang(LANG);
+
+/* ---------- 驾照扫描（本机 OCR，照片不上传） ---------- */
+var ocrWorkerPromise = null, ocrStatusEl = null;
+function getOcrWorker() {
+if (!ocrWorkerPromise) {
+ocrWorkerPromise = Tesseract.createWorker('eng+fra', '1', {
+workerPath: 'libs/tesseract/worker.min.js',
+corePath: 'libs/tesseract/',
+langPath: 'libs/tesseract/lang',
+gzip: true, cacheMethod: 'none',
+logger: function (m) {
+if (m.status === 'recognizing text' && ocrStatusEl) {
+ocrStatusEl.textContent = t('scanning') + Math.round(m.progress * 100) + '%';
+}
+}
+});
+}
+return ocrWorkerPromise;
+}
+function loadScaledCanvas(file) {
+return new Promise(function (resolve, reject) {
+var url = URL.createObjectURL(file);
+var img = new Image();
+img.onload = function () {
+var maxDim = 2000;
+var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+var c = document.createElement('canvas');
+c.width = Math.round(img.naturalWidth * scale);
+c.height = Math.round(img.naturalHeight * scale);
+c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+URL.revokeObjectURL(url);
+resolve(c);
+};
+img.onerror = reject;
+img.src = url;
+});
+}
+function rotateCanvas(src, deg) {
+if (!deg) return src;
+var c = document.createElement('canvas');
+var swap = deg === 90 || deg === 270;
+c.width = swap? src.height: src.width;
+c.height = swap? src.width: src.height;
+var ctx = c.getContext('2d');
+ctx.translate(c.width / 2, c.height / 2);
+ctx.rotate(deg * Math.PI / 180);
+ctx.drawImage(src, -src.width / 2, -src.height / 2);
+return c;
+}
+function fitArea(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 3) + 'px';}
+function fitAreas(root) { (root || document).querySelectorAll('textarea').forEach(fitArea);}
+function setField(card, k, v) {
+if (v == null || v === '') return;
+var inp = card.querySelector('[data-k="' + k + '"]');
+if (!inp) return;
+if (k === 'sex') { inp.selectedIndex = v === '男'? 1: v === '女'? 2: inp.selectedIndex; return;}
+inp.value = v;
+if (inp.tagName === 'TEXTAREA') fitArea(inp);
+}
+function runScan(card) {
+var st = card.querySelector('.scanstatus');
+var fileInp = card.querySelector('.licfile');
+var file = fileInp.files && fileInp.files[0];
+if (!file) { st.textContent = t('noPhoto'); st.className = 'status scanstatus err'; return;}
+st.className = 'status scanstatus'; st.textContent = t('scanning');
+ocrStatusEl = st;
+loadScaledCanvas(file).then(function (canvas) {
+return getOcrWorker().then(function (worker) {
+return window.QCLicence.recognizeLicenceFront(
+function (img) { return worker.recognize(img);},
+function (deg) { return deg === 0? canvas: rotateCanvas(canvas, deg);});
+}).then(function (res) {
+var parsed = res && res.parsed;
+if (!parsed ||!parsed.ok) { st.textContent = t('scanFail'); st.className = 'status scanstatus err'; return;}
+var rec = {};
+(parsed.list || []).forEach(function (f) {
+var k = LABEL2KEY[f.label];
+if (k && rec[k] == null) rec[k] = f.value;
+});
+if (parsed.number) rec.number = parsed.number;
+if (parsed.dob) rec.dob = parsed.dob;
+Object.keys(rec).forEach(function (k) { setField(card, k, rec[k]);});
+syncProps();
+st.textContent = t('scanOk');
+});
+}).catch(function () { st.textContent = t('scanFail'); st.className = 'status scanstatus err';});
+}
+
+/* ---------- VIN 解码 ---------- */
+function runDecode(card) {
+var st = card.querySelector('.vinstatus');
+var vinInp = card.querySelector('[data-k="vin"]');
+var vin = vinInp.value.toUpperCase().replace(/\s+/g, '');
+if (!vin) return;
+st.className = 'status vinstatus'; st.textContent = t('decoding');
+window.QCVin.decodeVin(vin).then(function (res) {
+if (!res || !res.ok || !res.info || (!res.info.make && !res.info.model)) { st.textContent = t('decodeFail'); st.className = 'status vinstatus err'; return;}
+card._decodedFor = vin;
+var info = res.info;
+var model = [info.make, info.model].filter(Boolean).join(' ');
+if (model) setField(card, 'model', model);
+st.textContent = t('decodeOk') + [info.year, model, info.body].filter(Boolean).join(' · ');
+}).catch(function () { st.textContent = t('decodeFail'); st.className = 'status vinstatus err';});
+}
+
+/* ---------- 复制 ---------- */
+function val(card, k) {
+if (k === 'bathrooms') {
+var bf = card.querySelector('[data-k="bathFull"]'), bh = card.querySelector('[data-k="bathHalf"]');
+var fv = bf? String(bf.value || '').trim(): '', hv = bh? String(bh.value || '').trim(): '';
+if (!fv && !hv) return '';
+return (fv || '0') + '+' + (hv || '0');
+}
+if (k === 'garage') {
+var gi = card.querySelector('[data-k="garage"]');
+var gv = gi? String(gi.value || '').trim(): '';
+return gv === '' ? '0' : gv;
+}
+if (k === 'condounits') {
+var hsel2 = card.querySelector('select[data-k="housetype"]');
+if (!hsel2 || hsel2.selectedIndex - 1 !== SELECTS.housetype.indexOf('htCondo')) return '';
+}
+if (k === 'mortgage' || k === 'mortgageAddr') {
+var tsel2 = card.querySelector('select[data-k="tenure"]');
+if (!tsel2 || tsel2.selectedIndex - 1 !== SELECTS.tenure.indexOf('tenMort')) return '';
+}
+var inp = card.querySelector('[data-k="' + k + '"]');
+if (!inp) return '';
+if (inp.type === 'checkbox') return inp.checked? t('optYes'): t('optNo');
+if (k === 'heating' && inp.selectedIndex - 1 === SELECTS.heating.length - 1) {
+var cust = card.querySelector('[data-k="heatingCustom"]');
+var cv = cust? String(cust.value || '').replace(/\s*\n\s*/g, ' ').trim(): '';
+return cv || String(inp.value || '').trim();
+}
+var v = String(inp.value || '');
+if (inp.tagName === 'TEXTAREA') v = v.replace(/\s*\n\s*/g, ' ');
+return v.trim();
+}
+function clientInfo() {
+return {
+name: String(document.getElementById('clientName').value || '').trim(),
+email: String(document.getElementById('clientEmail').value || '').trim(),
+phone: String(document.getElementById('clientPhone').value || '').trim()
+};
+}
+function serialize() {
+var lines = [t('head')];
+var ci = clientInfo();
+if (ci.name) lines.push(t('clientName') + '：' + ci.name);
+if (ci.email) lines.push(t('clientEmail') + '：' + ci.email);
+if (ci.phone) lines.push(t('clientPhone') + '：' + ci.phone);
+function block(kind, fields) {
+document.querySelectorAll('.card[data-kind="' + kind + '"]').forEach(function (c, i) {
+var rows = [];
+fields.forEach(function (k) {
+var v = val(c, k);
+if (v) rows.push(t(k) + '：' + v);
+});
+if (rows.length) { lines.push('— ' + t(kind) + ' ' + (i + 1) + ' —'); lines.push.apply(lines, rows);}
+});
+}
+block('driver', ['surname', 'firstname', 'dob', 'number', 'sex', 'marital', 'address', 'city', 'postal', 'cnYears', 'qcYears', 'firstLicAge', 'profession', 'insurerYears', 'demerit', 'claims', 'cancelled', 'suspended', 'telematics']);
+block('vehicle', ['vin', 'model', 'buyyear', 'vehcond', 'usage', 'annualKm', 'commuteKm', 'antitheft', 'paytype']);
+block('property', ['owner', 'buydate', 'tenure', 'housetype', 'storeys', 'condounits', 'occupancy', 'address', 'city', 'postal', 'yearbuilt', 'area', 'lotarea', 'bathrooms', 'basement', 'heating', 'oiltank', 'roof', 'rooftype', 'roofmat', 'elecMat', 'elecYear', 'plumbMat', 'plumbYear', 'garage', 'homeClaims', 'monAlarm', 'monFire', 'monWater', 'homeBiz', 'mortgage', 'mortgageAddr']);
+return lines.join('\n');
+}
+
+function collectRows() {
+var out = [];
+var ci = clientInfo();
+if (ci.name) out.push([t('clientName'), ci.name]);
+if (ci.email) out.push([t('clientEmail'), ci.email]);
+if (ci.phone) out.push([t('clientPhone'), ci.phone]);
+function block(kind, fields) {
+document.querySelectorAll('.card[data-kind="' + kind + '"]').forEach(function (c, i) {
+var sec = '— ' + t(kind) + ' ' + (i + 1) + ' —';
+var rows = [];
+fields.forEach(function (k) {
+var v = val(c, k);
+if (v) rows.push([t(k), v]);
+});
+if (rows.length) { out.push([sec, '']); rows.forEach(function (r) { out.push(r); }); }
+});
+}
+block('driver', ['surname', 'firstname', 'dob', 'number', 'sex', 'marital', 'address', 'city', 'postal', 'cnYears', 'qcYears', 'firstLicAge', 'profession', 'insurerYears', 'demerit', 'claims', 'cancelled', 'suspended', 'telematics']);
+block('vehicle', ['vin', 'model', 'buyyear', 'vehcond', 'usage', 'annualKm', 'commuteKm', 'antitheft', 'paytype']);
+block('property', ['owner', 'buydate', 'tenure', 'housetype', 'storeys', 'condounits', 'occupancy', 'address', 'city', 'postal', 'yearbuilt', 'area', 'lotarea', 'bathrooms', 'basement', 'heating', 'oiltank', 'roof', 'rooftype', 'roofmat', 'elecMat', 'elecYear', 'plumbMat', 'plumbYear', 'garage', 'homeClaims', 'monAlarm', 'monFire', 'monWater', 'homeBiz', 'mortgage', 'mortgageAddr']);
+return out;
+}
+var CRC_TABLE = null;
+function crc32(bytes) {
+if (!CRC_TABLE) {
+CRC_TABLE = [];
+for (var n = 0; n < 256; n++) {
+var c = n;
+for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+CRC_TABLE[n] = c >>> 0;
+}
+}
+var crc = 0xFFFFFFFF;
+for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+var enc = new TextEncoder();
+var chunks = [], central = [], offset = 0;
+function u16(n) { return [n & 0xFF, (n >>> 8) & 0xFF]; }
+function u32(n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; }
+files.forEach(function (f) {
+var name = enc.encode(f.name), data = enc.encode(f.content), crc = crc32(data);
+var local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+chunks.push(new Uint8Array(local), name, data);
+central.push({ name: name, crc: crc, size: data.length, offset: offset });
+offset += local.length + name.length + data.length;
+});
+var cdStart = offset;
+central.forEach(function (e) {
+var rec = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(e.crc), u32(e.size), u32(e.size), u16(e.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.offset));
+chunks.push(new Uint8Array(rec), e.name);
+offset += rec.length + e.name.length;
+});
+var end = [].concat(u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(offset - cdStart), u32(cdStart), u16(0));
+chunks.push(new Uint8Array(end));
+var total = 0;
+chunks.forEach(function (c) { total += c.length; });
+var out = new Uint8Array(total), pos = 0;
+chunks.forEach(function (c) { out.set(c, pos); pos += c.length; });
+return out;
+}
+function xmlEsc(x) {
+return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function buildXlsxBytes() {
+var rows = collectRows();
+var sr = '';
+rows.forEach(function (r, i) {
+var rn = i + 1;
+sr += '<row r="' + rn + '"><c r="A' + rn + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(r[0]) + '</t></is></c><c r="B' + rn + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(r[1]) + '</t></is></c></row>';
+});
+var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="30"/><col min="2" max="2" width="64"/></cols><sheetData>' + sr + '</sheetData></worksheet>';
+var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Client" sheetId="1" r:id="rId1"/></sheets></workbook>';
+var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+return zipStore([
+{ name: '[Content_Types].xml', content: ct },
+{ name: '_rels/.rels', content: rels },
+{ name: 'xl/workbook.xml', content: wb },
+{ name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+{ name: 'xl/worksheets/sheet1.xml', content: sheet }
+]);
+}
+function buildXlsxBlob() {
+return new Blob([buildXlsxBytes()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+var shareBtn = document.getElementById('shareBtn');
+function shareSupported() {
+try {
+if (!navigator.canShare || !navigator.share) return false;
+var probe = new File([new Blob(['x'])], 'probe.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+return navigator.canShare({ files: [probe] });
+} catch (e) { return false; }
+}
+function shareMode() { return shareSupported()? 'share': 'download';}
+function applyShareMode() {
+var label = t(shareMode() === 'share'? 'shareFile': 'dlFile');
+['shareBtn'].forEach(function (id) {
+var b = document.getElementById(id);
+if (b) { b.style.display = 'flex'; } var tip = document.getElementById('shareTip'); if (tip) tip.textContent = label;
+});
+}
+applyShareMode();
+function shareFileName() {
+var n = clientInfo().name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+if (!n) return '';
+return n + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+}
+function requireName() {
+var inp = document.getElementById('clientName');
+if (String(inp.value || '').trim()) return true;
+var row = inp.closest('.fld');
+if (row) row.classList.add('reqerr');
+document.getElementById('copyMsg').textContent = t('nameRequired');
+try { inp.scrollIntoView({ block: 'center' }); } catch (e) {}
+inp.focus();
+return false;
+}
+document.getElementById('clientName').addEventListener('input', function (e) {
+var row = e.target.closest('.fld');
+if (row) row.classList.remove('reqerr');
+});
+shareBtn.addEventListener('click', function () {
+if (!requireName()) return;
+var blob = buildXlsxBlob();
+function downloadIt() {
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = shareFileName();
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(function () { URL.revokeObjectURL(url);}, 4000);
+}
+function shareFailed() {
+downloadIt();
+document.getElementById('copyMsg').textContent = t('shareFallback');
+}
+if (shareMode() === 'share') {
+var file = new File([blob], shareFileName(), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+try {
+navigator.share({ files: [file], title: t('head') }).catch(shareFailed);
+} catch (e) { shareFailed(); }
+return;
+}
+downloadIt();
+});
+document.getElementById('copyBtn').addEventListener('click', function () {
+if (!requireName()) return;
+var text = serialize();
+var msg = document.getElementById('copyMsg');
+function fallback() {
+var ta = document.getElementById('outText');
+ta.value = text; ta.style.display = 'block'; ta.focus(); ta.select();
+msg.textContent = t('copyManual');
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(function () { msg.textContent = t('copied');}, fallback);
+} else fallback();
+});
+document.querySelectorAll('[data-lang]').forEach(function (b) {
+b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'));});
+});
+document.getElementById('addDriver').addEventListener('click', function () { addCard('driver');});
+document.getElementById('addVehicle').addEventListener('click', function () { addCard('vehicle');});
+document.getElementById('addProp').addEventListener('click', function () { addCard('property');});
+document.addEventListener('input', function (e) {
+if (e.target.tagName === 'TEXTAREA') fitArea(e.target);
+});
+document.addEventListener('input', function (e) {
+var inp = e.target;
+if (!inp.getAttribute || !inp.getAttribute('data-k')) return;
+if (['address', 'city', 'postal'].indexOf(inp.getAttribute('data-k')) === -1) return;
+var card = inp.closest('.card');
+if (card && card.dataset.kind === 'driver') syncProps();
+});
+addCard('driver'); addCard('vehicle'); addCard('property');
+setLang('en');
 </script>
 </body>
 </html>
