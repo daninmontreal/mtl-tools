@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📚 学习 / Learning</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 18px;
+    padding: 10px 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 11px 6px; border-bottom: 1px solid rgba(255,255,255,.07);
+    font-size: 16px; color: #fff; cursor: pointer; text-decoration: none; }
+  .row:last-child { border-bottom: 0; }
+  .row .arrow { color: #2dd4bf; font-size: 13px; width: 16px; text-align: center; flex: none; }
+  .row .nm { flex: 1; word-break: break-all; }
+  .row .cnt { font-size: 12px; color: rgba(230,244,255,.55); flex: none; }
+  .kids { margin-left: 22px; border-left: 1px solid rgba(45,212,191,.25); padding-left: 6px; }
+  .empty { padding: 18px; color: rgba(230,244,255,.65); font-size: 14px; text-align: center; }
+  .openbtn { display: block; text-align: center; text-decoration: none; margin-top: 22px; padding: 15px;
+    border-radius: 16px; font-size: 16px; font-weight: 800; color: #06202b;
+    background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="index.html" id="back">‹ 返回</a>
+    <div class="ptitle" id="ptitle">📚 学习</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="card" id="tree"></div>
+  <a class="openbtn" href="study.html" id="openBtn"></a>
+</main>
+<script>
+/* 学习专题：目录树直接读 GitHub 仓库 study/ 文件夹（公开仓库 API），
+   Dawa 按目录上传 PDF 后自动出现，无需维护清单。 */
+var REPO = 'daninmontreal/mtl-tools';
+var ROOT = 'study';
+var I18N = {
+  zh: { back: '‹ 返回', title: '📚 学习', open: '📂 打开本地 PDF',
+    loading: '正在读取目录…',
+    empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
+    fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
+    files: '个文件' },
+  en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF',
+    loading: 'Loading folders…',
+    empty: 'No PDFs in the study folder yet — they will appear here after upload',
+    fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
+    files: 'files' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var TREE = null; // null=加载中, 'fail', 或节点对象
+var OPEN = {};   // 文件夹展开状态 path->true
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function buildTree(paths) {
+  var root = { name: ROOT, path: ROOT, dirs: {}, files: [] };
+  paths.forEach(function (p) {
+    var parts = p.split('/').slice(1); // 去掉 study
+    var node = root;
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!node.dirs[parts[i]]) node.dirs[parts[i]] = { name: parts[i], path: node.path + '/' + parts[i], dirs: {}, files: [] };
+      node = node.dirs[parts[i]];
+    }
+    node.files.push({ name: parts[parts.length - 1], path: p });
+  });
+  return root;
+}
+function countFiles(node) {
+  var n = node.files.length;
+  Object.keys(node.dirs).forEach(function (k) { n += countFiles(node.dirs[k]); });
+  return n;
+}
+function sortNames(a, b) { return a.localeCompare(b, undefined, { numeric: true }); }
+function renderNode(node, depth) {
+  var d = I18N[LANG], html = '';
+  Object.keys(node.dirs).sort(sortNames).forEach(function (k) {
+    var sub = node.dirs[k], open = !!OPEN[sub.path];
+    html += '<div class="row" data-dir="' + esc(sub.path) + '"><span class="arrow">' + (open ? '▾' : '▸') + '</span>' +
+      '<span class="nm">' + (open ? '📂' : '📁') + ' ' + esc(sub.name) + '</span>' +
+      '<span class="cnt">' + countFiles(sub) + ' ' + d.files + '</span></div>';
+    if (open) html += '<div class="kids">' + renderNode(sub, depth + 1) + '</div>';
+  });
+  node.files.slice().sort(function (a, b) { return sortNames(a.name, b.name); }).forEach(function (f) {
+    html += '<a class="row" href="study.html?file=' + encodeURIComponent(f.path) + '">' +
+      '<span class="arrow"></span><span class="nm">📄 ' + esc(f.name.replace(/\.pdf$/i, '')) + '</span></a>';
+  });
+  return html;
+}
+function render() {
+  var d = I18N[LANG];
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = d.title;
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('openBtn').textContent = d.open;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+  var el = document.getElementById('tree');
+  if (TREE === null) { el.innerHTML = '<div class="empty">' + d.loading + '</div>'; return; }
+  if (TREE === 'fail') { el.innerHTML = '<div class="empty">' + d.fail + '</div>'; return; }
+  var html = renderNode(TREE, 0);
+  el.innerHTML = html || '<div class="empty">' + d.empty + '</div>';
+  el.querySelectorAll('[data-dir]').forEach(function (row) {
+    row.onclick = function () { var p = row.getAttribute('data-dir'); OPEN[p] = !OPEN[p]; render(); };
+  });
+}
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+render();
+(function load() {
+  var cacheKey = 'learnTreeCacheV1';
+  try {
+    var c = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+    if (c && Date.now() - c.at < 10 * 60 * 1000) { TREE = buildTree(c.paths); render(); return; }
+  } catch (e) {}
+  fetch('https://api.github.com/repos/' + REPO + '/git/trees/main?recursive=1')
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) {
+      var paths = (j.tree || []).filter(function (t) {
+        return t.type === 'blob' && t.path.indexOf(ROOT + '/') === 0 && /\.pdf$/i.test(t.path);
+      }).map(function (t) { return t.path; });
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), paths: paths })); } catch (e) {}
+      TREE = buildTree(paths); render();
+    })
+    .catch(function () { TREE = 'fail'; render(); });
+})();
+</script>
+</body>
+</html>
