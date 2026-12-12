@@ -207,24 +207,63 @@ function normPos(e) {
   return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
           Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
 }
+/* 单指书写；双指滑动平移 + 捏合缩放 */
+var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
+function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
 drawCv.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   if (!pdfDoc) return;
-  drawing = true;
   try { drawCv.setPointerCapture(e.pointerId); } catch (err) {}
+  pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  var list = ptrList();
+  if (list.length === 2) {
+    // 第二根手指落下：取消刚起笔的笔画，进入双指手势
+    if (drawing && curStroke) { pageStrokes().pop(); redrawStrokes(); }
+    drawing = false; curStroke = null; gesturing = true;
+    gMid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
+    gDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
+    gZoom0 = zoom;
+    return;
+  }
+  if (list.length > 2 || gesturing) return;
+  drawing = true;
   curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [normPos(e)] };
   pageStrokes().push(curStroke);
   redrawStrokes();
 });
+var pinchTimer = null;
 drawCv.addEventListener('pointermove', function (e) {
-  if (!drawing || !curStroke) return;
+  if (!pointers[e.pointerId]) return;
   e.preventDefault();
+  pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (gesturing) {
+    var list = ptrList();
+    if (list.length < 2) return;
+    var mid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
+    var wrap = $('stageWrap');
+    wrap.scrollLeft -= mid.x - gMid.x;
+    wrap.scrollTop -= mid.y - gMid.y;
+    gMid = mid;
+    var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
+    var nz = Math.min(3, Math.max(0.5, gZoom0 * dist / gDist));
+    if (Math.abs(nz - zoom) / zoom > 0.08) {
+      zoom = nz;
+      clearTimeout(pinchTimer);
+      pinchTimer = setTimeout(function () { renderPage(pageNum); }, 120);
+    }
+    return;
+  }
+  if (!drawing || !curStroke) return;
   curStroke.pts.push(normPos(e));
   redrawStrokes();
 });
 function endStroke(e) {
+  if (e) { e.preventDefault(); delete pointers[e.pointerId]; }
+  if (gesturing) {
+    if (ptrList().length < 2) { gesturing = false; gMid = null; renderPage(pageNum); }
+    return;
+  }
   if (!drawing) return;
-  if (e) e.preventDefault();
   drawing = false; curStroke = null;
   saveStrokes();
 }
