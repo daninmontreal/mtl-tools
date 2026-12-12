@@ -113,7 +113,7 @@ var STR = {
     bkTitle: '📅 诊所预约', bkDesc: '官方预约入口<br>iPhone 一键填表脚本', bkBtn: '去预约 →',
     prTitle: '🏠 房产信息查询', prDesc: '输入地址查建造年份、面积、评估价', prBtn: '查一查 →',
     spTitle: '🏅 体育', gmTitle: '🎮 游戏', spDesc: '国际象棋、网球选手查询', spBtn: '打开 →',
-    tlTitle: '🧰 工具', lbMed: '医疗', lbIns: '保险', lbSport: '体育', lbTool: '工具', lbFun: '娱乐', tlDesc: '脚本下载、诊所预约等小工具', tlBtn: '打开工具 →',
+    tlTitle: '🧰 工具', lbMed: '医疗', insTitle: '🛡️ 保险', regT: '📋 信息登记', regD: '填写客户保险信息，复制发给经纪 →', propT: '🏠 房产查询', propD: '输入地址查建造年份、面积、评估价 →', lbIns: '保险', lbSport: '体育', lbTool: '工具', lbFun: '娱乐', tlDesc: '脚本下载、诊所预约等小工具', tlBtn: '打开工具 →',
     tlBookD: 'RVSQ / TELUS 官方入口 + iPhone 一键填表 →',
     tlInsT: '📋 保险信息录入', tlInsD: '填驾驶员/车辆/房产资料，复制发给经纪人 →',
     tlSpeedT: '🎾 网球测速', tlTacT: '⚽ 足球战术板', tlTacD: '摆放我方/对方球员、门将和足球，拖动讲战术 →', tlTenT: '🎾 网球战术板', tlTenD: '草地/硬地/红土，战术区域分区，拖动讲战术 →', tlIgaT: '🎾 IGA 订场助手', tlIgaD: 'Stade IGA 抢场油猴脚本，iPhone 安装说明 →', tlSpeedD: '用慢动作视频测发球平均速度，网页版直接用 →',
@@ -162,7 +162,7 @@ var STR = {
     bkTitle: '📅 Clinic Booking', bkDesc: 'Official booking links<br>iPhone one-tap autofill script', bkBtn: 'Book →',
     prTitle: '🏠 Property Lookup', prDesc: 'Year built, area and assessed value by address', prBtn: 'Look up →',
     spTitle: '🏅 Sports', gmTitle: '🎮 Games', spDesc: 'Chess and tennis player lookup', spBtn: 'Open →',
-    tlTitle: '🧰 Tools', lbMed: 'Health', lbIns: 'Insurance', lbSport: 'Sports', lbTool: 'Tools', lbFun: 'Games', tlDesc: 'Script downloads, clinic booking and more', tlBtn: 'Open tools →',
+    tlTitle: '🧰 Tools', lbMed: 'Health', insTitle: '🛡️ Insurance', regT: '📋 Information Registration', regD: 'Fill in client insurance info, copy and send to broker →', propT: '🏠 Property Lookup', propD: 'Year built, area and assessed value by address →', lbIns: 'Insurance', lbSport: 'Sports', lbTool: 'Tools', lbFun: 'Games', tlDesc: 'Script downloads, clinic booking and more', tlBtn: 'Open tools →',
     tlBookD: 'Official RVSQ / TELUS links + iPhone one-tap autofill →',
     tlInsT: '📋 Insurance intake', tlInsD: 'Fill in driver / vehicle / property info and send it to your broker →',
     tlSpeedT: '🎾 Tennis speed', tlTacT: '⚽ Soccer tactics', tlTacD: 'Drag our players, opponents, goalkeepers and the ball →', tlTenT: '🎾 Tennis tactics', tlTenD: 'Grass/hard/clay, tactical zones, drag to teach →', tlIgaT: '🎾 IGA Booking Assistant', tlIgaD: 'Stade IGA court-grabbing userscript, iPhone install guide →', tlSpeedD: 'Measure average serve speed from slow-motion video, right in the browser →',
@@ -232,7 +232,7 @@ function viewHome() {
   viewEl.innerHTML =
     '<div class="tiles">' +
     '<a class="tile" href="#/er" aria-label="' + t('erTitle') + '"><span class="ticon">🏥</span><span class="tlabel">' + t('lbMed') + '</span></a>' +
-    '<a class="tile" href="#/property" aria-label="' + t('prTitle') + '"><span class="ticon">🏠</span><span class="tlabel">' + t('lbIns') + '</span></a>' +
+    '<a class="tile" href="#/insurance" aria-label="' + t('prTitle') + '"><span class="ticon">🏠</span><span class="tlabel">' + t('lbIns') + '</span></a>' +
     '<a class="tile" href="sports.html" aria-label="' + t('spTitle') + '"><span class="ticon">🏅</span><span class="tlabel">' + t('lbSport') + '</span></a>' +
     '<a class="tile" href="#/tools" aria-label="' + t('tlTitle') + '"><span class="ticon">🧰</span><span class="tlabel">' + t('lbTool') + '</span></a>' +
     '<a class="tile" href="games.html" aria-label="' + t('gmTitle') + '"><span class="ticon">🎮</span><span class="tlabel">' + t('lbFun') + '</span></a>' +
@@ -468,14 +468,22 @@ function viewProperty() {
   qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
 }
 
+/* ---------- insurance ---------- */
+function viewInsurance() {
+  setTop(t('insTitle'));
+  viewEl.innerHTML =
+    '<a class="linkcard" href="insurance.html">' +
+    '<div class="t">' + t('regT') + '</div><div class="d">' + t('regD') + '</div></a>' +
+    '<a class="linkcard" href="#/property">' +
+    '<div class="t">' + t('propT') + '</div><div class="d">' + t('propD') + '</div></a>';
+}
+
 /* ---------- tools ---------- */
 function viewTools() {
   setTop(t('tlTitle'));
   viewEl.innerHTML =
     '<a class="linkcard" href="#/book">' +
     '<div class="t">' + t('bkTitle') + '</div><div class="d">' + t('tlBookD') + '</div></a>' +
-    '<a class="linkcard" href="insurance.html">' +
-    '<div class="t">' + t('tlInsT') + '</div><div class="d">' + t('tlInsD') + '</div></a>' +
     '<a class="linkcard" href="speed.html">' +
     '<div class="t">' + t('tlSpeedT') + '</div><div class="d">' + t('tlSpeedD') + '</div></a>' +
     '<a class="linkcard" href="soccertactics.html">' +
@@ -493,6 +501,7 @@ function route() {
   if (h === '#/er') viewER();
   else if (h === '#/book') viewBook();
   else if (h === '#/property') viewProperty();
+  else if (h === '#/insurance') viewInsurance();
   else if (h === '#/tools') viewTools();
   else viewHome();
   window.scrollTo(0, 0);
