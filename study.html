@@ -50,6 +50,7 @@
   <div class="bar" id="toolbar" style="display:none">
     <button id="penBtn" class="on"></button>
     <button id="eraserBtn"></button>
+    <button id="moveBtn"></button>
     <button class="dot" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
     <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
     <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
@@ -76,11 +77,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 var I18N = {
-  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', undo: '↩ 撤销',
+  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
     saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？' },
-  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', undo: '↩ Undo',
+  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
     saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?' }
@@ -115,7 +116,7 @@ function applyLang() {
   $('back').textContent = d.back;
   if (!fileKey) $('ptitle').textContent = d.title;
   document.title = d.title;
-  $('penBtn').textContent = d.pen; $('eraserBtn').textContent = d.eraser;
+  $('penBtn').textContent = d.pen; $('eraserBtn').textContent = d.eraser; $('moveBtn').textContent = d.move;
   $('undoBtn').textContent = d.undo; $('clearBtn').textContent = d.clear;
   $('emptyText').textContent = d.empty; $('pickBtn').textContent = d.pick;
   $('langZh').className = LANG === 'zh' ? 'on' : '';
@@ -208,6 +209,7 @@ function normPos(e) {
           Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
 }
 /* 单指书写；双指滑动平移 + 捏合缩放 */
+var moveMode = false, moveLast = null;
 var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
 function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
 drawCv.addEventListener('pointerdown', function (e) {
@@ -226,6 +228,7 @@ drawCv.addEventListener('pointerdown', function (e) {
     return;
   }
   if (list.length > 2 || gesturing) return;
+  if (moveMode) { moveLast = { x: e.clientX, y: e.clientY }; return; }
   drawing = true;
   curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [normPos(e)] };
   pageStrokes().push(curStroke);
@@ -253,6 +256,13 @@ drawCv.addEventListener('pointermove', function (e) {
     }
     return;
   }
+  if (moveMode && moveLast) {
+    var wrap2 = $('stageWrap');
+    wrap2.scrollLeft -= e.clientX - moveLast.x;
+    wrap2.scrollTop -= e.clientY - moveLast.y;
+    moveLast = { x: e.clientX, y: e.clientY };
+    return;
+  }
   if (!drawing || !curStroke) return;
   curStroke.pts.push(normPos(e));
   redrawStrokes();
@@ -263,6 +273,7 @@ function endStroke(e) {
     if (ptrList().length < 2) { gesturing = false; gMid = null; renderPage(pageNum); }
     return;
   }
+  moveLast = null;
   if (!drawing) return;
   drawing = false; curStroke = null;
   saveStrokes();
@@ -274,8 +285,15 @@ drawCv.addEventListener('pointercancel', endStroke);
 });
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
-$('penBtn').onclick = function () { erase = false; $('penBtn').classList.add('on'); $('eraserBtn').classList.remove('on'); };
-$('eraserBtn').onclick = function () { erase = true; $('eraserBtn').classList.add('on'); $('penBtn').classList.remove('on'); };
+function setMode(m) {
+  moveMode = m === 'move'; erase = m === 'erase';
+  $('penBtn').classList.toggle('on', m === 'pen');
+  $('eraserBtn').classList.toggle('on', m === 'erase');
+  $('moveBtn').classList.toggle('on', m === 'move');
+}
+$('penBtn').onclick = function () { setMode('pen'); };
+$('eraserBtn').onclick = function () { setMode('erase'); };
+$('moveBtn').onclick = function () { setMode('move'); };
 Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (d) {
   d.onclick = function () { color = d.getAttribute('data-c'); $('penBtn').onclick(); };
 });
