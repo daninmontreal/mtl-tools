@@ -84,7 +84,7 @@ var I18N = {
     avg: '100 = 平均，越低保费越便宜；白线为平均线', noData: '无数据',
     avgTitle: '💰 魁省平均保费参考（GAA）', avgProv: '全省平均', avgYear: '/年',
     covL: '责任险', covC: '碰撞险', covComp: '综合险', byRegion: '按地区', byAge: '按驾驶员年龄/性别',
-    ageBand: '年龄', male: '男', female: '女', avgNote: 'GAA 公布统计（地区 2022 版、驾驶员 2025 版），实际保费因人而异。',
+    ageBand: '年龄', male: '男', female: '女', avgNote: 'GAA 公布统计（地区 2022 版、驾驶员 2025 版），实际保费因人而异。', gaaPdf: '📄 GAA 统计报告原文（PDF，法语）→',
     note: '数据来源：IBC（加拿大保险局）How Cars Measure Up 2026，指数基于安省/阿省理赔相对成本，仅供参考，不代表魁省实际保费。VIN 解码由 NHTSA 提供，VIN 会发送至 NHTSA 解码。' },
   en: { back: '‹ Back to insurance', title: '🚗 Vehicle Insurance Rating', hVin: 'Look up by VIN', vinPh: '17-character VIN', go: 'Search',
     hManual: 'Or search by model', qPh: 'e.g. Toyota Corolla / Tesla Model Y', anyYear: 'Any year',
@@ -96,7 +96,7 @@ var I18N = {
     avg: '100 = average; lower means cheaper premiums. White line = average', noData: 'n/a',
     avgTitle: '💰 Québec average premium reference (GAA)', avgProv: 'Province average', avgYear: '/yr',
     covL: 'Liability', covC: 'Collision', covComp: 'Comprehensive', byRegion: 'By region', byAge: 'By driver age/sex',
-    ageBand: 'Age', male: 'Male', female: 'Female', avgNote: 'Published GAA statistics (regions 2022, drivers 2025); actual premiums vary.',
+    ageBand: 'Age', male: 'Male', female: 'Female', avgNote: 'Published GAA statistics (regions 2022, drivers 2025); actual premiums vary.', gaaPdf: '📄 GAA statistical report (PDF, French) →',
     note: 'Source: IBC How Cars Measure Up 2026. Indexes reflect relative claim costs (Ontario/Alberta) for reference only, not Québec premiums. VIN decoding by NHTSA — the VIN is sent to NHTSA.' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
@@ -228,24 +228,10 @@ function render() {
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
 document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
 function renderAvg() {
-  var regions = [['Nord-du-Québec',1239],['Montréal',991],['Laval',893],['Outaouais',839],
-    ['Chaudière-Appalaches',684],['Centre-du-Québec',668],['Bas-Saint-Laurent',642]];
-  var ages = [['16-20',1016,804],['21-24',853,670],['25-29',666,546],['30-44',501,445],['45-64',368,345]];
-  var h = '<h2>' + t('avgTitle') + '</h2>';
-  h += '<div class="idx"><div class="lab"><span>' + t('avgProv') + '</span><b>$796' + t('avgYear') + '</b></div></div>';
-  h += '<div class="msg">' + t('covL') + ' $473 · ' + t('covC') + ' $429 · ' + t('covComp') + ' $262</div>';
-  h += '<h2 style="margin-top:16px">' + t('byRegion') + '</h2>';
-  regions.forEach(function (r) {
-    h += '<div class="idx"><div class="lab"><span>' + r[0] + '</span><b>$' + r[1] + '</b></div>' +
-      '<div class="bar"><i style="width:' + Math.round(r[1]/13) + '%;background:' + (r[1] > 796 ? '#fb923c' : '#2dd4bf') + '"></i></div></div>';
-  });
-  h += '<h2 style="margin-top:16px">' + t('byAge') + '</h2>';
-  h += '<div class="idx"><div class="lab"><span>' + t('ageBand') + '</span><span>' + t('male') + ' / ' + t('female') + '</span></div></div>';
-  ages.forEach(function (a) {
-    h += '<div class="idx"><div class="lab"><span>' + a[0] + '</span><b>$' + a[1] + ' / $' + a[2] + '</b></div></div>';
-  });
-  h += '<div class="note">' + t('avgNote') + '</div>';
-  document.getElementById('avgCard').innerHTML = h;
+  document.getElementById('avgCard').innerHTML =
+    '<h2>' + t('avgTitle') + '</h2>' +
+    '<a class="cand" style="text-decoration:none;margin-top:0" target="_blank" rel="noopener" ' +
+    'href="https://gaa.qc.ca/media/w0fb3efc/gaa-rapport-statistique-2025.pdf">' + t('gaaPdf') + '</a>';
 }
 render();
 loadData();
