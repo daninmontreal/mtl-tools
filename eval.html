@@ -37,6 +37,11 @@
   .bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.12); position: relative; overflow: hidden; }
   .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
   .bar .avg { position: absolute; left: 33.33%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.85); }
+  .tabs { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(45,212,191,.35);
+    border-radius: 999px; padding: 4px; margin-bottom: 14px; }
+  .tabs span { flex: 1; text-align: center; padding: 9px 6px; font-size: 15px; border-radius: 999px;
+    cursor: pointer; color: rgba(230,244,255,.72); }
+  .tabs span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
   .note { font-size: 13px; color: rgba(230,244,255,.6); line-height: 1.7; }
 </style>
 </head>
@@ -49,16 +54,15 @@
   </div>
 
   <div class="card">
-    <h2 id="hVin"></h2>
+    <div class="tabs"><span id="tabVin" class="on"></span><span id="tabManual"></span></div>
+    <div id="paneVin">
     <div class="row">
       <input id="vin" maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <button id="vinGo"></button>
     </div>
     <div class="msg" id="vinMsg"></div>
-  </div>
-
-  <div class="card">
-    <h2 id="hManual"></h2>
+    </div>
+    <div id="paneManual" style="display:none">
     <div class="row">
       <input id="q" autocomplete="off">
       <select id="year" style="flex:0 0 104px"></select>
@@ -66,6 +70,7 @@
     </div>
     <div class="msg" id="qMsg"></div>
     <div id="cands"></div>
+    </div>
   </div>
 
   <div class="card" id="result" style="display:none"></div>
@@ -210,10 +215,10 @@ function render() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   document.getElementById('back').textContent = t('back');
   document.getElementById('ptitle').textContent = t('title');
-  document.getElementById('hVin').textContent = t('hVin');
+  document.getElementById('tabVin').textContent = t('hVin');
   document.getElementById('vin').placeholder = t('vinPh');
   document.getElementById('vinGo').textContent = t('go');
-  document.getElementById('hManual').textContent = t('hManual');
+  document.getElementById('tabManual').textContent = t('hManual');
   document.getElementById('q').placeholder = t('qPh');
   document.getElementById('qGo').textContent = t('go');
   document.getElementById('note').textContent = t('note');
@@ -233,6 +238,14 @@ function renderAvg() {
     '<a class="cand" style="text-decoration:none;margin-top:0" target="_blank" rel="noopener" ' +
     'href="https://gaa.qc.ca/media/w0fb3efc/gaa-rapport-statistique-2025.pdf">' + t('gaaPdf') + '</a>';
 }
+function showTab(vin) {
+  document.getElementById('paneVin').style.display = vin ? '' : 'none';
+  document.getElementById('paneManual').style.display = vin ? 'none' : '';
+  document.getElementById('tabVin').className = vin ? 'on' : '';
+  document.getElementById('tabManual').className = vin ? '' : 'on';
+}
+document.getElementById('tabVin').onclick = function () { showTab(true); };
+document.getElementById('tabManual').onclick = function () { showTab(false); };
 render();
 loadData();
 </script>
