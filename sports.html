@@ -3,100 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>🏅 体育</title>
+<title>🏅 体育 / Sports</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%);
-    background-attachment: fixed;
-    color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
-  }
-  .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(10px); }
-  .glow.a { top: -120px; right: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(45,212,191,.45), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
-  .glow.b { bottom: -140px; left: -90px; width: 330px; height: 330px; background: radial-gradient(circle, rgba(56,189,248,.35), transparent 70%); animation: drift 18s ease-in-out infinite alternate-reverse; }
-  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,50px) scale(1.15); } }
-  .head { position: relative; z-index: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 18px 16px 0; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 16px; gap: 10px; }
-  .back { color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; white-space: nowrap; }
-  .ptitle { font-size: 17px; font-weight: 700; white-space: nowrap; }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; overflow: hidden; font-size: 13px; backdrop-filter: blur(8px); }
-  .lang span { padding: 6px 15px; cursor: pointer; color: rgba(255,255,255,.75); }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  .tabs { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(45,212,191,.35); border-radius: 999px; padding: 4px; backdrop-filter: blur(12px); }
-  .tabs span { flex: 1; text-align: center; padding: 10px 6px; font-size: 15px; border-radius: 999px; cursor: pointer; color: rgba(255,255,255,.72); transition: background .25s, color .25s; }
-  .tabs span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  iframe { position: relative; z-index: 1; flex: 1; width: 100%; border: 0; display: block;
-    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%); }
+  .linkcard { display: block; text-decoration: none; background: rgba(10,16,40,.78);
+    border: 1px solid rgba(45,212,191,.35); border-radius: 18px; padding: 18px; margin-bottom: 14px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .linkcard:active { transform: scale(.99); }
+  .linkcard .t { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .linkcard .d { font-size: 14px; color: rgba(230,244,255,.7); }
 </style>
 </head>
 <body>
-<div class="glow a"></div><div class="glow b"></div>
-<div class="head">
+<main>
   <div class="topbar">
-    <a class="back" id="backLink" href="index.html">‹ 返回</a>
-    <span class="ptitle" id="pageTitle">🏅 体育</span>
+    <a class="back" href="index.html" id="back">‹ 返回</a>
+    <div class="ptitle" id="ptitle">🏅 体育</div>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
-  <div class="tabs">
-    <span id="tabChess">♙ 国际象棋</span>
-    <span id="tabTennis">🎾 网球</span>
-  </div>
-</div>
-<iframe id="frame" title="Sports"></iframe>
+  <div id="list"></div>
+</main>
 <script>
-'use strict';
-var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
-var STR = {
-  zh: { back: '‹ 返回', title: '🏅 体育', chess: '♙ 国际象棋', tennis: '🎾 网球' },
-  en: { back: '‹ Back', title: '🏅 Sports', chess: '♙ Chess', tennis: '🎾 Tennis' }
+var I18N = {
+  zh: { back: '‹ 返回', title: '🏅 体育', items: [
+    ['tennis.html', '🎾 网球选手查询', 'Tennis Québec 排名、战绩、交手记录 →'],
+    ['chess.html', '♙ 国际象棋选手查询', 'CMA + FQE 等级分、比赛记录 →'],
+    ['speed.html', '🎾 网球测速', '用慢动作视频测发球平均速度 →'],
+    ['soccertactics.html', '⚽ 足球战术板', '摆放球员、门将和足球，拖动讲战术 →'],
+    ['tennistactics.html', '🎾 网球战术板', '草地/硬地/红土，战术区域分区 →'] ] },
+  en: { back: '‹ Back', title: '🏅 Sports', items: [
+    ['tennis.html', '🎾 Tennis Player Lookup', 'Tennis Québec rankings, results, head-to-head →'],
+    ['chess.html', '♙ Chess Player Lookup', 'CMA + FQE ratings and tournament history →'],
+    ['speed.html', '🎾 Tennis Speed', 'Measure average serve speed from slow-motion video →'],
+    ['soccertactics.html', '⚽ Soccer Tactics Board', 'Drag players, goalkeepers and the ball →'],
+    ['tennistactics.html', '🎾 Tennis Tactics Board', 'Grass/hard/clay, tactical zones →'] ] }
 };
-var PAGES = { chess: 'chess.html?embed=1', tennis: 'tennis.html?embed=1' };
-var frame = document.getElementById('frame');
-var cur = null;
-
-function tabFromHash() {
-  var h = location.hash.replace('#', '');
-  return (h === 'chess' || h === 'tennis') ? h : null;
-}
-function show(tab, pushHash) {
-  if (tab !== 'chess' && tab !== 'tennis') tab = 'chess';
-  cur = tab;
-  document.getElementById('tabChess').className = tab === 'chess' ? 'on' : '';
-  document.getElementById('tabTennis').className = tab === 'tennis' ? 'on' : '';
-  try { localStorage.setItem('mtlSportsTab', tab); } catch (e) {}
-  if (pushHash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
-  if (frame.getAttribute('src') !== PAGES[tab]) frame.src = PAGES[tab];
-}
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function render() {
-  var s = STR[LANG];
+  var d = I18N[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
-  document.title = s.title;
-  document.getElementById('backLink').textContent = s.back;
-  document.getElementById('pageTitle').textContent = s.title;
-  document.getElementById('tabChess').textContent = s.chess;
-  document.getElementById('tabTennis').textContent = s.tennis;
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('list').innerHTML = d.items.map(function (it) {
+    return '<a class="linkcard" href="' + it[0] + '"><div class="t">' + it[1] +
+      '</div><div class="d">' + it[2] + '</div></a>';
+  }).join('');
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
 }
-function setLang(l) {
-  if (l === LANG) return;
-  LANG = l;
-  try { localStorage.setItem('mtlToolsLang', l); } catch (e) {}
-  render();
-  frame.src = PAGES[cur]; /* reload so inner page picks up the language */
-}
-document.getElementById('tabChess').addEventListener('click', function () { show('chess', true); });
-document.getElementById('tabTennis').addEventListener('click', function () { show('tennis', true); });
-document.getElementById('langZh').addEventListener('click', function () { setLang('zh'); });
-document.getElementById('langEn').addEventListener('click', function () { setLang('en'); });
-window.addEventListener('hashchange', function () {
-  var t = tabFromHash();
-  if (t && t !== cur) show(t, false);
-});
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
 render();
-show(tabFromHash() || localStorage.getItem('mtlSportsTab') || 'chess', false);
 </script>
 </body>
 </html>
