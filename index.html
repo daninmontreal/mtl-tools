@@ -389,7 +389,7 @@ function factsHtml(info, canonical) {
     '<div class="hname">' + esc(canonical) + '</div><div class="grid">' + cells + '</div></div>';
 }
 function viewProperty() {
-  setTop(t('prTitle'));
+  setTop(t('prTitle'), '#/insurance');
   viewEl.innerHTML =
     '<div class="row"><input id="prQ" type="text" placeholder="' + t('prPh') + '" autocomplete="off">' +
     '<button class="go" id="prGo" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('search') + '</button></div>' +
