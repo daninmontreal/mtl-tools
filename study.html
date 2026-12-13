@@ -64,6 +64,13 @@
   .empty button { margin-top: 14px; border: 0; border-radius: 14px; padding: 13px 22px; font-size: 16px;
     font-weight: 800; color: #06202b; background: linear-gradient(90deg,#2dd4bf,#38bdf8); cursor: pointer; }
   body.board-on main { max-width: 1400px; }
+  /* 纯白板模式 ?board=1：无 PDF 栏，白板全屏，dock 去掉翻页/白板开关/互换 */
+  body.board-only main { max-width: 1400px; }
+  body.board-only #stageWrap { display: none !important; }
+  body.board-only #boardWrap { display: block; flex: 1 1 auto; height: calc(100dvh - 128px); }
+  body.board-only #boardBtn, body.board-only #swapBtn, body.board-only #prevBtn,
+  body.board-only #nextBtn, body.board-only #pageInput, body.board-only #pageTotal,
+  body.board-only .vsep-pdf { display: none !important; }
   #split { display: flex; gap: 12px; align-items: flex-start; }
   #stageWrap { flex: 1 1 auto; min-width: 0; }
   body.board-on #stageWrap { flex: 0 0 55%; }
@@ -115,10 +122,10 @@
     <span class="vsep"></span>
     <button id="undoBtn">↩</button>
     <button id="clearBtn">🗑</button>
-    <span class="vsep"></span>
+    <span class="vsep vsep-pdf"></span>
     <button id="boardBtn">🧮</button>
     <button id="swapBtn">⇄</button>
-    <span class="vsep"></span>
+    <span class="vsep vsep-pdf"></span>
     <button id="prevBtn" class="pgbtn">‹</button>
     <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
     <span id="pageTotal">/ –</span>
@@ -152,11 +159,11 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', wbHome: '回到原点', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', wbHome: 'Reset view', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -164,7 +171,7 @@ function $(id) { return document.getElementById(id); }
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-var pdfDoc = null, pageNum = 1, zoom = 1, fileKey = '';
+var pdfDoc = null, pageNum = 1, zoom = 1, fileKey = '', boardOnly = false;
 var pages = []; // [{num,wrap,pdfCv,drawCv,aspect,cssW,renderedW,rendering}]
 var color = '#1e40af', erase = false, drawing = false, curStroke = null;
 var strokesByPage = {}; // pageNum -> [{c,w,e,pts:[[x,y],...]}] 坐标归一化 0..1
@@ -219,13 +226,14 @@ function wbNormalize(v) {
   }
   return wbNormSheet(v); // 新格式 {strokes,view} 或垃圾数据
 }
+function wbStorageKey() { return boardOnly ? 'standaloneBoardV1' : storageKey() + '#wb'; }
 function loadWb() {
-  try { wbByPage = JSON.parse(localStorage.getItem(storageKey() + '#wb') || '{}') || {}; }
+  try { wbByPage = JSON.parse(localStorage.getItem(wbStorageKey()) || '{}') || {}; }
   catch (e) { wbByPage = {}; }
   Object.keys(wbByPage).forEach(function (k) { wbByPage[k] = wbNormalize(wbByPage[k]); });
 }
 function saveWb() {
-  try { localStorage.setItem(storageKey() + '#wb', JSON.stringify(wbByPage)); } catch (e) {}
+  try { localStorage.setItem(wbStorageKey(), JSON.stringify(wbByPage)); } catch (e) {}
   $('status').textContent = I18N[LANG].saved;
 }
 function wbPage() { // 当前 PDF 页的草纸（不存在则建一张空白的）
@@ -243,7 +251,8 @@ function applyLang() {
   var d = I18N[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   $('back').textContent = d.back;
-  if (!fileKey) $('ptitle').textContent = d.title;
+  if (boardOnly) { $('ptitle').textContent = d.boardOnly; document.title = d.boardOnly; }
+  else if (!fileKey) $('ptitle').textContent = d.title;
   document.title = d.title;
   [['penBtn',d.pen],['eraserBtn',d.eraser],['moveBtn',d.move],['boardBtn',d.board],['swapBtn',d.swap],
    ['undoBtn',d.undo],['clearBtn',d.clear],['dockHideBtn',d.dockHide],['dockShowBtn',d.dockShow],
@@ -374,11 +383,23 @@ function updatePageBar() {
   $('prevBtn').disabled = pageNum <= 1;
   $('nextBtn').disabled = pageNum >= pdfDoc.numPages;
 }
-function setCurrentPage(n) {
+var boardSwitchTimer = null;
+function flushBoardSwitch() { // 滚动停稳/落笔前把白板切到当前页草纸
+  if (!boardSwitchTimer) return;
+  clearTimeout(boardSwitchTimer); boardSwitchTimer = null;
+  redrawBoard();
+}
+function setCurrentPage(n, deferBoard) {
   if (n === pageNum) { updatePageBar(); return; }
   pageNum = n;
-  updatePageBar();
-  redrawBoard(); // 白板草纸跟随当前页
+  updatePageBar(); // 页码立即跟随
+  if (deferBoard) { // 滚动跨页时白板整张重绘不抢帧，停稳 150ms 再切
+    clearTimeout(boardSwitchTimer);
+    boardSwitchTimer = setTimeout(function () { boardSwitchTimer = null; redrawBoard(); }, 150);
+  } else {
+    clearTimeout(boardSwitchTimer); boardSwitchTimer = null;
+    redrawBoard(); // 白板草纸跟随当前页
+  }
 }
 var scrollTick = false;
 $('stageWrap').addEventListener('scroll', function () {
@@ -391,9 +412,8 @@ $('stageWrap').addEventListener('scroll', function () {
     pages.forEach(function (pg) { // 用缓存偏移，不读 layout
       var d = Math.abs(pg.top + pg.cssH / 2 - center);
       if (d < bestD) { bestD = d; best = pg.num; }
-      if (nearViewport(pg, 1.2)) ensureDrawCanvas(pg);
     });
-    setCurrentPage(best);
+    setCurrentPage(best, true);
   });
 }, { passive: true });
 function goToPage(n, smooth) {
@@ -479,14 +499,18 @@ var moveMode = false, moveLast = null, drawPage = null;
 var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
 var gIntent = null, gZoomSmooth = 1; // 双指意图锁定状态 + 平滑后的目标缩放
 function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
-/* 双指意图锁定：中点先移动 >12px 且指距变化 <4% -> 锁定纯平移（缩放冻结）；
-   指距变化先超过 6% -> 锁定捏合（缩放+平移）。未判定前只平移不缩放，
-   避免双指滚动时手指自然张合造成的轻微缩放抖动。g={m0,d0,lock} */
+/* 双指意图锁定（平移优先）：中点移动 >16px -> 纯平移（缩放冻结）；
+   中点基本不动且指距变化 >9% -> 捏合。未判定前只平移不缩放。g={m0,d0,lock} */
 function gestureIntent(g, mid, dist) {
   if (g.lock) return g.lock;
   var ratioDev = Math.abs(dist / g.d0 - 1);
   var panMove = Math.hypot(mid.x - g.m0.x, mid.y - g.m0.y);
-  if (ratioDev > 0.06) g.lock = 'pinch';
+  /* 平移优先：中点已移动 >16px 说明在滚动，落指时指距自然张合（可达 8%）
+     不能误判捏合——否则页面先放大再随指距恢复缩回去，就是「跳一下」。
+     真捏合时中点基本不动、指距变化很快超过 9%；指距变化 >15% 无条件捏合 */
+  if (ratioDev > 0.15) g.lock = 'pinch';
+  else if (panMove > 16) g.lock = 'pan';
+  else if (ratioDev > 0.09) g.lock = 'pinch';
   else if (panMove > 12 && ratioDev < 0.04) g.lock = 'pan';
   return g.lock;
 }
@@ -678,7 +702,7 @@ function setBoard(on) {
   boardOn = on;
   document.body.classList.toggle('board-on', on);
   $('boardBtn').classList.toggle('on', on);
-  $('boardWrap').classList.toggle('on', on && !!pdfDoc);
+  $('boardWrap').classList.toggle('on', on && (!!pdfDoc || boardOnly));
   if (pdfDoc) {
     relayoutKeepPlace(); // 宽度变了，重新排版并保持当前页位置
     requestAnimationFrame(function () { sizeBoard(); redrawBoard(); });
@@ -727,7 +751,8 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
 }
 wbCv.addEventListener('pointerdown', function (e) {
   e.preventDefault();
-  if (!pdfDoc) return;
+  if (!pdfDoc && !boardOnly) return;
+  flushBoardSwitch(); // 落笔前确保白板已切到当前页草纸
   try { wbCv.setPointerCapture(e.pointerId); } catch (err) {}
   wbPointers[e.pointerId] = wbLocal(e);
   var list = wbPtrList();
@@ -804,7 +829,7 @@ function wbEnd(e) {
 wbCv.addEventListener('pointerup', wbEnd);
 wbCv.addEventListener('pointercancel', wbEnd);
 wbCv.addEventListener('wheel', function (e) {
-  if (!pdfDoc) return;
+  if (!pdfDoc && !boardOnly) return;
   e.preventDefault();
   var v = wbView(), p = wbLocal(e);
   var ns = Math.min(8, Math.max(0.1, v.s * Math.exp(-e.deltaY * 0.0015)));
@@ -858,16 +883,21 @@ Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (d) {
     $('penBtn').onclick();
   };
 });
-$('undoBtn').onclick = function () { pageStrokes().pop(); redrawStrokes(); saveStrokes(); }; // 当前页
+$('undoBtn').onclick = function () {
+  if (boardOnly) { wbStrokes().pop(); redrawBoard(); saveWb(); return; }
+  pageStrokes().pop(); redrawStrokes(); saveStrokes();
+}; // 当前页
 $('clearBtn').onclick = function () {
+  if (boardOnly) { $('wbClearBtn').onclick(); return; }
   if (!confirm(I18N[LANG].confirmClear)) return;
   strokesByPage[pageNum] = []; redrawStrokes(); saveStrokes();
 };
 /* dock 收起/展开，状态记住 */
 var dockCollapsed = localStorage.getItem('studyDockCollapsed') === '1';
 function applyDock() {
-  $('toolbar').style.display = pdfDoc && !dockCollapsed ? 'flex' : 'none';
-  $('dockShowBtn').style.display = pdfDoc && dockCollapsed ? 'flex' : 'none';
+  var show = (!!pdfDoc || boardOnly);
+  $('toolbar').style.display = show && !dockCollapsed ? 'flex' : 'none';
+  $('dockShowBtn').style.display = show && dockCollapsed ? 'flex' : 'none';
 }
 $('dockHideBtn').onclick = function () {
   dockCollapsed = true; try { localStorage.setItem('studyDockCollapsed', '1'); } catch (e) {} applyDock();
@@ -884,14 +914,22 @@ $('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
 window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function () { wbRect = null; if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } }, 250);
+  resizeTimer = setTimeout(function () { wbRect = null; if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } else if (boardOnly) { sizeBoard(); redrawBoard(); } }, 250);
 });
 
 applyLang();
 var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
 var qs = new URLSearchParams(location.search);
 var fileParam = qs.get('file'), urlParam = qs.get('url');
-if (urlParam) {
+if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 standaloneBoardV1
+  boardOnly = true; boardOn = true; pageNum = 1;
+  document.body.classList.add('board-only', 'board-on', 'has-pdf');
+  loadWb(); applyLang();
+  $('emptyBox').style.display = 'none';
+  $('boardWrap').classList.add('on');
+  applyDock();
+  requestAnimationFrame(function () { sizeBoard(); redrawBoard(); });
+} else if (urlParam) {
   var ulabel = qs.get('name') || decodeURIComponent(urlParam.split('/').pop() || urlParam);
   $('status').textContent = I18N[LANG].loading;
   fetch(PROXY + encodeURIComponent(urlParam))

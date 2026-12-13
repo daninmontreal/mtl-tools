@@ -2,10 +2,10 @@
 // 网页版国际象棋查询（mtl-tools/chess.html）与网球选手查询（mtl-tools/tennis.html）
 // 都通过这里转发请求：
 //   GET/POST https://sport-proxy.daninmontreal.workers.dev/?u=<encodeURIComponent(目标URL)>
-// 只允许白名单公开站点（棋/网球查询 + 袋鼠杯/AQJM 数学 PDF），其余一律 403。
+// 只允许白名单公开站点（棋/网球查询 + 袋鼠杯/AQJM/DOCM 数学 PDF + CAP 物理 PDF），其余一律 403。
 
 const ALLOWED_HOSTS = new Set(['chess-math.org', 'www.fqechecs.qc.ca', 'tq.tournamentsoftware.com',
-  'api.mathkangaroo.ca', 'docs.mathkangaroo.ca', 'dashboard.lamagiedesmaths.ulaval.ca', 'cms.math.ca']);
+  'api.mathkangaroo.ca', 'docs.mathkangaroo.ca', 'dashboard.lamagiedesmaths.ulaval.ca', 'cms.math.ca', 'phas-outreach.sites.olt.ubc.ca']);
 const ALLOWED_ORIGIN = 'https://daninmontreal.github.io';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 

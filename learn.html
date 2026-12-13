@@ -39,9 +39,12 @@
     <div class="ptitle" id="ptitle">📚 学习</div>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
+  <a class="openbtn" href="study.html?board=1" id="boardBtn" style="margin:0 0 16px"></a>
   <div class="card" id="tree"></div>
   <h2 id="mathLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
   <div class="card" id="mathLinks"></div>
+  <h2 id="physicsLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
+  <div class="card" id="physicsLinks"></div>
   <a class="openbtn" href="study.html" id="openBtn"></a>
 </main>
 <script>
@@ -50,18 +53,18 @@
 var REPO = 'daninmontreal/mtl-tools';
 var ROOT = 'study';
 var I18N = {
-  zh: { back: '‹ 返回', title: '📚 学习', open: '📂 打开本地 PDF',
+  zh: { back: '‹ 返回', title: '📚 学习', open: '📂 打开本地 PDF', board: '🧮 纯白板（无限草纸）',
     loading: '正在读取目录…',
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
     files: '个文件', mathLinks: '🔢 数学习题（点开直接书写）',
-    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
-  en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF',
+    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）', cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
+  en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF', board: '🧮 Whiteboard (infinite sheet)',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
     files: 'files', mathLinks: '🔢 Math exercises (tap to write)',
-    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
+    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)', cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var TREE = null; // null=加载中, 'fail', 或节点对象
@@ -109,8 +112,11 @@ function render() {
   document.getElementById('back').textContent = d.back;
   document.getElementById('ptitle').textContent = d.title;
   document.getElementById('openBtn').textContent = d.open;
+  document.getElementById('boardBtn').textContent = d.board;
   document.getElementById('mathLinksHead').textContent = d.mathLinks;
+  document.getElementById('physicsLinksHead').textContent = d.physicsLinks;
   renderMath();
+  renderPhysics();
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
   var el = document.getElementById('tree');
@@ -203,6 +209,47 @@ function renderMath() {
       MATH_OPEN[k] = !MATH_OPEN[k];
       if (MATH_OPEN[k]) loadMath(k);
       renderMath();
+    };
+  });
+}
+
+/* 物理竞赛：CAP 历年题用静态索引 physics-links.json（UBC 物理系 outreach 官方页，
+   PDF 无 CORS，经 sport-proxy 转发）；SIN 滑铁卢历年题为付费书，只有官方网页练习题外链。 */
+var PHYS_OPEN = {}, CAP = null;
+function renderPhysics() {
+  var d = I18N[LANG], html = '';
+  html += folderRow('cap', d.cap, CAP ? CAP.cap.length + ' ' + d.files : '');
+  if (PHYS_OPEN.cap) {
+    html += '<div class="kids">';
+    if (!CAP) html += '<div class="empty">' + d.loading + '</div>';
+    else CAP.cap.forEach(function (yr) {
+      html += folderRow('c:' + yr.title, yr.title, yr.items.length + ' ' + d.files);
+      if (PHYS_OPEN['c:' + yr.title]) {
+        html += '<div class="kids">';
+        yr.items.forEach(function (it) {
+          var kind = it.kind === 'both' ? d.questions + ' + ' + d.answers
+            : (it.kind === 'answers' ? d.answers : d.questions);
+          html += pdfRow(it.url, 'CAP ' + yr.title + ' ' + it.label + ' · ' + kind);
+        });
+        html += '</div>';
+      }
+    });
+    html += '<a class="row" href="https://outreach.phas.ubc.ca/exams-and-competitions/cap-high-school-prize-exam/cap-english/previous-exams-and-solutions/" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + d.site + ' outreach.phas.ubc.ca</span></a></div>';
+  }
+  html += '<a class="row" href="https://uwaterloo.ca/centre-advanced-science-education/science-contests/sir-isaac-newton-exam/practice-problems" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + esc(d.sin) + '</span></a>';
+  var el = document.getElementById('physicsLinks');
+  el.innerHTML = html;
+  el.querySelectorAll('[data-math]').forEach(function (row) {
+    row.onclick = function () {
+      var k = row.getAttribute('data-math');
+      PHYS_OPEN[k] = !PHYS_OPEN[k];
+      if (k === 'cap' && PHYS_OPEN[k] && !CAP) {
+        fetch('physics-links.json', { cache: 'no-cache' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { CAP = j; renderPhysics(); })
+          .catch(function () { CAP = { cap: [] }; renderPhysics(); });
+      }
+      renderPhysics();
     };
   });
 }
