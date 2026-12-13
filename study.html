@@ -458,7 +458,24 @@ $('fileInput').addEventListener('change', function (e) {
 var stageEl = $('stage');
 var moveMode = false, moveLast = null, drawPage = null;
 var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
+var gIntent = null, gZoomSmooth = 1; // 双指意图锁定状态 + 平滑后的目标缩放
 function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
+/* 双指意图锁定：中点先移动 >12px 且指距变化 <4% -> 锁定纯平移（缩放冻结）；
+   指距变化先超过 6% -> 锁定捏合（缩放+平移）。未判定前只平移不缩放，
+   避免双指滚动时手指自然张合造成的轻微缩放抖动。g={m0,d0,lock} */
+function gestureIntent(g, mid, dist) {
+  if (g.lock) return g.lock;
+  var ratioDev = Math.abs(dist / g.d0 - 1);
+  var panMove = Math.hypot(mid.x - g.m0.x, mid.y - g.m0.y);
+  if (ratioDev > 0.06) g.lock = 'pinch';
+  else if (panMove > 12 && ratioDev < 0.04) g.lock = 'pan';
+  return g.lock;
+}
+/* 缩放平滑：±1.5% 死区内不动，超出则低通逼近目标，滤掉指距噪声 */
+function smoothScale(cur, target) {
+  if (Math.abs(target / cur - 1) < 0.015) return cur;
+  return cur + (target - cur) * 0.5;
+}
 function normPos(e, cv) {
   var r = cv.getBoundingClientRect();
   return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
@@ -477,7 +494,8 @@ stageEl.addEventListener('pointerdown', function (e) {
     drawing = false; curStroke = null; drawPage = null; gesturing = true;
     gMid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
     gDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
-    gZoom0 = zoom;
+    gZoom0 = zoom; gZoomSmooth = zoom;
+    gIntent = { m0: { x: gMid.x, y: gMid.y }, d0: gDist, lock: null };
     return;
   }
   if (list.length > 2 || gesturing) return;
@@ -505,11 +523,14 @@ stageEl.addEventListener('pointermove', function (e) {
     wrap.scrollLeft -= mid.x - gMid.x;
     wrap.scrollTop -= mid.y - gMid.y;
     var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
-    var nz = Math.min(3, Math.max(0.5, gZoom0 * dist / gDist));
-    if (Math.abs(nz - zoom) / zoom > 0.06) { // 锚定捏合中点缩放
-      clearTimeout(pinchTimer);
-      var m = mid;
-      pinchTimer = setTimeout(function () { applyZoom(nz, m); }, 60);
+    if (gestureIntent(gIntent, mid, dist) === 'pinch') { // 锁定捏合才缩放；纯平移/未判定缩放冻结
+      var nz = Math.min(3, Math.max(0.5, gZoom0 * dist / gDist));
+      gZoomSmooth = smoothScale(gZoomSmooth, nz);
+      if (Math.abs(gZoomSmooth - zoom) / zoom > 0.02) { // 锚定捏合中点缩放
+        clearTimeout(pinchTimer);
+        var m = mid, target = gZoomSmooth;
+        pinchTimer = setTimeout(function () { applyZoom(target, m); }, 60);
+      }
     }
     gMid = mid;
     return;
@@ -528,7 +549,7 @@ stageEl.addEventListener('pointermove', function (e) {
 function endStroke(e) {
   if (e) { e.preventDefault(); delete pointers[e.pointerId]; }
   if (gesturing) {
-    if (ptrList().length < 2) { gesturing = false; gMid = null; renderVisible(); }
+    if (ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; renderVisible(); }
     return;
   }
   moveLast = null;
@@ -655,7 +676,8 @@ wbCv.addEventListener('pointerdown', function (e) {
     var v = wbView();
     wbG = { mid: { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 },
             dist: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1,
-            s: v.s, tx: v.tx, ty: v.ty };
+            s: v.s, tx: v.tx, ty: v.ty, sSmooth: v.s };
+    wbG.intent = { m0: { x: wbG.mid.x, y: wbG.mid.y }, d0: wbG.dist, lock: null };
     redrawBoard();
     return;
   }
@@ -676,7 +698,12 @@ wbCv.addEventListener('pointermove', function (e) {
     if (list.length < 2) return;
     var mid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
     var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
-    var ns = Math.min(8, Math.max(0.1, wbG.s * dist / wbG.dist));
+    var ns = wbG.s; // 纯平移锁定/未判定：缩放冻结，只跟中点平移
+    if (gestureIntent(wbG.intent, mid, dist) === 'pinch') {
+      wbG.sSmooth = smoothScale(wbG.sSmooth,
+        Math.min(8, Math.max(0.1, wbG.s * dist / wbG.dist)));
+      ns = wbG.sSmooth;
+    }
     var ratio = ns / wbG.s; // 起始中点下的世界点，始终钉在当前中点下
     v.s = ns;
     v.tx = mid.x - (wbG.mid.x - wbG.tx) * ratio;
