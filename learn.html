@@ -40,6 +40,8 @@
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
   <div class="card" id="tree"></div>
+  <h2 id="mathLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
+  <div class="card" id="mathLinks"></div>
   <a class="openbtn" href="study.html" id="openBtn"></a>
 </main>
 <script>
@@ -52,12 +54,14 @@ var I18N = {
     loading: '正在读取目录…',
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
-    files: '个文件' },
+    files: '个文件', mathLinks: '🔢 数学习题（点开直接书写）',
+    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
   en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
-    files: 'files' }
+    files: 'files', mathLinks: '🔢 Math exercises (tap to write)',
+    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var TREE = null; // null=加载中, 'fail', 或节点对象
@@ -105,6 +109,8 @@ function render() {
   document.getElementById('back').textContent = d.back;
   document.getElementById('ptitle').textContent = d.title;
   document.getElementById('openBtn').textContent = d.open;
+  document.getElementById('mathLinksHead').textContent = d.mathLinks;
+  renderMath();
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
   var el = document.getElementById('tree');
@@ -115,6 +121,99 @@ function render() {
   el.querySelectorAll('[data-dir]').forEach(function (row) {
     row.onclick = function () { var p = row.getAttribute('data-dir'); OPEN[p] = !OPEN[p]; render(); };
   });
+}
+
+/* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
+   AQJM 用静态索引 math-links.json（原站无公开 API，定期重新生成）。 */
+var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
+var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null;
+function pdfRow(url, name) {
+  return '<a class="row" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
+    '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + '</span></a>';
+}
+function folderRow(key, label, cnt) {
+  var open = !!MATH_OPEN[key];
+  return '<div class="row" data-math="' + esc(key) + '"><span class="arrow">' + (open ? '▾' : '▸') + '</span>' +
+    '<span class="nm">' + (open ? '📂' : '📁') + ' ' + esc(label) + '</span>' +
+    (cnt ? '<span class="cnt">' + esc(cnt) + '</span>' : '') + '</div>';
+}
+function renderMath() {
+  var d = I18N[LANG], html = '';
+  html += folderRow('kangaroo', d.kangaroo, '');
+  if (MATH_OPEN.kangaroo) {
+    html += '<div class="kids">';
+    if (K_YEARS === null) html += '<div class="empty">' + d.loading + '</div>';
+    else if (K_YEARS === 'fail') html += '<div class="empty">' + d.fail + '</div>';
+    else K_YEARS.forEach(function (y) {
+      html += folderRow('k:' + y, y, '');
+      if (MATH_OPEN['k:' + y]) {
+        html += '<div class="kids">';
+        var items = K_ITEMS[y];
+        if (!items) html += '<div class="empty">' + d.loading + '</div>';
+        else if (items === 'fail') html += '<div class="empty">' + d.fail + '</div>';
+        else items.forEach(function (it) {
+          var name = y + ' ' + (it.grades && it.grades !== 'unknown' ? d.grades + ' ' + it.grades : it.name.replace(/\.pdf$/i, '')) +
+            ' · ' + it.lang.toUpperCase() + ' · ' + (/answer/i.test(it.type) ? d.answers : d.questions);
+          html += pdfRow('https://docs.mathkangaroo.ca/samples/' + y + '/' + it.name, name);
+        });
+        html += '</div>';
+      }
+    });
+    html += '<a class="row" href="https://mathkangaroo.ca/samples/en" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + d.site + ' mathkangaroo.ca</span></a></div>';
+  }
+  html += folderRow('aqjm', d.aqjm, AQJM ? AQJM.aqjm.length + ' ' + d.files : '');
+  if (MATH_OPEN.aqjm) {
+    html += '<div class="kids">';
+    if (!AQJM) html += '<div class="empty">' + d.loading + '</div>';
+    else AQJM.aqjm.forEach(function (yr) {
+      html += folderRow('a:' + yr.title, yr.title, yr.items.length + ' ' + d.files);
+      if (MATH_OPEN['a:' + yr.title]) {
+        html += '<div class="kids">';
+        yr.items.forEach(function (it) {
+          var name = yr.title + ' ' + it.label + ' · ' + (it.kind === 'reponses' ? d.answers : d.questions);
+          html += pdfRow(AQJM.base + it.file, name);
+        });
+        html += '</div>';
+      }
+    });
+    html += '<a class="row" href="https://lamagiedesmaths.ulaval.ca/championnat/questionnaires-des-annees-anterieures" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + d.site + ' lamagiedesmaths.ulaval.ca</span></a></div>';
+  }
+  var el = document.getElementById('mathLinks');
+  el.innerHTML = html;
+  el.querySelectorAll('[data-math]').forEach(function (row) {
+    row.onclick = function () {
+      var k = row.getAttribute('data-math');
+      MATH_OPEN[k] = !MATH_OPEN[k];
+      if (MATH_OPEN[k]) loadMath(k);
+      renderMath();
+    };
+  });
+}
+function loadMath(key) {
+  if (key === 'kangaroo' && K_YEARS === null) {
+    fetch(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource-groups'))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { K_YEARS = (j.data || []).filter(function (y) { return /^\d{4}$/.test(y); }); renderMath(); })
+      .catch(function () { K_YEARS = 'fail'; renderMath(); });
+  }
+  if (key.indexOf('k:') === 0) {
+    var y = key.slice(2);
+    if (!K_ITEMS[y]) {
+      fetch(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource/' + y))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          K_ITEMS[y] = (j.data || []).filter(function (it) { return /\.pdf$/i.test(it.name); });
+          renderMath();
+        })
+        .catch(function () { K_ITEMS[y] = 'fail'; renderMath(); });
+    }
+  }
+  if (key === 'aqjm' && !AQJM) {
+    fetch('math-links.json', { cache: 'no-cache' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { AQJM = j; renderMath(); })
+      .catch(function () { AQJM = { aqjm: [], base: '' }; renderMath(); });
+  }
 }
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
 document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };

@@ -2,9 +2,10 @@
 // 网页版国际象棋查询（mtl-tools/chess.html）与网球选手查询（mtl-tools/tennis.html）
 // 都通过这里转发请求：
 //   GET/POST https://sport-proxy.daninmontreal.workers.dev/?u=<encodeURIComponent(目标URL)>
-// 只允许 chess-math.org、www.fqechecs.qc.ca、tq.tournamentsoftware.com 三个公开站点，其余一律 403。
+// 只允许白名单公开站点（棋/网球查询 + 袋鼠杯/AQJM 数学 PDF），其余一律 403。
 
-const ALLOWED_HOSTS = new Set(['chess-math.org', 'www.fqechecs.qc.ca', 'tq.tournamentsoftware.com']);
+const ALLOWED_HOSTS = new Set(['chess-math.org', 'www.fqechecs.qc.ca', 'tq.tournamentsoftware.com',
+  'api.mathkangaroo.ca', 'docs.mathkangaroo.ca', 'dashboard.lamagiedesmaths.ulaval.ca']);
 const ALLOWED_ORIGIN = 'https://daninmontreal.github.io';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
@@ -59,13 +60,19 @@ export default {
         req.headers.get('Content-Type') || 'application/x-www-form-urlencoded';
     }
 
-    let upstream;
-    try {
-      upstream = await fetch(url.toString(), init);
-    } catch (e) {
-      return new Response('Upstream fetch failed: ' + e.message, { status: 502, headers: cors });
+    // TQ 上游间歇性 520（同一地址重试即成功），自动重试最多 4 次
+    let upstream = null, lastErr = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        upstream = await fetch(url.toString(), init);
+        if (![520, 502, 503, 504].includes(upstream.status)) break;
+      } catch (e) { lastErr = e; upstream = null; }
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
     }
-    const body = await upstream.text();
+    if (!upstream) {
+      return new Response('Upstream fetch failed: ' + (lastErr && lastErr.message), { status: 502, headers: cors });
+    }
+    const body = await upstream.arrayBuffer(); // PDF 等二进制不能用 text()，会损坏
     const headers = {
       ...cors,
       'Content-Type': upstream.headers.get('Content-Type') || 'text/html; charset=utf-8',

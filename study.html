@@ -314,8 +314,17 @@ window.addEventListener('resize', function () {
 });
 
 applyLang();
-var fileParam = new URLSearchParams(location.search).get('file');
-if (fileParam) {
+var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
+var qs = new URLSearchParams(location.search);
+var fileParam = qs.get('file'), urlParam = qs.get('url');
+if (urlParam) {
+  var ulabel = qs.get('name') || decodeURIComponent(urlParam.split('/').pop() || urlParam);
+  $('status').textContent = I18N[LANG].loading;
+  fetch(PROXY + encodeURIComponent(urlParam))
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(function (buf) { openPdf({ data: buf }, 'ext:' + urlParam, ulabel); })
+    .catch(function () { $('status').textContent = I18N[LANG].fail; $('emptyBox').style.display = 'block'; });
+} else if (fileParam) {
   var label = decodeURIComponent(fileParam.split('/').pop() || fileParam);
   openPdf(fileParam, 'url:' + fileParam, label);
 } else {
