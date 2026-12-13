@@ -199,6 +199,51 @@ function smoothPress(cur, e) { // 低通平滑，防压力抖动造成线宽毛�
   return r == null ? null : (cur == null ? r : cur + (r - cur) * 0.5);
 }
 function withPress(pt, p) { if (p != null) pt.push(Math.round(p * 100) / 100); return pt; }
+/* 防误触（手掌）：pen 落笔期间及抬笔后 800ms 内，touch 一律忽略——
+   不起笔、不计入双指手势、不取消 pen 笔画（手掌压屏画出的杂线就是这么来的）；
+   接触面积过大（width/height > 45px，手指通常 20-30px）也判手掌，
+   没 pen 时同样忽略。纯手指使用不受影响：单指书写、双指平移/捏合照常。
+   pen 全局跟踪，PDF 侧写字时手掌压到白板侧也忽略，反之亦然 */
+var penActive = {}, lastPenAt = -1e9;
+function penSeen(e) {
+  if (e.pointerType === 'pen') { penActive[e.pointerId] = 1; lastPenAt = performance.now(); }
+}
+function penGone(e) {
+  if (e && e.pointerType === 'pen') { delete penActive[e.pointerId]; lastPenAt = performance.now(); }
+}
+function isPalmTouch(e) {
+  if (e.pointerType !== 'touch') return false;
+  if ((e.width || 0) > 45 || (e.height || 0) > 45) return true;
+  return Object.keys(penActive).length > 0 || performance.now() - lastPenAt < 800;
+}
+/* 手掌先落、pen 后到：取消并删除进行中的 touch 笔画、干净结束 touch 手势，
+   pen 接管。PDF/白板两侧都清（手掌压在另一侧也算）；被清掉的 touch
+   之后 move/up 都因未跟踪被忽略，不会干扰 pen */
+function cancelTouchWork() {
+  var had = false;
+  if (typeof pointers !== 'undefined') Object.keys(pointers).forEach(function (k) {
+    if (pointers[k].t === 'touch') { delete pointers[k]; had = true; }
+  });
+  if (had) {
+    if (drawing && curStroke && drawPage) {
+      (strokesByPage[drawPage.num] || []).pop(); redrawStrokesFor(drawPage);
+    }
+    drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null;
+    moveLast = null; gesturing = false; gMid = null; gIntent = null;
+  }
+  had = false;
+  if (typeof wbPointers !== 'undefined') Object.keys(wbPointers).forEach(function (k) {
+    if (wbPointers[k].t === 'touch') { delete wbPointers[k]; had = true; }
+  });
+  if (had) {
+    if (wbDrawing && wbStroke) wbStrokes().pop(); // 删除手掌刚画的笔画
+    var wasGesture = wbGesturing || wbPanning;
+    wbDrawing = false; wbStroke = null; wbPress = null;
+    wbPanning = false; wbPanLast = null; wbGesturing = false; wbG = null;
+    redrawBoard();
+    if (wasGesture) saveWb(); // 手势中途结束：视图已变，存下来
+  }
+}
 function segWidth(st, baseW, minW, p0, p1) { // 一段线宽：两端压力均值（无 p 按 0.5）
   if (st.e) return Math.max(baseW, minW);
   var a = p0.length > 2 ? p0[2] : 0.5, b = p1.length > 2 ? p1[2] : 0.5;
@@ -581,8 +626,10 @@ function drawSegmentFor(pg, st, p0, p1) { // 书写时只画新线段，不全�
 stageEl.addEventListener('pointerdown', function (e) {
   if (!pdfDoc) return;
   e.preventDefault();
+  if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); }
   try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
-  pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType };
   var list = ptrList();
   if (locked && list.length >= 2) { delete pointers[e.pointerId]; return; } // 锁定：第二指忽略，不取消书写、不平移缩放
   if (list.length === 2) {
@@ -614,7 +661,7 @@ stageEl.addEventListener('pointerdown', function (e) {
 stageEl.addEventListener('pointermove', function (e) {
   if (!pointers[e.pointerId]) return;
   e.preventDefault();
-  pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType };
   if (gesturing) {
     var list = ptrList();
     if (list.length < 2) return;
@@ -650,7 +697,11 @@ stageEl.addEventListener('pointermove', function (e) {
   }
 });
 function endStroke(e) {
-  if (e) { e.preventDefault(); delete pointers[e.pointerId]; }
+  if (e) {
+    penGone(e);
+    if (!pointers[e.pointerId]) return; // 被忽略的手掌抬起：不能结束 pen 的笔画
+    e.preventDefault(); delete pointers[e.pointerId];
+  }
   if (gesturing) {
     if (ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; renderVisible(); }
     return;
@@ -795,9 +846,12 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
 wbCv.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   if (!pdfDoc && !boardOnly) return;
+  if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); } // 先取消手掌笔画（还在旧草纸上）
   flushBoardSwitch(); // 落笔前确保白板已切到当前页草纸
   try { wbCv.setPointerCapture(e.pointerId); } catch (err) {}
   wbPointers[e.pointerId] = wbLocal(e);
+  wbPointers[e.pointerId].t = e.pointerType;
   var list = wbPtrList();
   if (locked && list.length >= 2) { delete wbPointers[e.pointerId]; return; } // 锁定：第二指忽略
   if (list.length === 2) {
@@ -824,6 +878,7 @@ wbCv.addEventListener('pointermove', function (e) {
   if (!wbPointers[e.pointerId]) return;
   e.preventDefault();
   wbPointers[e.pointerId] = wbLocal(e);
+  wbPointers[e.pointerId].t = e.pointerType;
   var v = wbView();
   if (wbGesturing) {
     var list = wbPtrList();
@@ -863,7 +918,11 @@ wbCv.addEventListener('pointermove', function (e) {
   }
 });
 function wbEnd(e) {
-  if (e) { e.preventDefault(); delete wbPointers[e.pointerId]; }
+  if (e) {
+    penGone(e);
+    if (!wbPointers[e.pointerId]) return; // 被忽略的手掌抬起：不能结束 pen 的笔画
+    e.preventDefault(); delete wbPointers[e.pointerId];
+  }
   if (wbGesturing) {
     if (wbPtrList().length < 2) { wbGesturing = false; wbG = null; saveWb(); } // 手势结束存视图
     return;
