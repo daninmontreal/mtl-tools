@@ -51,6 +51,7 @@
     border: 1px solid rgba(45,212,191,.45); box-shadow: 0 10px 32px rgba(0,0,0,.5); }
   .sep { flex: 1; }
   .pageinfo { font-size: 14px; color: rgba(230,244,255,.8); min-width: 64px; text-align: center; }
+  body.locked #stageWrap { overflow: hidden; } /* 锁定：PDF 不能滚动/缩放，只能书写 */
   #stageWrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 10px;
     height: calc(100dvh - 128px); overscroll-behavior: contain; }
   #stage { overscroll-behavior: none; padding: 2px 0 14px; }
@@ -125,6 +126,7 @@
     <span class="vsep vsep-pdf"></span>
     <button id="boardBtn">🧮</button>
     <button id="swapBtn">⇄</button>
+    <button id="lockBtn">🔓</button>
     <span class="vsep vsep-pdf"></span>
     <button id="prevBtn" class="pgbtn">‹</button>
     <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
@@ -159,14 +161,15 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', wbHome: '回到原点', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', wbHome: 'Reset view', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
+var locked = false; // 锁定模式：PDF/白板不能移动缩放，只能书写；不持久化，刷新默认解锁防孩子卡住
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -259,6 +262,9 @@ function applyLang() {
    ['wbUndoBtn',d.wbUndo],['wbClearBtn',d.wbClear],['wbBgBtn',d.wbBg],['wbHomeBtn',d.wbHome]
   ].forEach(function (p) { $(p[0]).title = p[1]; $(p[0]).setAttribute('aria-label', p[1]); });
   $('boardLabel').textContent = d.boardLabel;
+  $('lockBtn').textContent = locked ? '🔒' : '🔓';
+  $('lockBtn').title = locked ? d.unlock : d.lock;
+  $('lockBtn').setAttribute('aria-label', $('lockBtn').title);
   $('prevBtn').title = d.prevPage; $('nextBtn').title = d.nextPage; $('pageInput').title = d.pageNum;
   $('emptyText').textContent = d.empty; $('pickBtn').textContent = d.pick;
   $('langZh').className = LANG === 'zh' ? 'on' : '';
@@ -380,8 +386,9 @@ function updatePageBar() {
   if (!pdfDoc) return;
   if (document.activeElement !== $('pageInput')) $('pageInput').value = pageNum;
   $('pageTotal').textContent = '/ ' + pdfDoc.numPages;
-  $('prevBtn').disabled = pageNum <= 1;
-  $('nextBtn').disabled = pageNum >= pdfDoc.numPages;
+  $('prevBtn').disabled = locked || pageNum <= 1;
+  $('nextBtn').disabled = locked || pageNum >= pdfDoc.numPages;
+  $('pageInput').disabled = locked;
 }
 var boardSwitchTimer = null;
 function flushBoardSwitch() { // 滚动停稳/落笔前把白板切到当前页草纸
@@ -544,6 +551,7 @@ stageEl.addEventListener('pointerdown', function (e) {
   try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
   var list = ptrList();
+  if (locked && list.length >= 2) { delete pointers[e.pointerId]; return; } // 锁定：第二指忽略，不取消书写、不平移缩放
   if (list.length === 2) {
     if (drawing && curStroke && drawPage) { // 取消刚起笔
       (strokesByPage[drawPage.num] || []).pop(); redrawStrokesFor(drawPage);
@@ -589,7 +597,7 @@ stageEl.addEventListener('pointermove', function (e) {
     gMid = mid;
     return;
   }
-  if (moveMode && moveLast) {
+  if (!locked && moveMode && moveLast) {
     var wrap2 = $('stageWrap');
     wrap2.scrollLeft -= e.clientX - moveLast.x;
     wrap2.scrollTop -= e.clientY - moveLast.y;
@@ -625,6 +633,7 @@ stageEl.addEventListener('pointercancel', endStroke);
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 /* 桌面：普通滚轮原生滚动（侧边滚动条），Ctrl+滚轮绕光标缩放 */
 $('stageWrap').addEventListener('wheel', function (e) {
+  if (locked) { e.preventDefault(); return; } // 锁定：滚轮不滚动不缩放
   if (!pdfDoc || !e.ctrlKey) return;
   e.preventDefault();
   queueZoom((zoomQueued ? zoomQueued.nz : zoom) * Math.exp(-e.deltaY * 0.0015), { x: e.clientX, y: e.clientY });
@@ -756,6 +765,7 @@ wbCv.addEventListener('pointerdown', function (e) {
   try { wbCv.setPointerCapture(e.pointerId); } catch (err) {}
   wbPointers[e.pointerId] = wbLocal(e);
   var list = wbPtrList();
+  if (locked && list.length >= 2) { delete wbPointers[e.pointerId]; return; } // 锁定：第二指忽略
   if (list.length === 2) {
     if (wbDrawing && wbStroke) { wbStrokes().pop(); } // 取消刚起笔
     wbDrawing = false; wbStroke = null; wbPanning = false; wbGesturing = true;
@@ -768,7 +778,8 @@ wbCv.addEventListener('pointerdown', function (e) {
     return;
   }
   if (list.length > 2 || wbGesturing) return;
-  if (moveMode || wbSpace || e.button === 1) { wbPanning = true; wbPanLast = wbLocal(e); return; }
+  if (locked && (wbSpace || e.button === 1)) { delete wbPointers[e.pointerId]; return; } // 锁定：空格/中键不平移也不误写
+  if (!locked && (moveMode || wbSpace || e.button === 1)) { wbPanning = true; wbPanLast = wbLocal(e); return; }
   wbDrawing = true;
   wbStroke = { c: color, w: erase ? 40 : 4, e: erase, pts: [wbPos(e)] };
   wbStrokes().push(wbStroke);
@@ -829,6 +840,7 @@ function wbEnd(e) {
 wbCv.addEventListener('pointerup', wbEnd);
 wbCv.addEventListener('pointercancel', wbEnd);
 wbCv.addEventListener('wheel', function (e) {
+  if (locked) { e.preventDefault(); return; }
   if (!pdfDoc && !boardOnly) return;
   e.preventDefault();
   var v = wbView(), p = wbLocal(e);
@@ -855,7 +867,7 @@ $('wbBgBtn').onclick = function () {
   applyWbBgClass(); redrawBoard();
 };
 applyWbBgClass();
-$('wbHomeBtn').onclick = function () { // 回到原点：默认缩放/位置
+$('wbHomeBtn').onclick = function () { if (locked) return; // 回到原点：默认缩放/位置
   wbPage().view = wbDefaultView();
   redrawBoard(); saveWb();
 };
@@ -865,6 +877,7 @@ $('wbClearBtn').onclick = function () {
 };
 
 function setMode(m) {
+  if (locked && m === 'move') m = 'pen'; // 锁定下不能进移动模式
   moveMode = m === 'move'; erase = m === 'erase';
   $('penBtn').classList.toggle('on', m === 'pen');
   $('eraserBtn').classList.toggle('on', m === 'erase');
@@ -905,10 +918,21 @@ $('dockHideBtn').onclick = function () {
 $('dockShowBtn').onclick = function () {
   dockCollapsed = false; try { localStorage.setItem('studyDockCollapsed', '0'); } catch (e) {} applyDock();
 };
-$('prevBtn').onclick = function () { goToPage(pageNum - 1, true); };
-$('nextBtn').onclick = function () { goToPage(pageNum + 1, true); };
+function setLock(on) {
+  locked = on;
+  document.body.classList.toggle('locked', on);
+  $('lockBtn').classList.toggle('on', on);
+  $('wbHomeBtn').disabled = on;
+  moveLast = null; wbPanning = false; wbPanLast = null;
+  if (on && moveMode) setMode('pen'); // 锁定时自动切回笔
+  applyLang(); // 更新锁图标/标题
+  if (pdfDoc) updatePageBar(); else $('pageInput').disabled = on;
+}
+$('lockBtn').onclick = function () { setLock(!locked); };
+$('prevBtn').onclick = function () { if (!locked) goToPage(pageNum - 1, true); };
+$('nextBtn').onclick = function () { if (!locked) goToPage(pageNum + 1, true); };
 $('pageInput').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') { goToPage(parseInt(this.value, 10) || pageNum, false); this.blur(); }
+  if (e.key === 'Enter' && !locked) { goToPage(parseInt(this.value, 10) || pageNum, false); this.blur(); }
 });
 $('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
