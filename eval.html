@@ -166,13 +166,14 @@ function showResult(r, fallback, reqYear) {
   el.style.display = '';
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-function doSearch(make, model, year, msgEl) {
-  msgEl.textContent = t('loading');
+function doSearch(make, model, year, msgEl, prefix) {
+  prefix = prefix ? prefix + ' — ' : '';
+  msgEl.textContent = prefix + t('loading');
   document.getElementById('cands').innerHTML = '';
   search(make, model, year).then(function (res) {
-    if (!res.rows.length) { msgEl.textContent = t('notFound'); return; }
-    if (res.rows.length === 1) { msgEl.textContent = ''; showResult(res.rows[0], res.fallback, year); return; }
-    msgEl.textContent = t('pick');
+    if (!res.rows.length) { msgEl.textContent = prefix + t('notFound'); return; }
+    if (res.rows.length === 1) { msgEl.textContent = prefix.replace(/ — $/, ''); showResult(res.rows[0], res.fallback, year); return; }
+    msgEl.textContent = prefix + t('pick');
     var box = document.getElementById('cands');
     res.rows.forEach(function (r) {
       var b = document.createElement('button');
@@ -181,7 +182,7 @@ function doSearch(make, model, year, msgEl) {
       b.onclick = function () { showResult(r, res.fallback, year); };
       box.appendChild(b);
     });
-  }).catch(function () { msgEl.textContent = t('notFound'); });
+  }).catch(function () { msgEl.textContent = prefix + t('notFound'); });
 }
 document.getElementById('vinGo').onclick = function () {
   var vin = document.getElementById('vin').value.trim().toUpperCase();
@@ -194,9 +195,11 @@ document.getElementById('vinGo').onclick = function () {
       var v = j.Results && j.Results[0];
       if (!v || !v.Make) { msg.textContent = t('vinFail'); return; }
       var year = parseInt(v.ModelYear, 10) || null;
-      msg.textContent = t('vinOk') + (year || '') + ' ' + v.Make + ' ' + (v.Model || '') +
+      var decoded = t('vinOk') + (year || '') + ' ' + v.Make + ' ' + (v.Model || '') +
         (v.Trim ? ' ' + v.Trim : '');
-      doSearch(v.Make, (v.Model || '') + ' ' + (v.Trim || ''), year, msg);
+      /* Search make+model only: IBC rows have no trim, and trim tokens
+         (e.g. EX-V6) break the token match and hide real matches. */
+      doSearch(v.Make, v.Model || '', year, msg, decoded);
     })
     .catch(function () { msg.textContent = t('vinFail'); });
 };

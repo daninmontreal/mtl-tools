@@ -9,7 +9,8 @@
   body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
-  main { max-width: 860px; margin: 0 auto; padding: 14px 12px 32px; }
+  main { max-width: 860px; margin: 0 auto; padding: 14px 12px 76px; }
+  body.has-pdf main { padding-bottom: 76px; } /* dock 浮在内容上，只留一小段 */
   .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
   .ptitle { font-size: 18px; font-weight: 700; color: #fff; max-width: 55%; overflow: hidden;
@@ -17,22 +18,46 @@
   .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
   .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px;
-    background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 16px; padding: 10px; }
-  .bar button { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #e6f4ff;
-    border-radius: 999px; padding: 7px 13px; font-size: 14px; cursor: pointer; }
-  .bar button.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; font-weight: 700; }
+  /* 浮动 dock：底部居中胶囊，纯图标圆钮，窄屏横向滚动不折行 */
+  .bar { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%;
+    transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 4px; align-items: center; flex-wrap: nowrap;
+    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(10,16,40,.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(45,212,191,.45); border-radius: 999px; padding: 6px 8px;
+    box-shadow: 0 10px 32px rgba(0,0,0,.5); color: rgba(230,244,255,.85); }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar button { flex: 0 0 auto; width: 40px; height: 40px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #e6f4ff;
+    border-radius: 50%; font-size: 18px; cursor: pointer; }
+  .bar .pgbtn { width: 34px; font-size: 20px; }
+  .bar #dockHideBtn { width: 26px; font-size: 13px; border-color: transparent; background: transparent;
+    color: rgba(230,244,255,.6); }
+  .bar .vsep { flex: 0 0 auto; width: 1px; height: 24px; margin: 0 2px; background: rgba(255,255,255,.22); }
+  #pageInput { flex: 0 0 auto; width: 3.4ch; height: 36px; padding: 0; text-align: center; font-size: 15px; color: #fff;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); border-radius: 10px; }
+  #pageTotal { flex: 0 0 auto; font-size: 12px; color: rgba(230,244,255,.65); white-space: nowrap; }
+  .bar button.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
   .bar button:disabled { opacity: .35; }
-  .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff !important;
-    box-shadow: 0 0 0 1px rgba(0,0,0,.35); padding: 0 !important; }
+  .bar .dot { width: 26px; height: 26px; margin: 0 3px; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+  .bar .dot.on { background: inherit; box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
+  /* dock 收起后只剩右下角一个小圆钮 */
+  #dockShowBtn { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30;
+    width: 48px; height: 48px; border-radius: 50%; font-size: 20px; cursor: pointer;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(10,16,40,.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(45,212,191,.45); box-shadow: 0 10px 32px rgba(0,0,0,.5); }
   .sep { flex: 1; }
   .pageinfo { font-size: 14px; color: rgba(230,244,255,.8); min-width: 64px; text-align: center; }
   #stageWrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 10px;
-    max-height: calc(100dvh - 196px); overscroll-behavior: contain; }
-  #stage { position: relative; margin: 0 auto; background: #fff; border-radius: 6px;
-    box-shadow: 0 8px 32px rgba(0,0,0,.4); overscroll-behavior: none; }
-  #pdfCanvas { display: block; border-radius: 6px; }
-  #drawCanvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair;
+    height: calc(100dvh - 128px); overscroll-behavior: contain; }
+  #stage { overscroll-behavior: none; padding: 2px 0 14px; }
+  .pageWrap { position: relative; margin: 0 auto 14px; background: #fff; border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  .pdfCanvas { display: block; border-radius: 6px; }
+  .drawCanvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .empty { background: rgba(10,16,40,.55); border: 1px dashed rgba(45,212,191,.35); border-radius: 18px;
     padding: 34px 18px; color: rgba(230,244,255,.75); font-size: 15px; text-align: center; }
@@ -43,13 +68,13 @@
   #stageWrap { flex: 1 1 auto; min-width: 0; }
   body.board-on #stageWrap { flex: 0 0 55%; }
   #boardWrap { display: none; position: relative; flex: 1 1 auto; min-width: 0;
-    height: calc(100dvh - 196px); background: #fff; border-radius: 10px;
+    height: calc(100dvh - 128px); background: #fff; border-radius: 10px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); overflow: hidden;
     background-image: radial-gradient(circle, rgba(30,64,175,.14) 1.2px, transparent 1.3px);
     background-size: 26px 26px; }
   #boardWrap.bg-white { background-image: none; }
-  #boardWrap.bg-lines { background-image: repeating-linear-gradient(to bottom, transparent 0 35px, rgba(30,64,175,.16) 35px 36px);
-    background-size: auto; }
+  #boardWrap.bg-lines { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(100% - 1px), rgba(30,64,175,.16) calc(100% - 1px) 100%);
+    background-size: 100% 36px; }
   body.board-on #boardWrap.on { display: block; }
   body.board-left #boardWrap { order: -1; }
   @media (max-width: 899px) { body.board-left #boardWrap { order: -1; } }
@@ -57,17 +82,15 @@
     cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .boardtools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 2;
     flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 16px); }
-  .boardtools button { border: 1px solid rgba(30,64,175,.3); background: rgba(255,255,255,.9);
-    color: #1e3a8a; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
+  .boardtools button { width: 34px; height: 34px; padding: 0; display: flex; align-items: center;
+    justify-content: center; border: 1px solid rgba(30,64,175,.3); background: rgba(255,255,255,.9);
+    color: #1e3a8a; border-radius: 50%; font-size: 16px; cursor: pointer; }
   .boardtools button:disabled { opacity: .35; cursor: default; }
-  .wbpageinfo { align-self: center; font-size: 13px; font-weight: 700; color: rgba(30,58,138,.75);
-    background: rgba(255,255,255,.9); border: 1px solid rgba(30,64,175,.3);
-    border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
   .boardlabel { position: absolute; top: 10px; left: 12px; z-index: 2; pointer-events: none;
     font-size: 13px; font-weight: 700; color: rgba(30,58,138,.45); }
   @media (max-width: 899px) {
     #split { flex-direction: column; }
-    body.board-on #stageWrap { flex: none; width: 100%; max-height: 45dvh; }
+    body.board-on #stageWrap { flex: none; width: 100%; height: 45dvh; }
     #boardWrap { width: 100%; height: 45dvh; }
   }
   #status { font-size: 13px; color: rgba(230,244,255,.6); text-align: center; margin-top: 10px; min-height: 18px; }
@@ -81,43 +104,40 @@
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
   <div class="bar" id="toolbar" style="display:none">
-    <button id="penBtn" class="on"></button>
-    <button id="eraserBtn"></button>
-    <button id="moveBtn"></button>
-    <button id="boardBtn"></button>
-    <button id="swapBtn"></button>
-    <button class="dot" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
+    <button id="penBtn" class="on">✏️</button>
+    <button id="eraserBtn">🧽</button>
+    <button id="moveBtn">✋</button>
+    <span class="vsep"></span>
+    <button class="dot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
     <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
     <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
-    <button id="undoBtn"></button>
-    <button id="clearBtn"></button>
-    <span class="sep"></span>
-    <button id="zoomOut">−</button>
-    <button id="zoomIn">+</button>
-    <button id="prevBtn">‹</button>
-    <span class="pageinfo" id="pageInfo">– / –</span>
-    <button id="nextBtn">›</button>
+    <span class="vsep"></span>
+    <button id="undoBtn">↩</button>
+    <button id="clearBtn">🗑</button>
+    <span class="vsep"></span>
+    <button id="boardBtn">🧮</button>
+    <button id="swapBtn">⇄</button>
+    <span class="vsep"></span>
+    <button id="prevBtn" class="pgbtn">‹</button>
+    <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
+    <span id="pageTotal">/ –</span>
+    <button id="nextBtn" class="pgbtn">›</button>
+    <button id="dockHideBtn">▾</button>
   </div>
+  <button id="dockShowBtn" style="display:none">✏️</button>
   <div id="emptyBox" class="empty" style="display:none">
     <div id="emptyText"></div>
     <button id="pickBtn"></button>
   </div>
   <div id="split">
-  <div id="stageWrap" style="display:none"><div id="stage">
-    <canvas id="pdfCanvas"></canvas>
-    <canvas id="drawCanvas"></canvas>
-  </div></div>
+  <div id="stageWrap" style="display:none"><div id="stage"></div></div>
   <div id="boardWrap">
     <div class="boardlabel" id="boardLabel"></div>
     <div class="boardtools">
-      <button id="wbPrevBtn">‹</button>
-      <span class="wbpageinfo" id="wbPageInfo"></span>
-      <button id="wbNextBtn">›</button>
-      <button id="wbAddBtn">＋</button>
-      <button id="wbDelBtn">🗑</button>
-      <button id="wbUndoBtn"></button>
-      <button id="wbClearBtn"></button>
-      <button id="wbBgBtn"></button>
+      <button id="wbUndoBtn">↩</button>
+      <button id="wbClearBtn">🗑</button>
+      <button id="wbBgBtn">🎨</button>
+      <button id="wbHomeBtn">⌂</button>
     </div>
     <canvas id="boardCanvas"></canvas>
   </div>
@@ -128,14 +148,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 var I18N = {
-  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草稿', confirmWbClear: '清空这张草稿？', draft: '草稿', wbAdd: '新增草稿页', wbDel: '删除这张草稿', wbBg: '背景', confirmWbDel: '删除这张草稿？', undo: '↩ 撤销',
+  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', wbHome: '回到原点', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？' },
-  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear draft', confirmWbClear: 'Clear this draft page?', draft: 'Draft', wbAdd: 'Add draft page', wbDel: 'Delete this draft', wbBg: 'Background', confirmWbDel: 'Delete this draft page?', undo: '↩ Undo',
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸' },
+  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', wbHome: 'Reset view', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -143,7 +163,8 @@ function $(id) { return document.getElementById(id); }
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-var pdfDoc = null, pageNum = 1, zoom = 1, fileKey = '', rendering = false, pendingPage = null;
+var pdfDoc = null, pageNum = 1, zoom = 1, fileKey = '';
+var pages = []; // [{num,wrap,pdfCv,drawCv,aspect,cssW,renderedW,rendering}]
 var color = '#1e40af', erase = false, drawing = false, curStroke = null;
 var strokesByPage = {}; // pageNum -> [{c,w,e,pts:[[x,y],...]}] 坐标归一化 0..1
 
@@ -156,17 +177,46 @@ function saveStrokes() {
   try { localStorage.setItem(storageKey(), JSON.stringify(strokesByPage)); } catch (e) {}
   $('status').textContent = I18N[LANG].saved;
 }
-/* 白板笔迹：与 PDF 笔迹分开存，key = storageKey() + '#wb'。
-   每 PDF 页可有多张草稿：{ pdfPage: {cur: 当前草稿下标, pages: [[笔迹], ...]} }
-   旧格式 { pdfPage: [笔迹] } 读取时自动迁移为 pages:[旧笔迹], cur:0 */
+/* 白板：无限画布，一页 PDF 一张草纸（无限大，不用分页）。
+   笔迹存世界坐标（默认视图下白板宽 = 1000 单位），每张草纸带自己的视图
+   {s: 相对缩放, tx, ty: 屏幕平移 px}：{ pdfPage: {strokes: [笔迹], view: {s,tx,ty}} }
+   旧格式自动迁移：多页草稿 {cur, pages:[...]} 合并成一张，第 i 页笔迹整体
+   x += i*1200 并排放在无限画布上，视图取当时当前页的；最旧的归一化坐标
+   {pdfPage:[笔迹]} 转世界坐标 x*1000, y*700，线宽 w*1000。
+   normalize 幂等：合并后没有 pages 字段，不会重复合并 */
 var wbByPage = {};
+function wbDefaultView() { return { s: 1, tx: 0, ty: 0 }; }
+function wbNewSheet() { return { strokes: [], view: wbDefaultView() }; }
+function wbConvertStroke(st) { // 旧归一化笔迹 -> 世界坐标
+  return { c: st.c, w: (st.w || 0.004) * 1000, e: !!st.e,
+    pts: (st.pts || []).map(function (p) { return [p[0] * 1000, p[1] * 700]; }) };
+}
+function wbNormView(v) {
+  v = v || {};
+  return { s: Math.min(8, Math.max(0.1, +v.s || 1)), tx: +v.tx || 0, ty: +v.ty || 0 };
+}
+function wbNormSheet(pg) { // 单张旧草稿（笔迹数组或 {strokes,view}）-> {strokes,view}
+  if (Array.isArray(pg)) return { strokes: pg.map(wbConvertStroke), view: wbDefaultView() };
+  if (!pg || !Array.isArray(pg.strokes)) return wbNewSheet();
+  pg.view = wbNormView(pg.view);
+  return pg;
+}
 function wbNormalize(v) {
-  if (Array.isArray(v)) v = { cur: 0, pages: [v] }; // 旧格式迁移
-  if (!v || !Array.isArray(v.pages) || !v.pages.length) v = { cur: 0, pages: [[]] };
-  v.pages = v.pages.map(function (pg) { return Array.isArray(pg) ? pg : []; });
-  if (!(v.cur >= 0)) v.cur = 0;
-  if (v.cur >= v.pages.length) v.cur = v.pages.length - 1;
-  return v;
+  if (Array.isArray(v)) return wbNormSheet(v); // 最旧格式
+  if (v && Array.isArray(v.pages)) { // 多页草稿 -> 合并成一张无限草纸
+    if (!v.pages.length) return wbNewSheet();
+    var sheets = v.pages.map(wbNormSheet);
+    var cur = Math.min(sheets.length - 1, Math.max(0, v.cur | 0));
+    var strokes = [];
+    sheets.forEach(function (sh, i) {
+      sh.strokes.forEach(function (st) {
+        strokes.push({ c: st.c, w: st.w, e: st.e,
+          pts: (st.pts || []).map(function (p) { return [p[0] + i * 1200, p[1]]; }) });
+      });
+    });
+    return { strokes: strokes, view: sheets[cur].view };
+  }
+  return wbNormSheet(v); // 新格式 {strokes,view} 或垃圾数据
 }
 function loadWb() {
   try { wbByPage = JSON.parse(localStorage.getItem(storageKey() + '#wb') || '{}') || {}; }
@@ -177,20 +227,12 @@ function saveWb() {
   try { localStorage.setItem(storageKey() + '#wb', JSON.stringify(wbByPage)); } catch (e) {}
   $('status').textContent = I18N[LANG].saved;
 }
-function wbSet() { // 当前 PDF 页的草稿集（不存在则建一张空白草稿）
+function wbPage() { // 当前 PDF 页的草纸（不存在则建一张空白的）
   wbByPage[pageNum] = wbNormalize(wbByPage[pageNum]);
   return wbByPage[pageNum];
 }
-function wbStrokes() { var set = wbSet(); return set.pages[set.cur]; }
-function updateWbTools() {
-  var set = wbSet(), d = I18N[LANG];
-  $('wbPageInfo').textContent = d.draft + ' ' + (set.cur + 1) + '/' + set.pages.length;
-  $('wbPrevBtn').disabled = set.cur <= 0;
-  $('wbNextBtn').disabled = set.cur >= set.pages.length - 1;
-  $('wbDelBtn').disabled = set.pages.length <= 1;
-  $('wbAddBtn').title = d.wbAdd;
-  $('wbDelBtn').title = d.wbDel;
-}
+function wbStrokes() { return wbPage().strokes; }
+function wbView() { return wbPage().view; }
 function pageStrokes() {
   if (!strokesByPage[pageNum]) strokesByPage[pageNum] = [];
   return strokesByPage[pageNum];
@@ -202,11 +244,12 @@ function applyLang() {
   $('back').textContent = d.back;
   if (!fileKey) $('ptitle').textContent = d.title;
   document.title = d.title;
-  $('penBtn').textContent = d.pen; $('eraserBtn').textContent = d.eraser; $('moveBtn').textContent = d.move;
-  $('boardBtn').textContent = d.board; $('swapBtn').textContent = d.swap; $('boardLabel').textContent = d.boardLabel;
-  $('wbUndoBtn').textContent = d.undo; $('wbClearBtn').textContent = d.wbClear; $('wbBgBtn').textContent = d.wbBg;
-  updateWbTools();
-  $('undoBtn').textContent = d.undo; $('clearBtn').textContent = d.clear;
+  [['penBtn',d.pen],['eraserBtn',d.eraser],['moveBtn',d.move],['boardBtn',d.board],['swapBtn',d.swap],
+   ['undoBtn',d.undo],['clearBtn',d.clear],['dockHideBtn',d.dockHide],['dockShowBtn',d.dockShow],
+   ['wbUndoBtn',d.wbUndo],['wbClearBtn',d.wbClear],['wbBgBtn',d.wbBg],['wbHomeBtn',d.wbHome]
+  ].forEach(function (p) { $(p[0]).title = p[1]; $(p[0]).setAttribute('aria-label', p[1]); });
+  $('boardLabel').textContent = d.boardLabel;
+  $('prevBtn').title = d.prevPage; $('nextBtn').title = d.nextPage; $('pageInput').title = d.pageNum;
   $('emptyText').textContent = d.empty; $('pickBtn').textContent = d.pick;
   $('langZh').className = LANG === 'zh' ? 'on' : '';
   $('langEn').className = LANG === 'en' ? 'on' : '';
@@ -214,68 +257,187 @@ function applyLang() {
 $('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); applyLang(); };
 $('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); applyLang(); };
 
-function redrawStrokes() {
-  var cv = $('drawCanvas'), ctx = cv.getContext('2d');
+/* 连续滚动：所有页竖排在 #stageWrap 里（桌面端自带侧边滚动条），
+   靠近视口的页才渲染（IntersectionObserver 懒加载），占位高度按页宽高比。
+   当前页 = 页中心离视口中心最近的页，驱动底栏页码、撤销/清空目标、白板草纸 */
+function redrawStrokesFor(pg) {
+  var cv = pg.drawCv; if (!cv.width) return;
+  var ctx = cv.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
-  var list = strokesByPage[pageNum] || [];
-  list.forEach(function (s) {
-    ctx.strokeStyle = s.c; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(1, s.w * cv.width);
-    ctx.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+  (strokesByPage[pg.num] || []).forEach(function (st) {
+    ctx.strokeStyle = st.c; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, st.w * cv.width);
+    ctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over';
     ctx.beginPath();
-    s.pts.forEach(function (p, i) {
-      var x = p[0] * cv.width, y = p[1] * cv.height;
+    st.pts.forEach(function (pt, i) {
+      var x = pt[0] * cv.width, y = pt[1] * cv.height;
       if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     });
-    if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * cv.width + 0.1, s.pts[0][1] * cv.height + 0.1);
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] * cv.width + 0.1, st.pts[0][1] * cv.height + 0.1);
     ctx.stroke();
   });
   ctx.globalCompositeOperation = 'source-over';
 }
-
-function renderPage(num) {
-  if (!pdfDoc) return;
-  if (rendering) { pendingPage = num; return; }
-  rendering = true;
-  pdfDoc.getPage(num).then(function (page) {
-    var wrapW = Math.min($('stageWrap').clientWidth || 800, 840);
+function redrawStrokes() { var pg = pages[pageNum - 1]; if (pg) redrawStrokesFor(pg); }
+function pageCssW() {
+  var w = $('stageWrap').clientWidth || 800;
+  return Math.max(200, Math.floor(Math.min(w, 840) * zoom));
+}
+function layoutPages() { // 按当前 zoom/容器宽给每页定尺寸；PDF 位图先 CSS 拉伸，渲染后换清晰版
+  var cssW = pageCssW(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  pages.forEach(function (pg) {
+    var cssH = Math.floor(cssW / pg.aspect);
+    pg.cssW = cssW;
+    pg.wrap.style.width = cssW + 'px'; pg.wrap.style.height = cssH + 'px';
+    pg.pdfCv.style.width = cssW + 'px'; pg.pdfCv.style.height = cssH + 'px';
+    pg.drawCv.style.width = cssW + 'px'; pg.drawCv.style.height = cssH + 'px';
+    pg.drawCv.width = Math.floor(cssW * dpr); pg.drawCv.height = Math.floor(cssH * dpr);
+    redrawStrokesFor(pg);
+  });
+}
+function renderPageObj(pg) {
+  if (!pdfDoc || pg.rendering || pg.renderedW === pg.cssW) return;
+  pg.rendering = true;
+  var targetW = pg.cssW;
+  pdfDoc.getPage(pg.num).then(function (page) {
     var base = page.getViewport({ scale: 1 });
-    var scale = (wrapW / base.width) * zoom;
+    pg.aspect = base.width / base.height;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var vp = page.getViewport({ scale: scale * dpr });
-    var pdfCv = $('pdfCanvas'), drawCv = $('drawCanvas'), stage = $('stage');
-    var cssW = Math.floor(vp.width / dpr), cssH = Math.floor(vp.height / dpr);
-    stage.style.width = cssW + 'px'; stage.style.height = cssH + 'px';
-    pdfCv.width = vp.width; pdfCv.height = vp.height;
-    pdfCv.style.width = cssW + 'px'; pdfCv.style.height = cssH + 'px';
-    drawCv.width = vp.width; drawCv.height = vp.height;
-    drawCv.style.width = cssW + 'px'; drawCv.style.height = cssH + 'px';
-    return page.render({ canvasContext: pdfCv.getContext('2d'), viewport: vp }).promise;
+    var vp = page.getViewport({ scale: (targetW / base.width) * dpr });
+    pg.pdfCv.width = vp.width; pg.pdfCv.height = vp.height;
+    return page.render({ canvasContext: pg.pdfCv.getContext('2d'), viewport: vp }).promise;
   }).then(function () {
-    rendering = false;
-    $('pageInfo').textContent = pageNum + ' / ' + pdfDoc.numPages;
-    $('prevBtn').disabled = pageNum <= 1;
-    $('nextBtn').disabled = pageNum >= pdfDoc.numPages;
-    redrawStrokes(); redrawBoard();
-    if (pendingPage !== null && pendingPage !== pageNum) { var p = pendingPage; pendingPage = null; renderPage(p); }
-    else pendingPage = null;
-  }).catch(function () { rendering = false; $('status').textContent = I18N[LANG].fail; });
+    pg.rendering = false; pg.renderedW = targetW;
+    if (pg.cssW !== targetW) renderPageObj(pg); // 渲染期间又缩放了，补一版
+  }).catch(function () { pg.rendering = false; });
+}
+var pageObserver = null;
+function renderVisible() {
+  var wrap = $('stageWrap'), wr = wrap.getBoundingClientRect();
+  pages.forEach(function (pg) {
+    var r = pg.wrap.getBoundingClientRect();
+    if (r.bottom > wr.top - wr.height && r.top < wr.bottom + wr.height) renderPageObj(pg);
+  });
+}
+function buildPages() {
+  var stage = $('stage'); stage.innerHTML = ''; pages = [];
+  var jobs = [];
+  for (var n = 1; n <= pdfDoc.numPages; n++) (function (num) {
+    var wrap = document.createElement('div'); wrap.className = 'pageWrap';
+    var pdfCv = document.createElement('canvas'); pdfCv.className = 'pdfCanvas';
+    var drawCv = document.createElement('canvas'); drawCv.className = 'drawCanvas';
+    drawCv.setAttribute('data-page', num);
+    wrap.appendChild(pdfCv); wrap.appendChild(drawCv); stage.appendChild(wrap);
+    var pg = { num: num, wrap: wrap, pdfCv: pdfCv, drawCv: drawCv,
+               aspect: 0.707, cssW: 0, renderedW: 0, rendering: false };
+    pages.push(pg);
+    jobs.push(pdfDoc.getPage(num).then(function (page) {
+      var vp = page.getViewport({ scale: 1 }); pg.aspect = vp.width / vp.height;
+    }).catch(function () {}));
+  })(n);
+  return Promise.all(jobs).then(function () {
+    layoutPages();
+    if (pageObserver) pageObserver.disconnect();
+    pageObserver = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var pg = pages[+e.target.getAttribute('data-pg') - 1];
+        if (pg) renderPageObj(pg);
+      });
+    }, { root: $('stageWrap'), rootMargin: '100% 0px' });
+    pages.forEach(function (pg) { pg.wrap.setAttribute('data-pg', pg.num); pageObserver.observe(pg.wrap); });
+    renderVisible();
+  });
+}
+function updatePageBar() {
+  if (!pdfDoc) return;
+  if (document.activeElement !== $('pageInput')) $('pageInput').value = pageNum;
+  $('pageTotal').textContent = '/ ' + pdfDoc.numPages;
+  $('prevBtn').disabled = pageNum <= 1;
+  $('nextBtn').disabled = pageNum >= pdfDoc.numPages;
+}
+function setCurrentPage(n) {
+  if (n === pageNum) { updatePageBar(); return; }
+  pageNum = n;
+  updatePageBar();
+  redrawBoard(); // 白板草纸跟随当前页
+}
+var scrollTick = false;
+$('stageWrap').addEventListener('scroll', function () {
+  if (scrollTick || !pdfDoc) return;
+  scrollTick = true;
+  requestAnimationFrame(function () {
+    scrollTick = false;
+    var wr = $('stageWrap').getBoundingClientRect(), center = wr.top + wr.height / 2;
+    var best = pageNum, bestD = Infinity;
+    pages.forEach(function (pg) {
+      var r = pg.wrap.getBoundingClientRect();
+      var d = Math.abs(r.top + r.height / 2 - center);
+      if (d < bestD) { bestD = d; best = pg.num; }
+    });
+    setCurrentPage(best);
+  });
+});
+function goToPage(n, smooth) {
+  if (!pdfDoc) return;
+  n = Math.min(pdfDoc.numPages, Math.max(1, n));
+  var pg = pages[n - 1]; if (!pg) return;
+  var wrap = $('stageWrap');
+  var top = wrap.scrollTop + pg.wrap.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 6;
+  wrap.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+  setCurrentPage(n);
+}
+/* 缩放锚点：缩放前记下锚点（捏合中点/光标）下的内容坐标，layout 后按比例恢复滚动，
+   锚点下的内容保持不动（页间距 14px 不随缩放，近似） */
+function applyZoom(nz, anchorClient) {
+  nz = Math.min(3, Math.max(0.5, nz));
+  if (Math.abs(nz - zoom) < 0.001) return;
+  var wrap = $('stageWrap'), wr = wrap.getBoundingClientRect();
+  var ax = anchorClient ? anchorClient.x - wr.left : wr.width / 2;
+  var ay = anchorClient ? anchorClient.y - wr.top : wr.height / 2;
+  var cx = wrap.scrollLeft + ax, cy = wrap.scrollTop + ay;
+  var ratio = nz / zoom;
+  zoom = nz;
+  layoutPages();
+  wrap.scrollLeft = cx * ratio - ax;
+  wrap.scrollTop = cy * ratio - ay;
+  renderVisible();
+}
+function relayoutKeepPlace() { // 开关白板/换边/窗口变化：保持当前页位置
+  if (!pdfDoc || !pages.length) return;
+  var wrap = $('stageWrap'), pg = pages[pageNum - 1];
+  var frac = 0;
+  if (pg) {
+    var r = pg.wrap.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    frac = r.height ? (wr.top - r.top) / r.height : 0;
+  }
+  layoutPages();
+  if (pg) {
+    var top = wrap.scrollTop + pg.wrap.getBoundingClientRect().top - wrap.getBoundingClientRect().top
+              + frac * pg.wrap.getBoundingClientRect().height;
+    wrap.scrollTop = top;
+  }
+  renderVisible();
 }
 
 function openPdf(source, key, label) {
-  fileKey = key; pageNum = 1; zoom = 1;
+  fileKey = key; pageNum = 1; zoom = 1; pages = [];
   $('ptitle').textContent = label;
   $('emptyBox').style.display = 'none';
   $('status').textContent = I18N[LANG].loading;
   loadStrokes(); loadWb();
   pdfjsLib.getDocument(source).promise.then(function (doc) {
     pdfDoc = doc;
-    $('toolbar').style.display = 'flex';
+    document.body.classList.add('has-pdf');
+    applyDock();
     $('stageWrap').style.display = 'block';
     setBoard(boardOn);
     $('status').textContent = '';
-    renderPage(1);
+    return buildPages();
+  }).then(function () {
+    $('stageWrap').scrollTop = 0;
+    updatePageBar(); redrawBoard();
   }).catch(function () {
     $('status').textContent = I18N[LANG].fail;
     $('emptyBox').style.display = 'block';
@@ -291,27 +453,28 @@ $('fileInput').addEventListener('change', function (e) {
   });
 });
 
-/* 书写：坐标归一化，缩放/旋转不丢位；触摸滚动全拦 */
-var drawCv = $('drawCanvas');
-function normPos(e) {
-  var r = drawCv.getBoundingClientRect();
+/* 书写：单指在页上写（坐标归一化）；双指平移滚动 + 捏合缩放，第二指落下取消刚起笔；
+   移动模式单指拖动滚动。事件挂在 #stage 上，按 data-page 分发到对应页 */
+var stageEl = $('stage');
+var moveMode = false, moveLast = null, drawPage = null;
+var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
+function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
+function normPos(e, cv) {
+  var r = cv.getBoundingClientRect();
   return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
           Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
 }
-/* 单指书写；双指滑动平移 + 捏合缩放 */
-var moveMode = false, moveLast = null;
-var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
-function ptrList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
-drawCv.addEventListener('pointerdown', function (e) {
-  e.preventDefault();
+stageEl.addEventListener('pointerdown', function (e) {
   if (!pdfDoc) return;
-  try { drawCv.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+  try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
   var list = ptrList();
   if (list.length === 2) {
-    // 第二根手指落下：取消刚起笔的笔画，进入双指手势
-    if (drawing && curStroke) { pageStrokes().pop(); redrawStrokes(); }
-    drawing = false; curStroke = null; gesturing = true;
+    if (drawing && curStroke && drawPage) { // 取消刚起笔
+      (strokesByPage[drawPage.num] || []).pop(); redrawStrokesFor(drawPage);
+    }
+    drawing = false; curStroke = null; drawPage = null; gesturing = true;
     gMid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
     gDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
     gZoom0 = zoom;
@@ -319,13 +482,18 @@ drawCv.addEventListener('pointerdown', function (e) {
   }
   if (list.length > 2 || gesturing) return;
   if (moveMode) { moveLast = { x: e.clientX, y: e.clientY }; return; }
+  var num = +(e.target.getAttribute && e.target.getAttribute('data-page'));
+  if (!num) return;
+  drawPage = pages[num - 1];
+  if (num !== pageNum) setCurrentPage(num); // 在哪页写，当前页/白板就跟到哪页
   drawing = true;
-  curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [normPos(e)] };
-  pageStrokes().push(curStroke);
-  redrawStrokes();
+  curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [normPos(e, drawPage.drawCv)] };
+  if (!strokesByPage[num]) strokesByPage[num] = [];
+  strokesByPage[num].push(curStroke);
+  redrawStrokesFor(drawPage);
 });
 var pinchTimer = null;
-drawCv.addEventListener('pointermove', function (e) {
+stageEl.addEventListener('pointermove', function (e) {
   if (!pointers[e.pointerId]) return;
   e.preventDefault();
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -336,14 +504,14 @@ drawCv.addEventListener('pointermove', function (e) {
     var wrap = $('stageWrap');
     wrap.scrollLeft -= mid.x - gMid.x;
     wrap.scrollTop -= mid.y - gMid.y;
-    gMid = mid;
     var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
     var nz = Math.min(3, Math.max(0.5, gZoom0 * dist / gDist));
-    if (Math.abs(nz - zoom) / zoom > 0.08) {
-      zoom = nz;
+    if (Math.abs(nz - zoom) / zoom > 0.06) { // 锚定捏合中点缩放
       clearTimeout(pinchTimer);
-      pinchTimer = setTimeout(function () { renderPage(pageNum); }, 120);
+      var m = mid;
+      pinchTimer = setTimeout(function () { applyZoom(nz, m); }, 60);
     }
+    gMid = mid;
     return;
   }
   if (moveMode && moveLast) {
@@ -353,66 +521,100 @@ drawCv.addEventListener('pointermove', function (e) {
     moveLast = { x: e.clientX, y: e.clientY };
     return;
   }
-  if (!drawing || !curStroke) return;
-  curStroke.pts.push(normPos(e));
-  redrawStrokes();
+  if (!drawing || !curStroke || !drawPage) return;
+  curStroke.pts.push(normPos(e, drawPage.drawCv));
+  redrawStrokesFor(drawPage);
 });
 function endStroke(e) {
   if (e) { e.preventDefault(); delete pointers[e.pointerId]; }
   if (gesturing) {
-    if (ptrList().length < 2) { gesturing = false; gMid = null; renderPage(pageNum); }
+    if (ptrList().length < 2) { gesturing = false; gMid = null; renderVisible(); }
     return;
   }
   moveLast = null;
   if (!drawing) return;
-  drawing = false; curStroke = null;
+  drawing = false; curStroke = null; drawPage = null;
   saveStrokes();
 }
-drawCv.addEventListener('pointerup', endStroke);
-drawCv.addEventListener('pointercancel', endStroke);
+stageEl.addEventListener('pointerup', endStroke);
+stageEl.addEventListener('pointercancel', endStroke);
 ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
-  drawCv.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  stageEl.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
 });
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+/* 桌面：普通滚轮原生滚动（侧边滚动条），Ctrl+滚轮绕光标缩放 */
+$('stageWrap').addEventListener('wheel', function (e) {
+  if (!pdfDoc || !e.ctrlKey) return;
+  e.preventDefault();
+  applyZoom(zoom * Math.exp(-e.deltaY * 0.0015), { x: e.clientX, y: e.clientY });
+}, { passive: false });
 
 /* 白板分屏：宽屏默认开，窄屏默认关；用户点按钮后以用户选择为准（本次会话） */
 var boardOn = window.innerWidth >= 900;
+/* 无限画布变换：屏幕(css px) = 世界 * k + (tx,ty)，k = (白板宽/1000) * view.s
+   默认视图 s=1,tx=ty=0 时世界宽 1000 单位正好铺满白板 */
+var wbCssW = 0, wbCssH = 0, wbDpr = 1;
 function sizeBoard() {
   var wrap = $('boardWrap'), cv = $('boardCanvas');
   if (!wrap.clientWidth) return;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cv.width = Math.floor(wrap.clientWidth * dpr);
-  cv.height = Math.floor(wrap.clientHeight * dpr);
+  wbCssW = wrap.clientWidth; wbCssH = wrap.clientHeight;
+  wbDpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.floor(wbCssW * wbDpr);
+  cv.height = Math.floor(wbCssH * wbDpr);
+}
+function wbK() { return (wbCssW / 1000) * wbView().s; } // 世界单位 -> css px
+var wbBgMode = localStorage.getItem('wbBgMode') || ''; // '' 点阵 / bg-white 纯白 / bg-lines 横线
+function applyWbBgClass() {
+  var wrap = $('boardWrap');
+  wrap.classList.remove('bg-white', 'bg-lines');
+  if (wbBgMode) wrap.classList.add(wbBgMode);
+}
+function updateBoardBg() { // 背景格纹钉在世界坐标上，随平移/缩放走
+  if (!wbCssW) return;
+  var wrap = $('boardWrap'), v = wbView(), k = wbK();
+  if (wbBgMode === 'bg-white') return;
+  var step = wbBgMode === 'bg-lines' ? 60 : 40; // 世界单位间距（默认视图约 24-36px）
+  while (step * k < 10) step *= 2; // 缩太小时跳格，避免糊成一片
+  var sp = step * k;
+  if (wbBgMode === 'bg-lines') {
+    wrap.style.backgroundSize = '100% ' + sp + 'px';
+    wrap.style.backgroundPosition = '0 ' + (v.ty - sp) + 'px';
+  } else {
+    wrap.style.backgroundSize = sp + 'px ' + sp + 'px';
+    wrap.style.backgroundPosition = (v.tx - sp / 2) + 'px ' + (v.ty - sp / 2) + 'px';
+  }
 }
 function redrawBoard() {
-  var cv = $('boardCanvas');
-  if (!cv.width) sizeBoard();
+  var wrap = $('boardWrap'), cv = $('boardCanvas');
+  if (wrap.clientWidth && (wrap.clientWidth !== wbCssW || wrap.clientHeight !== wbCssH)) sizeBoard();
   if (!cv.width) return;
-  var ctx = cv.getContext('2d');
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  updateWbTools();
+  var ctx = cv.getContext('2d'), v = wbView(), k = wbK();
+  ctx.setTransform(wbDpr, 0, 0, wbDpr, 0, 0);
+  ctx.clearRect(0, 0, wbCssW, wbCssH);
+  updateBoardBg();
+  ctx.translate(v.tx, v.ty); ctx.scale(k, k);
   wbStrokes().forEach(function (st) {
     ctx.strokeStyle = st.c; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(1, st.w * cv.width);
+    ctx.lineWidth = Math.max(st.w, 0.8 / k); // 线宽是世界单位，缩放时墨迹自然变粗细
     ctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over';
     ctx.beginPath();
     st.pts.forEach(function (p, i) {
-      var x = p[0] * cv.width, y = p[1] * cv.height;
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
     });
-    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] * cv.width + 0.1, st.pts[0][1] * cv.height + 0.1);
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] + 0.1, st.pts[0][1] + 0.1);
     ctx.stroke();
   });
   ctx.globalCompositeOperation = 'source-over';
 }
+var wbSaveTimer = null;
+function saveWbSoon() { clearTimeout(wbSaveTimer); wbSaveTimer = setTimeout(saveWb, 400); }
 function setBoard(on) {
   boardOn = on;
   document.body.classList.toggle('board-on', on);
   $('boardBtn').classList.toggle('on', on);
   $('boardWrap').classList.toggle('on', on && !!pdfDoc);
   if (pdfDoc) {
-    renderPage(pageNum); // 宽度变了，重渲染 PDF（页码/缩放/笔迹不变）
+    relayoutKeepPlace(); // 宽度变了，重新排版并保持当前页位置
     requestAnimationFrame(function () { sizeBoard(); redrawBoard(); });
   }
 }
@@ -421,65 +623,125 @@ function setSwap(left) {
   document.body.classList.toggle('board-left', left);
   $('swapBtn').classList.toggle('on', left);
   try { localStorage.setItem('boardLeft', left ? '1' : '0'); } catch (e) {}
-  if (boardOn) { if (typeof sizeBoard === 'function') sizeBoard(); if (pdfDoc) renderPage(pageNum); }
+  if (boardOn) { sizeBoard(); if (pdfDoc) relayoutKeepPlace(); }
 }
 $('swapBtn').onclick = function () { setSwap(!document.body.classList.contains('board-left')); };
 setSwap(localStorage.getItem('boardLeft') === '1');
-/* 白板书写：单指，沿用工具栏颜色与橡皮模式（移动模式下白板仍按笔处理）；
+/* 白板手势（无限画布）：单指书写（笔/橡皮，沿用工具栏颜色）；
+   移动模式单指平移；双指捏合缩放（绕双指中点）+ 平移，第二指落下取消刚起笔；
+   鼠标滚轮缩放（绕光标），空格/中键拖动平移。
    工具栏撤销/清空只管 PDF 页，白板用自己右上角的按钮 */
-var wbCv = $('boardCanvas'), wbDrawing = false, wbStroke = null, wbPointer = null;
-function wbPos(e) {
+var wbCv = $('boardCanvas');
+var wbDrawing = false, wbStroke = null, wbPanning = false, wbPanLast = null;
+var wbPointers = {}, wbGesturing = false, wbG = null, wbSpace = false;
+function wbPtrList() { return Object.keys(wbPointers).map(function (key) { return wbPointers[key]; }); }
+function wbLocal(e) { // 屏幕坐标 -> 白板内 css px
   var r = wbCv.getBoundingClientRect();
-  return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
-          Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大）
+  var p = wbLocal(e), v = wbView(), k = wbK();
+  return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
 wbCv.addEventListener('pointerdown', function (e) {
   e.preventDefault();
-  if (!pdfDoc || wbDrawing) return;
+  if (!pdfDoc) return;
   try { wbCv.setPointerCapture(e.pointerId); } catch (err) {}
-  wbDrawing = true; wbPointer = e.pointerId;
-  wbStroke = { c: color, w: erase ? 0.04 : 0.004, e: erase, pts: [wbPos(e)] };
+  wbPointers[e.pointerId] = wbLocal(e);
+  var list = wbPtrList();
+  if (list.length === 2) {
+    if (wbDrawing && wbStroke) { wbStrokes().pop(); } // 取消刚起笔
+    wbDrawing = false; wbStroke = null; wbPanning = false; wbGesturing = true;
+    var v = wbView();
+    wbG = { mid: { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 },
+            dist: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1,
+            s: v.s, tx: v.tx, ty: v.ty };
+    redrawBoard();
+    return;
+  }
+  if (list.length > 2 || wbGesturing) return;
+  if (moveMode || wbSpace || e.button === 1) { wbPanning = true; wbPanLast = wbLocal(e); return; }
+  wbDrawing = true;
+  wbStroke = { c: color, w: erase ? 40 : 4, e: erase, pts: [wbPos(e)] };
   wbStrokes().push(wbStroke);
   redrawBoard();
 });
 wbCv.addEventListener('pointermove', function (e) {
-  if (!wbDrawing || e.pointerId !== wbPointer) return;
+  if (!wbPointers[e.pointerId]) return;
   e.preventDefault();
+  wbPointers[e.pointerId] = wbLocal(e);
+  var v = wbView();
+  if (wbGesturing) {
+    var list = wbPtrList();
+    if (list.length < 2) return;
+    var mid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
+    var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
+    var ns = Math.min(8, Math.max(0.1, wbG.s * dist / wbG.dist));
+    var ratio = ns / wbG.s; // 起始中点下的世界点，始终钉在当前中点下
+    v.s = ns;
+    v.tx = mid.x - (wbG.mid.x - wbG.tx) * ratio;
+    v.ty = mid.y - (wbG.mid.y - wbG.ty) * ratio;
+    redrawBoard();
+    return;
+  }
+  if (wbPanning && wbPanLast) {
+    var p = wbLocal(e);
+    v.tx += p.x - wbPanLast.x; v.ty += p.y - wbPanLast.y;
+    wbPanLast = p;
+    redrawBoard();
+    return;
+  }
+  if (!wbDrawing || !wbStroke) return;
   wbStroke.pts.push(wbPos(e));
   redrawBoard();
 });
 function wbEnd(e) {
-  if (!wbDrawing || (e && e.pointerId !== wbPointer)) return;
-  if (e) e.preventDefault();
-  wbDrawing = false; wbStroke = null; wbPointer = null;
+  if (e) { e.preventDefault(); delete wbPointers[e.pointerId]; }
+  if (wbGesturing) {
+    if (wbPtrList().length < 2) { wbGesturing = false; wbG = null; saveWb(); } // 手势结束存视图
+    return;
+  }
+  if (wbPanning) { wbPanning = false; wbPanLast = null; saveWb(); return; }
+  if (!wbDrawing) return;
+  wbDrawing = false; wbStroke = null;
   saveWb();
 }
 wbCv.addEventListener('pointerup', wbEnd);
 wbCv.addEventListener('pointercancel', wbEnd);
+wbCv.addEventListener('wheel', function (e) {
+  if (!pdfDoc) return;
+  e.preventDefault();
+  var v = wbView(), p = wbLocal(e);
+  var ns = Math.min(8, Math.max(0.1, v.s * Math.exp(-e.deltaY * 0.0015)));
+  var ratio = ns / v.s;
+  v.tx = p.x - (p.x - v.tx) * ratio;
+  v.ty = p.y - (p.y - v.ty) * ratio;
+  v.s = ns;
+  redrawBoard(); saveWbSoon();
+}, { passive: false });
+document.addEventListener('keydown', function (e) {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) wbSpace = true;
+});
+document.addEventListener('keyup', function (e) { if (e.code === 'Space') wbSpace = false; });
 ['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
   wbCv.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
 });
-/* 白板草稿翻页/新增/删除；撤销/清空只作用于当前草稿 */
-$('wbPrevBtn').onclick = function () { var set = wbSet(); if (set.cur > 0) { set.cur--; redrawBoard(); saveWb(); } };
-$('wbNextBtn').onclick = function () { var set = wbSet(); if (set.cur < set.pages.length - 1) { set.cur++; redrawBoard(); saveWb(); } };
-$('wbAddBtn').onclick = function () {
-  var set = wbSet();
-  set.pages.splice(set.cur + 1, 0, []); // 当前草稿后插入空白页（当前为空/末页也允许）
-  set.cur++;
-  redrawBoard(); saveWb();
-};
-$('wbDelBtn').onclick = function () {
-  var set = wbSet();
-  if (set.pages.length <= 1) return;
-  if (!confirm(I18N[LANG].confirmWbDel)) return;
-  set.pages.splice(set.cur, 1);
-  if (set.cur >= set.pages.length) set.cur = set.pages.length - 1;
-  redrawBoard(); saveWb();
-};
+/* 白板右上角小工具：撤销/清空只作用于这张草纸 */
 $('wbUndoBtn').onclick = function () { wbStrokes().pop(); redrawBoard(); saveWb(); };
+$('wbBgBtn').onclick = function () {
+  var modes = ['', 'bg-white', 'bg-lines'];
+  wbBgMode = modes[(modes.indexOf(wbBgMode) + 1) % modes.length];
+  try { localStorage.setItem('wbBgMode', wbBgMode); } catch (e) {}
+  applyWbBgClass(); redrawBoard();
+};
+applyWbBgClass();
+$('wbHomeBtn').onclick = function () { // 回到原点：默认缩放/位置
+  wbPage().view = wbDefaultView();
+  redrawBoard(); saveWb();
+};
 $('wbClearBtn').onclick = function () {
   if (!confirm(I18N[LANG].confirmWbClear)) return;
-  var set = wbSet(); set.pages[set.cur] = []; redrawBoard(); saveWb();
+  wbPage().strokes = []; redrawBoard(); saveWb(); // 清空笔迹，视图不动
 };
 
 function setMode(m) {
@@ -487,26 +749,47 @@ function setMode(m) {
   $('penBtn').classList.toggle('on', m === 'pen');
   $('eraserBtn').classList.toggle('on', m === 'erase');
   $('moveBtn').classList.toggle('on', m === 'move');
+  $('boardCanvas').style.cursor = m === 'move' ? 'grab' : 'crosshair';
 }
 $('penBtn').onclick = function () { setMode('pen'); };
 $('eraserBtn').onclick = function () { setMode('erase'); };
 $('moveBtn').onclick = function () { setMode('move'); };
 Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (d) {
-  d.onclick = function () { color = d.getAttribute('data-c'); $('penBtn').onclick(); };
+  d.onclick = function () {
+    color = d.getAttribute('data-c');
+    Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (x) {
+      x.classList.toggle('on', x === d);
+    });
+    $('penBtn').onclick();
+  };
 });
-$('undoBtn').onclick = function () { pageStrokes().pop(); redrawStrokes(); saveStrokes(); };
+$('undoBtn').onclick = function () { pageStrokes().pop(); redrawStrokes(); saveStrokes(); }; // 当前页
 $('clearBtn').onclick = function () {
   if (!confirm(I18N[LANG].confirmClear)) return;
   strokesByPage[pageNum] = []; redrawStrokes(); saveStrokes();
 };
-$('prevBtn').onclick = function () { if (pageNum > 1) { pageNum--; renderPage(pageNum); } };
-$('nextBtn').onclick = function () { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; renderPage(pageNum); } };
-$('zoomIn').onclick = function () { zoom = Math.min(3, zoom * 1.25); renderPage(pageNum); };
-$('zoomOut').onclick = function () { zoom = Math.max(0.5, zoom / 1.25); renderPage(pageNum); };
+/* dock 收起/展开，状态记住 */
+var dockCollapsed = localStorage.getItem('studyDockCollapsed') === '1';
+function applyDock() {
+  $('toolbar').style.display = pdfDoc && !dockCollapsed ? 'flex' : 'none';
+  $('dockShowBtn').style.display = pdfDoc && dockCollapsed ? 'flex' : 'none';
+}
+$('dockHideBtn').onclick = function () {
+  dockCollapsed = true; try { localStorage.setItem('studyDockCollapsed', '1'); } catch (e) {} applyDock();
+};
+$('dockShowBtn').onclick = function () {
+  dockCollapsed = false; try { localStorage.setItem('studyDockCollapsed', '0'); } catch (e) {} applyDock();
+};
+$('prevBtn').onclick = function () { goToPage(pageNum - 1, true); };
+$('nextBtn').onclick = function () { goToPage(pageNum + 1, true); };
+$('pageInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { goToPage(parseInt(this.value, 10) || pageNum, false); this.blur(); }
+});
+$('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
 window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function () { if (pdfDoc) { renderPage(pageNum); sizeBoard(); redrawBoard(); } }, 250);
+  resizeTimer = setTimeout(function () { if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } }, 250);
 });
 
 applyLang();
@@ -528,18 +811,5 @@ if (urlParam) {
 }
 </script>
 
-<script>
-(function () {
-  var modes = ['', 'bg-white', 'bg-lines'];
-  var cur = localStorage.getItem('wbBgMode') || '';
-  var wrap = document.getElementById('boardWrap');
-  function apply() { wrap.classList.remove('bg-white', 'bg-lines'); if (cur) wrap.classList.add(cur); }
-  apply();
-  document.getElementById('wbBgBtn').onclick = function () {
-    cur = modes[(modes.indexOf(cur) + 1) % modes.length];
-    localStorage.setItem('wbBgMode', cur); apply();
-  };
-})();
-</script>
 </body>
 </html>
