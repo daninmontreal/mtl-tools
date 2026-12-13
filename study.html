@@ -51,6 +51,8 @@
   #boardWrap.bg-lines { background-image: repeating-linear-gradient(to bottom, transparent 0 35px, rgba(30,64,175,.16) 35px 36px);
     background-size: auto; }
   body.board-on #boardWrap.on { display: block; }
+  body.board-left #boardWrap { order: -1; }
+  @media (max-width: 899px) { body.board-left #boardWrap { order: -1; } }
   #boardCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none;
     cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .boardtools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 2;
@@ -83,6 +85,7 @@
     <button id="eraserBtn"></button>
     <button id="moveBtn"></button>
     <button id="boardBtn"></button>
+    <button id="swapBtn"></button>
     <button class="dot" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
     <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
     <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
@@ -125,11 +128,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 var I18N = {
-  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草稿', confirmWbClear: '清空这张草稿？', draft: '草稿', wbAdd: '新增草稿页', wbDel: '删除这张草稿', wbBg: '背景', confirmWbDel: '删除这张草稿？', undo: '↩ 撤销',
+  zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草稿', confirmWbClear: '清空这张草稿？', draft: '草稿', wbAdd: '新增草稿页', wbDel: '删除这张草稿', wbBg: '背景', confirmWbDel: '删除这张草稿？', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
     saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？' },
-  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', boardLabel: '🧮 Whiteboard', wbClear: 'Clear draft', confirmWbClear: 'Clear this draft page?', draft: 'Draft', wbAdd: 'Add draft page', wbDel: 'Delete this draft', wbBg: 'Background', confirmWbDel: 'Delete this draft page?', undo: '↩ Undo',
+  en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear draft', confirmWbClear: 'Clear this draft page?', draft: 'Draft', wbAdd: 'Add draft page', wbDel: 'Delete this draft', wbBg: 'Background', confirmWbDel: 'Delete this draft page?', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
     saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?' }
@@ -200,7 +203,7 @@ function applyLang() {
   if (!fileKey) $('ptitle').textContent = d.title;
   document.title = d.title;
   $('penBtn').textContent = d.pen; $('eraserBtn').textContent = d.eraser; $('moveBtn').textContent = d.move;
-  $('boardBtn').textContent = d.board; $('boardLabel').textContent = d.boardLabel;
+  $('boardBtn').textContent = d.board; $('swapBtn').textContent = d.swap; $('boardLabel').textContent = d.boardLabel;
   $('wbUndoBtn').textContent = d.undo; $('wbClearBtn').textContent = d.wbClear; $('wbBgBtn').textContent = d.wbBg;
   updateWbTools();
   $('undoBtn').textContent = d.undo; $('clearBtn').textContent = d.clear;
@@ -414,6 +417,14 @@ function setBoard(on) {
   }
 }
 $('boardBtn').onclick = function () { setBoard(!boardOn); };
+function setSwap(left) {
+  document.body.classList.toggle('board-left', left);
+  $('swapBtn').classList.toggle('on', left);
+  try { localStorage.setItem('boardLeft', left ? '1' : '0'); } catch (e) {}
+  if (boardOn) { if (typeof sizeBoard === 'function') sizeBoard(); if (pdfDoc) renderPage(pageNum); }
+}
+$('swapBtn').onclick = function () { setSwap(!document.body.classList.contains('board-left')); };
+setSwap(localStorage.getItem('boardLeft') === '1');
 /* 白板书写：单指，沿用工具栏颜色与橡皮模式（移动模式下白板仍按笔处理）；
    工具栏撤销/清空只管 PDF 页，白板用自己右上角的按钮 */
 var wbCv = $('boardCanvas'), wbDrawing = false, wbStroke = null, wbPointer = null;
