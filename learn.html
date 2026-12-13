@@ -55,13 +55,13 @@ var I18N = {
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
     files: '个文件', mathLinks: '🔢 数学习题（点开直接书写）',
-    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
+    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
   en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
     files: 'files', mathLinks: '🔢 Math exercises (tap to write)',
-    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
+    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var TREE = null; // null=加载中, 'fail', 或节点对象
@@ -126,7 +126,7 @@ function render() {
 /* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
    AQJM 用静态索引 math-links.json（原站无公开 API，定期重新生成）。 */
 var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
-var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null;
+var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null, DOCM = null;
 function pdfRow(url, name) {
   return '<a class="row" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
     '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + '</span></a>';
@@ -178,6 +178,23 @@ function renderMath() {
     });
     html += '<a class="row" href="https://lamagiedesmaths.ulaval.ca/championnat/questionnaires-des-annees-anterieures" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + d.site + ' lamagiedesmaths.ulaval.ca</span></a></div>';
   }
+  html += folderRow('docm', d.docm, DOCM ? DOCM.docm.length + ' ' + d.files : '');
+  if (MATH_OPEN.docm) {
+    html += '<div class="kids">';
+    if (!DOCM) html += '<div class="empty">' + d.loading + '</div>';
+    else DOCM.docm.forEach(function (yr) {
+      html += folderRow('d:' + yr.title, yr.title, yr.items.length + ' ' + d.files);
+      if (MATH_OPEN['d:' + yr.title]) {
+        html += '<div class="kids">';
+        yr.items.forEach(function (it) {
+          var name = 'COMC ' + yr.title + ' ' + it.label + ' · ' + (it.kind === 'answers' ? d.answers : d.questions);
+          html += pdfRow(it.url, name);
+        });
+        html += '</div>';
+      }
+    });
+    html += '<a class="row" href="https://cms.math.ca/competitions/comc/" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ ' + d.site + ' cms.math.ca</span></a></div>';
+  }
   var el = document.getElementById('mathLinks');
   el.innerHTML = html;
   el.querySelectorAll('[data-math]').forEach(function (row) {
@@ -207,6 +224,12 @@ function loadMath(key) {
         })
         .catch(function () { K_ITEMS[y] = 'fail'; renderMath(); });
     }
+  }
+  if (key === 'docm' && !DOCM) {
+    fetch('docm-links.json', { cache: 'no-cache' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { DOCM = j; renderMath(); })
+      .catch(function () { DOCM = { docm: [] }; renderMath(); });
   }
   if (key === 'aqjm' && !AQJM) {
     fetch('math-links.json', { cache: 'no-cache' })

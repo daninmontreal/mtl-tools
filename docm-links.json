@@ -1,0 +1,736 @@
+{
+ "generated": "2026-12-13",
+ "source": "https://cms.math.ca/competitions/comc/",
+ "docm": [
+  {
+   "title": "2026",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2026/11/COMC-2026-Problems-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2026/11/DOCM-2026-Problemes-fr.pdf"
+    },
+    {
+     "label": "中文",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2026/11/COMC-2026-Problems-zh.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2025",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2025/11/COMC2025-DOWNLOADABLE-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2026/03/COMC2025-official-solutions-final.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2024",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/11/COMC2024-problems.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2025/01/COMC2024-official-solutions.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2023",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2023/11/COMC2023-exam.pdf.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/01/comc2023-official-solutions-en.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2022",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2023/01/COMC2022-Problem-Set.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2023/01/COMC2022-official-solutions-en.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2021",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2021-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2021-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2021-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2021-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2020",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2020-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2020-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2020-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2020-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2019",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2019-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2019-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2019-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2019-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2018",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2018-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2018-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2018-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2018-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2017",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2017-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2017-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2017-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2017-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2016",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2016-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2016-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2016-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2016-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2015",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2015-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2015-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2015-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2015-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2014",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2014-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2014-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2014-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2014-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2013",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2013-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2013-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2013-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2013-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2012",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2012-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2012-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2012-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2012-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2011",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2011-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2011-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2011-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2011-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2010",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2010-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2010-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2010-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2010-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2009",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2009-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2009-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2009-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2009-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2008",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2008-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2008-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2008-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2008-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2007",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2007-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2007-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2007-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2007-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2006",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2006-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2006-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2006-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2006-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2005",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2005-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2005-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2005-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2005-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2004",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2004-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2004-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2004-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2004-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2003",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2003-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2003-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2003-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2003-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2002",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2002-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2002-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2002-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2002-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2001",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2001-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2001-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2001-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2001-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "2000",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2000-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc2000-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2000-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm2000-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "1999",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1999-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1999-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1999-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1999-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "1998",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1998-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1998-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1998-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1998-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "1997",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1997-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1997-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1997-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1997-solutions-officielles-fr.pdf"
+    }
+   ]
+  },
+  {
+   "title": "1996",
+   "items": [
+    {
+     "label": "EN",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1996-exam-en.pdf"
+    },
+    {
+     "label": "EN",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/comc1996-official-solutions-en.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "questions",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1996-examen-fr.pdf"
+    },
+    {
+     "label": "FR",
+     "kind": "answers",
+     "url": "https://cms.math.ca/wp-content/uploads/2024/06/docm1996-solutions-officielles-fr.pdf"
+    }
+   ]
+  }
+ ]
+}
