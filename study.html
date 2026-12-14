@@ -1375,7 +1375,8 @@ $('dockShowBtn').onclick = function () {
 };
 /* 下一个文档：learn.html 点击时把同级列表存 sessionStorage studyDocListV1；
    直接打开 study/ 文件时兜底查 GitHub 目录树取同文件夹兄弟文件。
-   同时记上次打开 studyLastDocV1，learn.html 文件名后显示绿点 */
+   打开文档（含 ⏭ 跳转到达）时记进度：全局最近 studyLastDocV1 +
+   所属目录 studyLastDocMapV1{目录:{key,at}}，learn.html 每目录一个绿点 */
 var docList = [], docIndex = -1;
 function currentDocKey() {
   var q = new URLSearchParams(location.search);
@@ -1390,13 +1391,29 @@ function updateNextDocBtn() {
   btn.title = I18N[LANG].nextDoc + (next.label ? '：' + next.label : '');
   btn.setAttribute('aria-label', btn.title);
 }
+function dirIdForKey(key) { // 能从 key 本身推出目录的（其余靠同级列表里的 dir）
+  if (key.indexOf('file:') === 0) return key.slice(5).split('/').slice(0, -1).join('/');
+  var km = key.match(/^url:https:\/\/docs\.mathkangaroo\.ca\/samples\/(\d{4})\//);
+  if (km) return 'k:' + km[1];
+  if (key.indexOf('url:https://eduscol.education.gouv.fr/') === 0) return 'textbooks';
+  return '';
+}
+function recordLastDoc(dirId, key) {
+  try { localStorage.setItem('studyLastDocV1', key); } catch (e) {}
+  if (!dirId) return;
+  try {
+    var map = JSON.parse(localStorage.getItem('studyLastDocMapV1') || '{}') || {};
+    map[dirId] = { key: key, at: Date.now() };
+    localStorage.setItem('studyLastDocMapV1', JSON.stringify(map));
+  } catch (e) {}
+}
 function loadDocContext() {
   var key = currentDocKey();
   if (!key) return;
-  try { localStorage.setItem('studyLastDocV1', key); } catch (e) {}
   try { docList = JSON.parse(sessionStorage.getItem('studyDocListV1') || '[]') || []; } catch (e) { docList = []; }
   docIndex = -1;
   docList.forEach(function (it, i) { if (it.key === key) docIndex = i; });
+  recordLastDoc((docIndex >= 0 && docList[docIndex].dir) || dirIdForKey(key), key);
   updateNextDocBtn();
   if (docIndex >= 0 || key.indexOf('file:') !== 0) return;
   var path = key.slice(5), dir = path.split('/').slice(0, -1).join('/');
@@ -1409,7 +1426,7 @@ function loadDocContext() {
       }).map(function (t) { return t.path; })
         .sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
       docList = sibs.map(function (pp) {
-        return { href: 'study.html?file=' + encodeURIComponent(pp), key: 'file:' + pp,
+        return { href: 'study.html?file=' + encodeURIComponent(pp), key: 'file:' + pp, dir: dir,
                  label: pp.split('/').pop().replace(/\.pdf$/i, '') };
       });
       docList.forEach(function (it, i) { if (it.key === key) docIndex = i; });
