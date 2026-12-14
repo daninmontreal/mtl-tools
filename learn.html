@@ -24,6 +24,7 @@
   .row:last-child { border-bottom: 0; }
   .row .arrow { color: #2dd4bf; font-size: 13px; width: 16px; text-align: center; flex: none; }
   .row .nm { flex: 1; word-break: break-all; }
+  .lastdot { color: #22c55e; font-size: 13px; flex: none; }
   .row .cnt { font-size: 12px; color: rgba(230,244,255,.55); flex: none; }
   .kids { margin-left: 22px; border-left: 1px solid rgba(45,212,191,.25); padding-left: 6px; }
   .empty { padding: 18px; color: rgba(230,244,255,.65); font-size: 14px; text-align: center; }
@@ -59,13 +60,13 @@ var I18N = {
     loading: '正在读取目录…',
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
-    files: '个文件', mathLinks: '🔢 数学习题（点开直接书写）',
+    files: '个文件', lastOpened: '上次打开', mathLinks: '🔢 数学习题（点开直接书写）',
     kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）', textbooks: '📖 教材（开放版权，点开直接书写）', cycle4: '🇫🇷 Sésamath 数学教材 Cycle 4（5e–3e）', cahier4e: '✏️ Sésamath 练习册 4e', cahier3e: '✏️ Sésamath 练习册 3e', ce1: '🧒 Éd­uscol CE1 数学练习（2 年级）', cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
   en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF', board: '🧮 Whiteboard (infinite sheet)',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
-    files: 'files', mathLinks: '🔢 Math exercises (tap to write)',
+    files: 'files', lastOpened: 'Last opened', mathLinks: '🔢 Math exercises (tap to write)',
     kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)', textbooks: '📖 Textbooks (open licence, tap to write)', cycle4: '🇫🇷 Sésamath math textbook Cycle 4 (5e–3e)', cahier4e: '✏️ Sésamath workbook 4e', cahier3e: '✏️ Sésamath workbook 3e', ce1: '🧒 Éd­uscol CE1 math fiche (grade 2)', cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
@@ -73,6 +74,37 @@ var TREE = null; // null=加载中, 'fail', 或节点对象
 var OPEN = {};   // 文件夹展开状态 path->true
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function lastDocKey() { try { return localStorage.getItem('studyLastDocV1') || ''; } catch (e) { return ''; } }
+function dotHtml(key) {
+  return key && key === lastDocKey()
+    ? ' <span class="lastdot" title="' + esc(I18N[LANG].lastOpened) + '" aria-label="' + esc(I18N[LANG].lastOpened) + '">●</span>' : '';
+}
+function docKeyFromHref(href) {
+  var q = new URLSearchParams((href.split('?')[1] || ''));
+  if (q.get('file')) return 'file:' + q.get('file');
+  if (q.get('url')) return 'url:' + q.get('url');
+  return '';
+}
+/* 点击文档时把同级列表（同一文件夹/年份/章节的直接子行）存入 sessionStorage，
+   study.html 的「下一个文档」据此跳转；同时记上次打开（绿点） */
+function bindDocLinks(root) {
+  if (!root) return;
+  root.querySelectorAll('a.row[href^="study.html?"]').forEach(function (a) {
+    a.onclick = function () {
+      var parent = a.parentElement;
+      var sibs = Array.prototype.filter.call(parent.children, function (el) {
+        return el.matches && el.matches('a.row[href^="study.html?"]');
+      });
+      var items = sibs.map(function (el) {
+        var href = el.getAttribute('href');
+        return { href: href, key: docKeyFromHref(href),
+                 label: el.textContent.replace(/[📄●]/g, '').trim() };
+      });
+      try { sessionStorage.setItem('studyDocListV1', JSON.stringify(items)); } catch (e) {}
+      try { localStorage.setItem('studyLastDocV1', docKeyFromHref(a.getAttribute('href'))); } catch (e) {}
+    };
+  });
+}
 function buildTree(paths) {
   var root = { name: ROOT, path: ROOT, dirs: {}, files: [] };
   paths.forEach(function (p) {
@@ -103,7 +135,7 @@ function renderNode(node, depth) {
   });
   node.files.slice().sort(function (a, b) { return sortNames(a.name, b.name); }).forEach(function (f) {
     html += '<a class="row" href="study.html?file=' + encodeURIComponent(f.path) + '">' +
-      '<span class="arrow"></span><span class="nm">📄 ' + esc(f.name.replace(/\.pdf$/i, '')) + '</span></a>';
+      '<span class="arrow"></span><span class="nm">📄 ' + esc(f.name.replace(/\.pdf$/i, '')) + dotHtml('file:' + f.path) + '</span></a>';
   });
   return html;
 }
@@ -131,6 +163,7 @@ function render() {
   el.querySelectorAll('[data-dir]').forEach(function (row) {
     row.onclick = function () { var p = row.getAttribute('data-dir'); OPEN[p] = !OPEN[p]; render(); };
   });
+  bindDocLinks(el);
 }
 
 /* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
@@ -139,7 +172,7 @@ var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
 var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null, DOCM = null;
 function pdfRow(url, name) {
   return '<a class="row" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
-    '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + '</span></a>';
+    '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + dotHtml('url:' + url) + '</span></a>';
 }
 function folderRow(key, label, cnt) {
   var open = !!MATH_OPEN[key];
@@ -215,6 +248,7 @@ function renderMath() {
       renderMath();
     };
   });
+  bindDocLinks(el);
 }
 
 /* 物理竞赛：CAP 历年题用静态索引 physics-links.json（UBC 物理系 outreach 官方页，
@@ -256,6 +290,7 @@ function renderPhysics() {
       renderPhysics();
     };
   });
+  bindDocLinks(el);
 }
 
 /* 教材：Sésamath（GNU FDL / CC BY-SA）分章小 PDF 用静态索引 textbooks-links.json，
@@ -301,6 +336,7 @@ function renderTextbooks() {
       renderTextbooks();
     };
   });
+  bindDocLinks(el);
 }
 function loadMath(key) {
   if (key === 'kangaroo' && K_YEARS === null) {
