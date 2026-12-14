@@ -25,6 +25,11 @@
   .row .arrow { color: #2dd4bf; font-size: 13px; width: 16px; text-align: center; flex: none; }
   .row .nm { flex: 1; word-break: break-all; }
   .lastdot { color: #22c55e; font-size: 13px; flex: none; }
+  .row.located { border-radius: 10px; animation: locatePulse 1.8s ease-out; }
+  @keyframes locatePulse {
+    0%, 35% { background: rgba(45,212,191,.45); }
+    100% { background: transparent; }
+  }
   .row .cnt { font-size: 12px; color: rgba(230,244,255,.55); flex: none; }
   .kids { margin-left: 22px; border-left: 1px solid rgba(45,212,191,.25); padding-left: 6px; }
   .empty { padding: 18px; color: rgba(230,244,255,.65); font-size: 14px; text-align: center; }
@@ -75,8 +80,46 @@ var OPEN = {};   // 文件夹展开状态 path->true
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function lastDocKey() { try { return localStorage.getItem('studyLastDocV1') || ''; } catch (e) { return ''; } }
-function dotHtml(key) {
-  return key && key === lastDocKey()
+/* 每目录进度：studyLastDocMapV1 = { 目录id: {key, at} }，每个目录各自记最后打开的文档，
+   绿点因此可以有多个（一目录一个）；studyLastDocV1 保留为全局最近打开。
+   目录id = 直接父文件夹：study 子文件夹路径 / k:年份（袋鼠杯）/ a:届（AQJM）/
+   d:年（DOCM）/ c:年（CAP）/ 教材组:章节 / textbooks（CE1 常驻行）。 */
+var LAST_MAP = {};
+try { LAST_MAP = JSON.parse(localStorage.getItem('studyLastDocMapV1') || '{}') || {}; } catch (e) { LAST_MAP = {}; }
+function saveLastMap() { try { localStorage.setItem('studyLastDocMapV1', JSON.stringify(LAST_MAP)); } catch (e) {} }
+function dirIdForKey(key) { // 能从 key 本身推出目录的（其余外部文档靠索引查找，见 prepareLocate）
+  if (key.indexOf('file:') === 0) return key.slice(5).split('/').slice(0, -1).join('/');
+  var km = key.match(/^url:https:\/\/docs\.mathkangaroo\.ca\/samples\/(\d{4})\//);
+  if (km) return 'k:' + km[1];
+  if (key.indexOf('url:https://eduscol.education.gouv.fr/') === 0) return 'textbooks';
+  return '';
+}
+function recordLastDoc(dirId, key) {
+  if (!key) return;
+  try { localStorage.setItem('studyLastDocV1', key); } catch (e) {}
+  if (dirId) { LAST_MAP[dirId] = { key: key, at: Date.now() }; saveLastMap(); }
+}
+(function migrateLastDoc() { // 旧版只有一个全局绿点：迁进它所属目录的进度
+  var g = lastDocKey();
+  if (!g) return;
+  for (var dir in LAST_MAP) if (LAST_MAP[dir] && LAST_MAP[dir].key === g) return;
+  var d = dirIdForKey(g);
+  if (d) { LAST_MAP[d] = { key: g, at: Date.now() }; saveLastMap(); }
+  /* 推不出目录的外部文档：prepareLocate 查索引找到时再迁 */
+})();
+function mostRecentKey() {
+  var g = lastDocKey();
+  if (g) return g;
+  var best = '', bestAt = -1;
+  for (var dir in LAST_MAP) {
+    var e = LAST_MAP[dir];
+    if (e && e.key && (e.at || 0) > bestAt) { bestAt = e.at || 0; best = e.key; }
+  }
+  return best;
+}
+function dotHtml(key, dirId) {
+  var e = dirId && LAST_MAP[dirId];
+  return e && e.key === key
     ? ' <span class="lastdot" title="' + esc(I18N[LANG].lastOpened) + '" aria-label="' + esc(I18N[LANG].lastOpened) + '">●</span>' : '';
 }
 function docKeyFromHref(href) {
@@ -85,8 +128,118 @@ function docKeyFromHref(href) {
   if (q.get('url')) return 'url:' + q.get('url');
   return '';
 }
+/* 初始定位：打开学习页时展开全局最近打开文档所在的文件夹链，滚动到它并闪一下；
+   其他目录不自动展开，各自的绿点手动展开时可见。
+   只在初次加载做；用户一旦手动操作（点/滚/按键）就取消，不打扰浏览；
+   文档不存在或数据迟迟不到，超时放弃，不迟到地拽滚动。 */
+var LOCATE_KEY = mostRecentKey();
+var LOCATE_ACTIVE = !!LOCATE_KEY;
+var locateTimer = null;
+function cancelLocate() {
+  LOCATE_ACTIVE = false;
+  if (locateTimer) { clearTimeout(locateTimer); locateTimer = null; }
+}
+['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (ev) {
+  document.addEventListener(ev, cancelLocate, { passive: true });
+});
+if (LOCATE_ACTIVE) setTimeout(cancelLocate, 10000);
+function scheduleLocate() {
+  if (!LOCATE_ACTIVE) return;
+  if (locateTimer) clearTimeout(locateTimer);
+  locateTimer = setTimeout(tryLocate, 60);
+}
+function tryLocate() {
+  locateTimer = null;
+  if (!LOCATE_ACTIVE) return;
+  var anchors = document.querySelectorAll('a.row[href^="study.html?"]');
+  for (var i = 0; i < anchors.length; i++) {
+    if (docKeyFromHref(anchors[i].getAttribute('href')) === LOCATE_KEY) {
+      var el = anchors[i];
+      cancelLocate();
+      el.classList.add('located');
+      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      setTimeout(function () { el.classList.remove('located'); }, 2000);
+      return;
+    }
+  }
+  /* 还没渲染出来（目录/索引异步加载中）：等下一次 render 再试 */
+}
+function migrateFound(dirId, key) { // 全局最近文档查到所属目录后补记该目录进度（旧数据迁移）
+  if (!LAST_MAP[dirId] || LAST_MAP[dirId].key !== key) {
+    LAST_MAP[dirId] = { key: key, at: Date.now() };
+    saveLastMap();
+  }
+}
+function prepareLocate() {
+  if (!LOCATE_ACTIVE) return;
+  if (LOCATE_KEY.indexOf('file:') === 0) {
+    var parts = LOCATE_KEY.slice(5).split('/'); // study/文件夹/.../文件.pdf
+    var p = parts[0];
+    for (var i = 1; i < parts.length - 1; i++) { p += '/' + parts[i]; OPEN[p] = true; }
+    return;
+  }
+  if (LOCATE_KEY.indexOf('url:') !== 0) return;
+  var url = LOCATE_KEY.slice(4);
+  var km = url.match(/^https:\/\/docs\.mathkangaroo\.ca\/samples\/(\d{4})\//);
+  if (km) { // 袋鼠杯：年份就在 URL 里
+    MATH_OPEN.kangaroo = true;
+    MATH_OPEN['k:' + km[1]] = true;
+    loadMath('kangaroo');
+    loadMath('k:' + km[1]);
+    return;
+  }
+  if (url.indexOf('https://eduscol.education.gouv.fr/') === 0) return; // CE1 行常驻显示，无需展开
+  /* 其余外部文档（AQJM/DOCM/CAP/教材）在静态索引里找它属于哪个文件夹，
+     找到就展开那条链；索引顺带加载好，文件夹行上的文件数也直接显示 */
+  fetch('math-links.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      AQJM = j;
+      (j.aqjm || []).forEach(function (yr) {
+        yr.items.forEach(function (it) {
+          if (j.base + it.file === url) { MATH_OPEN.aqjm = true; MATH_OPEN['a:' + yr.title] = true; migrateFound('a:' + yr.title, LOCATE_KEY); }
+        });
+      });
+      renderMath();
+    }).catch(function () {});
+  fetch('docm-links.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      DOCM = j;
+      (j.docm || []).forEach(function (yr) {
+        yr.items.forEach(function (it) {
+          if (it.url === url) { MATH_OPEN.docm = true; MATH_OPEN['d:' + yr.title] = true; migrateFound('d:' + yr.title, LOCATE_KEY); }
+        });
+      });
+      renderMath();
+    }).catch(function () {});
+  fetch('physics-links.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      CAP = j;
+      (j.cap || []).forEach(function (yr) {
+        yr.items.forEach(function (it) {
+          if (it.url === url) { PHYS_OPEN.cap = true; PHYS_OPEN['c:' + yr.title] = true; migrateFound('c:' + yr.title, LOCATE_KEY); }
+        });
+      });
+      renderPhysics();
+    }).catch(function () {});
+  fetch('textbooks-links.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      TB = j;
+      ['cycle4', 'cahier4e', 'cahier3e'].forEach(function (g) {
+        (j[g] || []).forEach(function (ch) {
+          ch.items.forEach(function (it) {
+            if (it.url === url) { TB_OPEN[g] = true; TB_OPEN[g + ':' + ch.title] = true; migrateFound(g + ':' + ch.title, LOCATE_KEY); }
+          });
+        });
+      });
+      renderTextbooks();
+    }).catch(function () {});
+}
 /* 点击文档时把同级列表（同一文件夹/年份/章节的直接子行）存入 sessionStorage，
-   study.html 的「下一个文档」据此跳转；同时记上次打开（绿点） */
+   study.html 的「下一个文档」据此跳转；同时记该目录进度 + 全局最近（绿点） */
 function bindDocLinks(root) {
   if (!root) return;
   root.querySelectorAll('a.row[href^="study.html?"]').forEach(function (a) {
@@ -97,11 +250,12 @@ function bindDocLinks(root) {
       });
       var items = sibs.map(function (el) {
         var href = el.getAttribute('href');
-        return { href: href, key: docKeyFromHref(href),
+        return { href: href, key: docKeyFromHref(href), dir: el.getAttribute('data-docdir') || '',
                  label: el.textContent.replace(/[📄●]/g, '').trim() };
       });
       try { sessionStorage.setItem('studyDocListV1', JSON.stringify(items)); } catch (e) {}
-      try { localStorage.setItem('studyLastDocV1', docKeyFromHref(a.getAttribute('href'))); } catch (e) {}
+      var key = docKeyFromHref(a.getAttribute('href'));
+      recordLastDoc(a.getAttribute('data-docdir') || dirIdForKey(key), key);
     };
   });
 }
@@ -134,8 +288,8 @@ function renderNode(node, depth) {
     if (open) html += '<div class="kids">' + renderNode(sub, depth + 1) + '</div>';
   });
   node.files.slice().sort(function (a, b) { return sortNames(a.name, b.name); }).forEach(function (f) {
-    html += '<a class="row" href="study.html?file=' + encodeURIComponent(f.path) + '">' +
-      '<span class="arrow"></span><span class="nm">📄 ' + esc(f.name.replace(/\.pdf$/i, '')) + dotHtml('file:' + f.path) + '</span></a>';
+    html += '<a class="row" data-docdir="' + esc(node.path) + '" href="study.html?file=' + encodeURIComponent(f.path) + '">' +
+      '<span class="arrow"></span><span class="nm">📄 ' + esc(f.name.replace(/\.pdf$/i, '')) + dotHtml('file:' + f.path, node.path) + '</span></a>';
   });
   return html;
 }
@@ -164,18 +318,19 @@ function render() {
     row.onclick = function () { var p = row.getAttribute('data-dir'); OPEN[p] = !OPEN[p]; render(); };
   });
   bindDocLinks(el);
+  scheduleLocate();
 }
 
 /* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
    AQJM 用静态索引 math-links.json（原站无公开 API，定期重新生成）。 */
 var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
 var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null, DOCM = null;
-function pdfRow(url, name) {
-  return '<a class="row" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
-    '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + dotHtml('url:' + url) + '</span></a>';
+function pdfRow(url, name, dirId) {
+  return '<a class="row" data-docdir="' + esc(dirId || '') + '" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
+    '<span class="arrow"></span><span class="nm">📄 ' + esc(name) + dotHtml('url:' + url, dirId) + '</span></a>';
 }
-function folderRow(key, label, cnt) {
-  var open = !!MATH_OPEN[key];
+function folderRow(key, label, cnt, openMap) {
+  var open = !!(openMap || MATH_OPEN)[key];
   return '<div class="row" data-math="' + esc(key) + '"><span class="arrow">' + (open ? '▾' : '▸') + '</span>' +
     '<span class="nm">' + (open ? '📂' : '📁') + ' ' + esc(label) + '</span>' +
     (cnt ? '<span class="cnt">' + esc(cnt) + '</span>' : '') + '</div>';
@@ -197,7 +352,7 @@ function renderMath() {
         else items.forEach(function (it) {
           var name = y + ' ' + (it.grades && it.grades !== 'unknown' ? d.grades + ' ' + it.grades : it.name.replace(/\.pdf$/i, '')) +
             ' · ' + it.lang.toUpperCase() + ' · ' + (/answer/i.test(it.type) ? d.answers : d.questions);
-          html += pdfRow('https://docs.mathkangaroo.ca/samples/' + y + '/' + it.name, name);
+          html += pdfRow('https://docs.mathkangaroo.ca/samples/' + y + '/' + it.name, name, 'k:' + y);
         });
         html += '</div>';
       }
@@ -214,7 +369,7 @@ function renderMath() {
         html += '<div class="kids">';
         yr.items.forEach(function (it) {
           var name = yr.title + ' ' + it.label + ' · ' + (it.kind === 'reponses' ? d.answers : d.questions);
-          html += pdfRow(AQJM.base + it.file, name);
+          html += pdfRow(AQJM.base + it.file, name, 'a:' + yr.title);
         });
         html += '</div>';
       }
@@ -231,7 +386,7 @@ function renderMath() {
         html += '<div class="kids">';
         yr.items.forEach(function (it) {
           var name = 'COMC ' + yr.title + ' ' + it.label + ' · ' + (it.kind === 'answers' ? d.answers : d.questions);
-          html += pdfRow(it.url, name);
+          html += pdfRow(it.url, name, 'd:' + yr.title);
         });
         html += '</div>';
       }
@@ -249,6 +404,7 @@ function renderMath() {
     };
   });
   bindDocLinks(el);
+  scheduleLocate();
 }
 
 /* 物理竞赛：CAP 历年题用静态索引 physics-links.json（UBC 物理系 outreach 官方页，
@@ -256,18 +412,18 @@ function renderMath() {
 var PHYS_OPEN = {}, CAP = null;
 function renderPhysics() {
   var d = I18N[LANG], html = '';
-  html += folderRow('cap', d.cap, CAP ? CAP.cap.length + ' ' + d.files : '');
+  html += folderRow('cap', d.cap, CAP ? CAP.cap.length + ' ' + d.files : '', PHYS_OPEN);
   if (PHYS_OPEN.cap) {
     html += '<div class="kids">';
     if (!CAP) html += '<div class="empty">' + d.loading + '</div>';
     else CAP.cap.forEach(function (yr) {
-      html += folderRow('c:' + yr.title, yr.title, yr.items.length + ' ' + d.files);
+      html += folderRow('c:' + yr.title, yr.title, yr.items.length + ' ' + d.files, PHYS_OPEN);
       if (PHYS_OPEN['c:' + yr.title]) {
         html += '<div class="kids">';
         yr.items.forEach(function (it) {
           var kind = it.kind === 'both' ? d.questions + ' + ' + d.answers
             : (it.kind === 'answers' ? d.answers : d.questions);
-          html += pdfRow(it.url, 'CAP ' + yr.title + ' ' + it.label + ' · ' + kind);
+          html += pdfRow(it.url, 'CAP ' + yr.title + ' ' + it.label + ' · ' + kind, 'c:' + yr.title);
         });
         html += '</div>';
       }
@@ -291,6 +447,7 @@ function renderPhysics() {
     };
   });
   bindDocLinks(el);
+  scheduleLocate();
 }
 
 /* 教材：Sésamath（GNU FDL / CC BY-SA）分章小 PDF 用静态索引 textbooks-links.json，
@@ -301,22 +458,22 @@ function renderTextbooks() {
   var d = I18N[LANG], html = '';
   [['cycle4', d.cycle4], ['cahier4e', d.cahier4e], ['cahier3e', d.cahier3e]].forEach(function (g) {
     var key = g[0], list = TB ? TB[key] : null;
-    html += folderRow(key, g[1], list ? list.length + ' ' + d.files : '');
+    html += folderRow(key, g[1], list ? list.length + ' ' + d.files : '', TB_OPEN);
     if (TB_OPEN[key]) {
       html += '<div class="kids">';
       if (!TB) html += '<div class="empty">' + d.loading + '</div>';
       else list.forEach(function (ch) {
-        html += folderRow(key + ':' + ch.title, ch.title, ch.items.length + ' ' + d.files);
+        html += folderRow(key + ':' + ch.title, ch.title, ch.items.length + ' ' + d.files, TB_OPEN);
         if (TB_OPEN[key + ':' + ch.title]) {
           html += '<div class="kids">';
-          ch.items.forEach(function (it) { html += pdfRow(it.url, ch.title + ' · ' + it.label); });
+          ch.items.forEach(function (it) { html += pdfRow(it.url, ch.title + ' · ' + it.label, key + ':' + ch.title); });
           html += '</div>';
         }
       });
       html += '</div>';
     }
   });
-  html += pdfRow('https://eduscol.education.gouv.fr/sites/default/files/document/ev22-ce1-maths-nombres-calculs-mentalementpdf-95469.pdf', d.ce1);
+  html += pdfRow('https://eduscol.education.gouv.fr/sites/default/files/document/ev22-ce1-maths-nombres-calculs-mentalementpdf-95469.pdf', d.ce1, 'textbooks');
   html += '<a class="row" href="https://openstax.org/details/books/elementary-algebra-2e" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ OpenStax Elementary Algebra 2e (EN)</span></a>';
   html += '<a class="row" href="https://openstax.org/details/books/physics" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ OpenStax High School Physics (EN)</span></a>';
   html += '<a class="row" href="https://cemc.uwaterloo.ca/resources/courseware/grade-7-8-mathematics" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ CEMC Waterloo 7/8 年级数学课程 (EN)</span></a>';
@@ -337,6 +494,7 @@ function renderTextbooks() {
     };
   });
   bindDocLinks(el);
+  scheduleLocate();
 }
 function loadMath(key) {
   if (key === 'kangaroo' && K_YEARS === null) {
@@ -372,6 +530,7 @@ function loadMath(key) {
 }
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
 document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+prepareLocate();
 render();
 (function load() {
   var cacheKey = 'learnTreeCacheV1';
