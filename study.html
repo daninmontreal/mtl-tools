@@ -259,24 +259,46 @@ function smoothPress(cur, e) { // 低通平滑，防压力抖动造成线宽毛�
   return r == null ? null : (cur == null ? r : cur + (r - cur) * 0.5);
 }
 function withPress(pt, p) { if (p != null) pt.push(Math.round(p * 100) / 100); return pt; }
-/* 防误触（手掌）：pen 落笔期间及抬笔后 800ms 内，touch 一律忽略——
-   不起笔、不计入双指手势、不取消 pen 笔画（手掌压屏画出的杂线就是这么来的）；
-   接触面积过大（width/height > 60px；iPad 上手指/拇指接触面可达 45-55px，
-   阈值太低会把手指误判手掌、整块板写不出字，手掌接触面通常 80px+）也判手掌，
-   没 pen 时同样忽略。纯手指使用不受影响：单指书写、双指平移/捏合照常。
-   pen 全局跟踪，PDF 侧写字时手掌压到白板侧也忽略，反之亦然 */
+/* 防误触（手掌）：只在 pen 落笔期间及抬笔后 800ms 内忽略 touch——
+   不起笔、不计入双指手势、不取消 pen 笔画（手掌压屏画出的杂线就是这么来的）。
+   不用接触面积判手掌：Safari 的 PointerEvent width/height 对手指不可靠，
+   会把手指整笔误杀（iPad 上手指写不出、只能用笔就是这么来的）；
+   没有 pen 活跃/刚抬笔时，手指书写、双指平移/捏合一律照常。
+   pen 全局跟踪，PDF 侧写字时手掌压到白板侧也忽略，反之亦然。
+   penActive 存时间戳并过期清理 + 全局 pointerup/cancel 兜底：Safari 上
+   setPointerCapture 偶尔失效、抬笔事件落到别处时，不会把 penActive 卡死
+   导致之后所有手指触摸被永久忽略 */
 var penActive = {}, lastPenAt = -1e9;
 function penSeen(e) {
-  if (e.pointerType === 'pen') { penActive[e.pointerId] = 1; lastPenAt = performance.now(); }
+  if (e.pointerType === 'pen') { penActive[e.pointerId] = performance.now(); lastPenAt = performance.now(); }
 }
 function penGone(e) {
   if (e && e.pointerType === 'pen') { delete penActive[e.pointerId]; lastPenAt = performance.now(); }
 }
+function penBusy() { // 有 pen 正落笔（15 秒无 move 的残留记录视为已抬笔，清掉）
+  var now = performance.now(), busy = false;
+  Object.keys(penActive).forEach(function (k) {
+    if (now - penActive[k] > 15000) delete penActive[k]; else busy = true;
+  });
+  return busy;
+}
 function isPalmTouch(e) {
   if (e.pointerType !== 'touch') return false;
-  if ((e.width || 0) > 60 || (e.height || 0) > 60) return true;
-  return Object.keys(penActive).length > 0 || performance.now() - lastPenAt < 800;
+  return penBusy() || performance.now() - lastPenAt < 800;
 }
+window.addEventListener('pointerup', function (e) {
+  penGone(e);
+  /* 抬起事件没落到画布/页面上（capture 失效）时也把笔画干净结束，
+     否则 wbDrawing/drawing 卡死，之后手指落下会被当成双指手势 */
+  if (typeof wbPointers !== 'undefined' && wbPointers[e.pointerId] && typeof wbEnd === 'function') wbEnd(e);
+  if (typeof pointers !== 'undefined' && pointers[e.pointerId] && typeof endStroke === 'function') endStroke(e);
+}, true);
+window.addEventListener('pointercancel', function (e) {
+  penGone(e);
+  if (typeof wbPointers !== 'undefined' && wbPointers[e.pointerId] && typeof wbEnd === 'function') wbEnd(e);
+  if (typeof pointers !== 'undefined' && pointers[e.pointerId] && typeof endStroke === 'function') endStroke(e);
+}, true);
+window.addEventListener('blur', function () { penActive = {}; });
 /* 手掌先落、pen 后到：取消并删除进行中的 touch 笔画、干净结束 touch 手势，
    pen 接管。PDF/白板两侧都清（手掌压在另一侧也算）；被清掉的 touch
    之后 move/up 都因未跟踪被忽略，不会干扰 pen */
@@ -723,6 +745,7 @@ stageEl.addEventListener('pointerdown', function (e) {
   drawSegmentFor(drawPage, curStroke, curStroke.pts[0], curStroke.pts[0]);
 });
 stageEl.addEventListener('pointermove', function (e) {
+  if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
   if (!pointers[e.pointerId]) return;
   e.preventDefault();
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType };
@@ -999,6 +1022,7 @@ wbCv.addEventListener('pointerdown', function (e) {
   wbSegment(wbStroke, wbStroke.pts[0], wbStroke.pts[0]);
 });
 wbCv.addEventListener('pointermove', function (e) {
+  if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
   if (!wbPointers[e.pointerId]) return;
   e.preventDefault();
   wbPointers[e.pointerId] = wbLocal(e);
