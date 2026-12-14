@@ -96,6 +96,13 @@
     white-space: normal;
   }
   .cand .csub { color: rgba(255,255,255,.55); font-size: 12.5px; font-weight: 400; }
+  .next-item { border-top: 1px solid rgba(255,255,255,.1); padding: 10px 0 4px; }
+  .next-item:first-of-type { border-top: none; }
+  .next-item.hl { background: rgba(45,212,191,.1); border: 1px solid rgba(45,212,191,.45); border-radius: 14px; padding: 12px 14px; margin: 6px 0; }
+  .next-vs { font-size: 16px; font-weight: 700; line-height: 1.5; }
+  .next-vs .opp { color: #5eead4; cursor: pointer; }
+  .next-meta { color: rgba(255,255,255,.6); font-size: 13px; line-height: 1.6; }
+  .next-note { color: rgba(255,255,255,.55); font-size: 13px; line-height: 1.6; }
   .h2h-score { font-size: 16px; font-weight: 700; margin: 10px 0 4px; line-height: 1.5; }
   .h2h-note { color: rgba(255,255,255,.55); font-size: 12.5px; margin: 4px 0; line-height: 1.55; }
   .more-row { text-align: center; margin-top: 12px; }
@@ -139,6 +146,11 @@
     <div class="chiprow" id="statChips"></div>
     <div id="formRow" class="formrow"></div>
     <div id="titlesBox" class="titles"></div>
+  </section>
+
+  <section id="nextCard" class="card hidden">
+    <div class="card-title" id="nextTitle">⏭ 下一场比赛</div>
+    <div id="nextBody"><div class="next-note"></div></div>
   </section>
 
   <section id="h2hCard" class="card hidden">
@@ -207,7 +219,15 @@ var STR = {
     h2hFail: '交手记录加载失败：{0}',
     oppSearching: '搜索对手中…', oppNotFound: '找不到这位对手',
     oppMany: '找到多位同名选手，点选一位',
-    oppSearchFail: '搜索对手失败：{0}'
+    oppSearchFail: '搜索对手失败：{0}',
+    nextTitle: '⏭ 下一场比赛',
+    nextScanning: '正在扫描未来 45 天赛事…（{0}/{1}）',
+    nextNone: '暂无即将比赛（未来 45 天魁省 14/16/18 岁组赛事中未找到报名记录）',
+    nextEnteredNoDraw: '已报名，签表未出',
+    nextEnteredDone: '已报名，该站暂无未打比赛',
+    nextNotPlanned: '时间尚未排定',
+    nextVs: 'vs {0}',
+    nextFail: '下一场扫描失败：{0}'
   },
   en: {
     back: '‹ Back', title: '🎾 Tennis Lookup',
@@ -247,7 +267,15 @@ var STR = {
     h2hFail: 'Head-to-head load failed: {0}',
     oppSearching: 'Searching for opponent…', oppNotFound: 'Opponent not found',
     oppMany: 'Multiple players share that name — tap one',
-    oppSearchFail: 'Opponent search failed: {0}'
+    oppSearchFail: 'Opponent search failed: {0}',
+    nextTitle: '⏭ Next match',
+    nextScanning: 'Scanning tournaments in the next 45 days… ({0}/{1})',
+    nextNone: 'No upcoming match (not entered in any Québec U14/U16/U18 event in the next 45 days)',
+    nextEnteredNoDraw: 'Entered — draw not out yet',
+    nextEnteredDone: 'Entered — no unplayed match in this event',
+    nextNotPlanned: 'Time not yet planned',
+    nextVs: 'vs {0}',
+    nextFail: 'Next-match scan failed: {0}'
   }
 };
 function t(k) {
@@ -259,7 +287,7 @@ function applyStaticLang() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   document.title = t('title');
   var map = { backLink: 'back', pageTitle: 'title', playerLbl: 'playerLbl', go: 'search',
-    chooserTitle: 'chooserTitle', h2hTitle: 'h2hTitle', h2hGo: 'search',
+    chooserTitle: 'chooserTitle', nextTitle: 'nextTitle', h2hTitle: 'h2hTitle', h2hGo: 'search',
     listTitle: 'listTitle', yearLbl: 'yearLbl', footerNote: 'footer' };
   Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = t(map[id]); });
   var ph = { q: 'playerPh', h2hQ: 'oppPh', year: 'yearPh' };
@@ -275,6 +303,7 @@ function setLang(l) {
   if (lastChooser) showChooser(lastChooser.cands, lastChooser.container, lastChooser.onPick);
   if (current) { renderPlayer(); renderList(); }
   if (lastH2H) renderH2H(lastH2H);
+  if (lastNext) renderNext(lastNext);
 }
 
 /* TQ 网球选手查询 — 数据源: tq.tournamentsoftware.com (Tennis Québec)
@@ -702,6 +731,7 @@ async function loadPlayer(cand, seq) {
   $('playerCard').classList.add('hidden');
   $('listCard').classList.add('hidden');
   $('h2hCard').classList.add('hidden');
+  $('nextCard').classList.add('hidden'); lastNext = null;
   $('h2hResult').innerHTML = ''; $('h2hChooser').innerHTML = '';
   lastH2H = null;
   listShown = 10; freqShown = 30;
@@ -741,7 +771,9 @@ async function loadPlayer(cand, seq) {
     $('playerCard').classList.remove('hidden');
     $('listCard').classList.remove('hidden');
     $('h2hCard').classList.remove('hidden');
+    $('nextCard').classList.remove('hidden');
     clearStatus();
+    loadNextMatch(mine, seq);
   } catch (e) { if (seq === querySeq) setStatusK('loadFail', e.message); }
 }
 async function doSearch(q) {
@@ -752,6 +784,7 @@ async function doSearch(q) {
   $('playerCard').classList.add('hidden');
   $('listCard').classList.add('hidden');
   $('h2hCard').classList.add('hidden');
+  $('nextCard').classList.add('hidden'); lastNext = null;
   setStatusK('searching');
   try {
     const html = await fetchText(BASE + '/find/player/DoSearch?Query=' + encodeURIComponent(q) + '&Page=1&SportID=0', true);
@@ -819,6 +852,224 @@ function doH2H() {
   else doH2HByName(q);
 }
 
+
+/* ---------------- 下一场比赛（公开签表扫描，免登录） ----------------
+   选手页 Tournaments 只列已打比赛；未打对阵在公开赛事签表里：
+   DoSearch 未来45天 -> 筛魁省14/16/18岁组 -> 逐站参赛名单匹配姓名
+   -> 已报名站查签表未打场次 -> 对手自动交手记录。名单缓存1天。 */
+let lastNext = null; // {items:[{tourn, match|null, status}]}，切换语言重渲染
+async function fetchPost(url, body) {
+  let lastErr = null;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(PROXY + encodeURIComponent(url), {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.text();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+function ymd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function parseTournamentSearch(html) {
+  const doc = parseHTML(html);
+  const out = []; const seen = new Set();
+  doc.querySelectorAll('.media').forEach((media) => {
+    const a = media.querySelector('h4.media__title a[href*="/sport/tournament?id="]');
+    if (!a) return;
+    const id = (a.getAttribute('href') || '').match(/id=([0-9A-Fa-f-]+)/);
+    if (!id || seen.has(id[1].toLowerCase())) return;
+    seen.add(id[1].toLowerCase());
+    const subs = media.querySelectorAll('.media__subheading .nav-link__value');
+    const times = media.querySelectorAll('time[datetime]');
+    out.push({
+      id: id[1],
+      name: txt(a.querySelector('.nav-link__value')) || txt(a),
+      org: subs.length ? txt(subs[0]) : '',
+      start: times.length ? (times[0].getAttribute('datetime') || '').slice(0, 10) : '',
+      end: times.length ? (times[times.length - 1].getAttribute('datetime') || '').slice(0, 10) : '',
+    });
+  });
+  return out;
+}
+function isNextCandidate(tn, today) {
+  const n = normName(tn.name);
+  if (/annul/.test(n)) return false;
+  if (!/(?:\b(?:14|16|18)\s*ans\b|\bu(?:14|16|18)\b)/.test(n)) return false;
+  if (!/tennis quebec/.test(normName(tn.org))) return false;
+  if (tn.end && tn.end < today) return false;
+  return true;
+}
+function parsePlayerNames(html) {
+  const doc = parseHTML(html);
+  const names = [];
+  doc.querySelectorAll('a[href*="/sport/player.aspx"]').forEach((a) => {
+    let nm = txt(a.querySelector('.nav-link__value')) || txt(a);
+    if (nm.includes(',')) { const parts = nm.split(',').map((x) => x.trim()); nm = parts.slice(1).join(' ') + ' ' + parts[0]; }
+    if (nm) names.push(normName(nm));
+  });
+  return names;
+}
+function parseDrawList(html) {
+  const doc = parseHTML(html);
+  const out = []; const seen = new Set();
+  doc.querySelectorAll('a[href*="draw.aspx?id="]').forEach((a) => {
+    const m = (a.getAttribute('href') || '').match(/draw=(\d+)/);
+    if (!m || seen.has(m[1])) return;
+    seen.add(m[1]);
+    out.push({ draw: m[1], name: txt(a) });
+  });
+  return out;
+}
+function roundRank(r) {
+  const n = normName(r);
+  if (/ronde des 64|round of 64/.test(n)) return 1;
+  if (/ronde des 32|round of 32/.test(n)) return 2;
+  if (/ronde des 16|round of 16|huitieme/.test(n)) return 3;
+  if (/quart|quarter/.test(n)) return 4;
+  if (/demi|semi/.test(n)) return 5;
+  if (/finale|final/.test(n)) return 6;
+  return 0; // 小组/循环赛等排最前
+}
+function parseDrawUnplayed(html, ownerName, ownerMemberId) {
+  const doc = parseHTML(html);
+  const unplayed = []; let playedAny = false;
+  doc.querySelectorAll('li.match-group__item').forEach((li) => {
+    const m = parseMatch(li, ownerName, ownerMemberId);
+    if (m.ownerRow < 0 || !m.oppNames.length) return;
+    if (m.played || m.result !== 'N') { playedAny = true; return; }
+    const foot = Array.from(li.querySelectorAll('.match__footer-list-item .nav-link__value')).map((e) => txt(e)).join(' ');
+    const dt = foot.match(/(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})/);
+    m.plannedDate = dt ? dt[1] : '';
+    m.plannedTime = dt ? dt[2] : '';
+    unplayed.push(m);
+  });
+  unplayed.sort((a, b) => roundRank(a.round) - roundRank(b.round));
+  return { unplayed, playedAny };
+}
+async function courtFor(tournId, date, mineName, oppName) {
+  try {
+    const html = await fetchText(BASE + '/tournament/' + tournId + '/matches/' + date.replace(/-/g, ''), true);
+    const doc = parseHTML(html);
+    let court = '';
+    doc.querySelectorAll('div.match').forEach((el) => {
+      if (court) return;
+      const names = Array.from(el.querySelectorAll('.match__row a .nav-link__value')).map((e) => normName(txt(e)));
+      if (names.includes(normName(mineName)) && names.includes(normName(oppName))) {
+        const aside = el.querySelector('.match__header-aside [title]');
+        if (aside) court = aside.getAttribute('title') || '';
+      }
+    });
+    return court;
+  } catch (e) { return ''; }
+}
+function renderNext(data) {
+  const box = $('nextBody');
+  if (!data.items.length) { box.innerHTML = '<div class="next-note">' + esc(t('nextNone')) + '</div>'; return; }
+  box.innerHTML = data.items.map((it, i) => {
+    const tn = it.tourn;
+    const dates = tn.start + (tn.end && tn.end !== tn.start ? ' ~ ' + tn.end : '');
+    let inner = '<div class="tourn-name">' + esc(tn.name) + '</div>'
+      + '<div class="next-meta">' + esc([dates, tn.org].filter(Boolean).join(' · ')) + '</div>';
+    if (it.match) {
+      const m = it.match;
+      const when = m.plannedDate ? (m.plannedDate + ' ' + m.plannedTime) : t('nextNotPlanned');
+      inner += '<div class="next-vs"><span class="opp" data-oppid="' + esc(m.oppMemberId || '')
+        + '" data-oppname="' + esc(m.oppNames.join(' / ')) + '">' + esc(t('nextVs', m.oppNames.join(' / '))) + '</span></div>'
+        + '<div class="next-meta">' + esc([it.drawName, m.round, when, m.court].filter(Boolean).join(' · ')) + '</div>';
+    } else {
+      inner += '<div class="next-note">' + esc(t(it.status === 'done' ? 'nextEnteredDone' : 'nextEnteredNoDraw')) + '</div>';
+    }
+    return '<div class="next-item' + (i === data.nextIdx ? ' hl' : '') + '">' + inner + '</div>';
+  }).join('');
+  bindOppClicks(box);
+}
+async function loadNextMatch(mine, seq) {
+  const box = $('nextBody');
+  const alive = () => seq === querySeq && current === mine;
+  try {
+    const today = ymd(new Date());
+    const end = ymd(new Date(Date.now() + 45 * 864e5));
+    const cacheKey = 'tqNextScanV1_' + today;
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (e) {}
+    if (!cache || !cache.tournaments) cache = { tournaments: null, players: {} };
+    if (!cache.tournaments) {
+      box.innerHTML = '<div class="next-note">' + esc(t('nextScanning', 0, '…')) + '</div>';
+      const html = await fetchPost(BASE + '/find/tournament/DoSearch',
+        'TournamentFilter.StartDate=' + today + '&TournamentFilter.EndDate=' + end + '&Page=9');
+      if (!alive()) return;
+      cache.tournaments = parseTournamentSearch(html).filter((tn) => isNextCandidate(tn, today))
+        .sort((a, b) => (a.start < b.start ? -1 : 1));
+    }
+    const tourns = cache.tournaments;
+    let done = 0;
+    const entered = [];
+    await Promise.all(tourns.map((tn) => limit(async () => {
+      let names = cache.players[tn.id];
+      if (!names) {
+        try {
+          const html = await fetchPost(BASE + '/tournament/' + tn.id + '/Players/GetPlayersContent?tabindex=1', 'x=1');
+          names = parsePlayerNames(html);
+          cache.players[tn.id] = names;
+        } catch (e) { names = []; }
+      }
+      done++;
+      if (alive()) box.innerHTML = '<div class="next-note">' + esc(t('nextScanning', done, tourns.length)) + '</div>';
+      if (names.includes(normName(mine.name))) entered.push(tn);
+    })));
+    try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (e) {}
+    if (!alive()) return;
+    entered.sort((a, b) => (a.start < b.start ? -1 : 1));
+    const items = [];
+    for (const tn of entered) {
+      let item = { tourn: tn, match: null, drawName: '', status: 'nodraw' };
+      try {
+        const drawsHtml = await fetchText(BASE + '/sport/draws.aspx?id=' + tn.id);
+        if (!alive()) return;
+        const draws = parseDrawList(drawsHtml).filter((d) => /(?:14|16|18)/.test(d.name) || !/\d/.test(d.name));
+        const results = await Promise.all(draws.map((d) => limit(() =>
+          fetchText(BASE + '/tournament/' + tn.id + '/Draw/' + d.draw + '/GetMatchesContent?tabindex=1', true)
+            .then((h) => ({ d, r: parseDrawUnplayed(h, mine.name, mine.memberId) }))
+            .catch(() => null))));
+        if (!alive()) return;
+        let best = null;
+        results.forEach((x) => {
+          if (!x) return;
+          if (x.r.playedAny && item.status === 'nodraw') item.status = 'done';
+          if (x.r.unplayed.length && (!best || roundRank(x.r.unplayed[0].round) < roundRank(best.match.round))) {
+            best = { match: x.r.unplayed[0], drawName: x.d.name };
+          }
+        });
+        if (best) { item.match = best.match; item.drawName = best.drawName; item.status = 'match'; }
+      } catch (e) { /* 单站失败降级为已报名 */ }
+      items.push(item);
+    }
+    if (!alive()) return;
+    // 下一场 = 最早一站的未打比赛；同站已排时间优先按时间
+    let nextIdx = items.findIndex((it) => it.match);
+    lastNext = { items, nextIdx };
+    renderNext(lastNext);
+    if (nextIdx >= 0) {
+      const it = items[nextIdx];
+      if (it.match.plannedDate) {
+        it.match.court = await courtFor(it.tourn.id, it.match.plannedDate, mine.name, it.match.oppNames[0]);
+        if (alive() && it.match.court) renderNext(lastNext);
+      }
+      if (!alive()) return;
+      if (it.match.oppMemberId) openH2H(it.match.oppMemberId, it.match.oppNames.join(' / '));
+      else if (it.match.oppNames.length) doH2HByName(it.match.oppNames[0]);
+    }
+  } catch (e) {
+    if (alive()) box.innerHTML = '<div class="next-note">' + esc(t('nextFail', e.message)) + '</div>';
+  }
+}
+
 /* ---------------- 接线 ---------------- */
 $('go').addEventListener('click', () => doSearch($('q').value));
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch($('q').value); });
@@ -832,7 +1083,7 @@ applyStaticLang();
 setStatusK('startHint');
 
 // 供测试调用
-window.__tq = { parseSearch, parseProfile, parseRanking, parseTournamentCards, parseH2H, yearTabsOf, renderList,
+window.__tq = { parseSearch, parseProfile, parseRanking, parseTournamentCards, parseH2H, yearTabsOf, renderList, parseTournamentSearch, isNextCandidate, parsePlayerNames, parseDrawList, parseDrawUnplayed, loadNextMatch, renderNext,
   _setCurrent: (c) => { current = c; }, _resetPaging: () => { listShown = 10; freqShown = 30; } };
 </script>
 </body>
