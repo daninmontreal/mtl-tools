@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>五子棋 / Gomoku</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026;
+    display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; white-space: nowrap; }
+  .ptitle { font-size: 19px; font-weight: 700; color: #fff; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  #status { text-align: center; font-size: 16px; font-weight: 700; color: #fff; padding: 2px 12px 8px; min-height: 30px; }
+  #status .sub { font-size: 13px; font-weight: 400; color: rgba(230,244,255,.75); }
+  #boardWrap { flex: 1; position: relative; margin: 0 12px; border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(45,212,191,.35); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none; cursor: pointer; }
+  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); }
+  .btn { border: 1px solid rgba(45,212,191,.45); background: rgba(10,16,40,.78); color: #fff;
+    border-radius: 999px; padding: 9px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn:active { transform: scale(.97); }
+  .btn.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  .btn:disabled { opacity: .4; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" id="backLink" href="games.html"></a>
+  <div class="ptitle" id="ptitle"></div>
+  <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+</div>
+<div id="status"></div>
+<div id="boardWrap"><canvas id="board"></canvas></div>
+<div class="controls">
+  <button class="btn" id="modePvp"></button>
+  <button class="btn" id="modeAi"></button>
+  <button class="btn" id="undoBtn"></button>
+  <button class="btn" id="restartBtn"></button>
+  <button class="btn" id="centerBtn" title="⌂">⌂</button>
+</div>
+<script>
+'use strict';
+var STR = {
+  zh: { back: '‹ 返回游戏', title: '⚫ 五子棋', pvp: '双人对弈', ai: '人机对弈',
+    undo: '悔棋', restart: '重开', blackTurn: '⚫ 黑棋落子', whiteTurn: '⚪ 白棋落子',
+    blackWin: '🎉 黑棋获胜！', whiteWin: '🎉 白棋获胜！', moves: '已下 {n} 手',
+    hint: '点交叉点落子 · 拖动平移 · 双指缩放', aiThinking: '🤖 电脑思考中…' },
+  en: { back: '‹ Games', title: '⚫ Gomoku', pvp: '2 Players', ai: 'Vs Computer',
+    undo: 'Undo', restart: 'Restart', blackTurn: '⚫ Black to move', whiteTurn: '⚪ White to move',
+    blackWin: '🎉 Black wins!', whiteWin: '🎉 White wins!', moves: '{n} moves',
+    hint: 'Tap an intersection · drag to pan · pinch to zoom', aiThinking: '🤖 Computer thinking…' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function $(id) { return document.getElementById(id); }
+function t(k) { return STR[LANG][k]; }
+
+/* ---------- game state ---------- */
+var BLACK = 1, WHITE = 2;
+var stones = {};          // "x,y" -> BLACK|WHITE
+var moves = [];           // [{x,y,c}]
+var winner = 0, winLine = null;
+var mode = 'pvp';         // 'pvp' | 'ai'  (human plays black in ai mode)
+var aiBusy = false;
+
+function key(x, y) { return x + ',' + y; }
+function turn() { return moves.length % 2 === 0 ? BLACK : WHITE; }
+
+function save() {
+  try { localStorage.setItem('mtlGomokuV1', JSON.stringify({ moves: moves, mode: mode })); } catch (e) {}
+}
+function load() {
+  try {
+    var d = JSON.parse(localStorage.getItem('mtlGomokuV1') || 'null');
+    if (!d || !Array.isArray(d.moves)) return;
+    mode = d.mode === 'ai' ? 'ai' : 'pvp';
+    d.moves.forEach(function (m) {
+      if (typeof m.x === 'number' && typeof m.y === 'number' && !stones[key(m.x, m.y)]) {
+        stones[key(m.x, m.y)] = m.c; moves.push(m);
+      }
+    });
+    if (moves.length) checkWin(moves[moves.length - 1]);
+  } catch (e) {}
+}
+
+/* ---------- win detection ---------- */
+var DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+function checkWin(m) {
+  for (var d = 0; d < 4; d++) {
+    var dx = DIRS[d][0], dy = DIRS[d][1], line = [[m.x, m.y]], i, x, y;
+    for (i = 1; i < 9; i++) { x = m.x + dx * i; y = m.y + dy * i;
+      if (stones[key(x, y)] === m.c) line.push([x, y]); else break; }
+    for (i = 1; i < 9; i++) { x = m.x - dx * i; y = m.y - dy * i;
+      if (stones[key(x, y)] === m.c) line.unshift([x, y]); else break; }
+    if (line.length >= 5) { winner = m.c; winLine = line; return true; }
+  }
+  return false;
+}
+
+function place(x, y) {
+  if (winner || stones[key(x, y)]) return false;
+  var m = { x: x, y: y, c: turn() };
+  stones[key(x, y)] = m.c; moves.push(m);
+  checkWin(m); save(); draw(); updateStatus();
+  return true;
+}
+
+/* ---------- AI ---------- */
+// Score one direction for placing color c at (x,y): consecutive run + open ends.
+function dirScore(x, y, dx, dy, c) {
+  var count = 1, open = 0, i, nx, ny;
+  for (i = 1; i < 5; i++) { nx = x + dx * i; ny = y + dy * i;
+    if (stones[key(nx, ny)] === c) count++;
+    else { if (!stones[key(nx, ny)]) open++; break; } }
+  for (i = 1; i < 5; i++) { nx = x - dx * i; ny = y - dy * i;
+    if (stones[key(nx, ny)] === c) count++;
+    else { if (!stones[key(nx, ny)]) open++; break; } }
+  if (count >= 5) return 1000000;
+  if (count === 4) return open === 2 ? 100000 : open === 1 ? 10000 : 0;
+  if (count === 3) return open === 2 ? 5000 : open === 1 ? 500 : 0;
+  if (count === 2) return open === 2 ? 200 : open === 1 ? 20 : 0;
+  return open === 2 ? 10 : 1;
+}
+function cellScore(x, y, c) {
+  var s = 0;
+  for (var d = 0; d < 4; d++) s += dirScore(x, y, DIRS[d][0], DIRS[d][1], c);
+  return s;
+}
+function aiMove() {
+  if (winner || mode !== 'ai' || turn() !== WHITE) { aiBusy = false; return; }
+  var cand = {}, i, dx, dy;
+  if (!moves.length) { place(0, 0); aiBusy = false; return; }
+  moves.forEach(function (m) {
+    for (dx = -2; dx <= 2; dx++) for (dy = -2; dy <= 2; dy++) {
+      var x = m.x + dx, y = m.y + dy;
+      if (!stones[key(x, y)]) cand[key(x, y)] = [x, y];
+    }
+  });
+  var best = null, bestScore = -1;
+  Object.keys(cand).forEach(function (k) {
+    var x = cand[k][0], y = cand[k][1];
+    // attack slightly favoured, but blocking a four/five still wins out
+    var s = cellScore(x, y, WHITE) * 1.0 + cellScore(x, y, BLACK) * 0.92
+          + Math.random() * 4 - (Math.abs(x) + Math.abs(y)) * 0.01;
+    if (s > bestScore) { bestScore = s; best = [x, y]; }
+  });
+  aiBusy = false;
+  if (best) place(best[0], best[1]);
+}
+function maybeAi() {
+  if (mode === 'ai' && !winner && turn() === WHITE) {
+    aiBusy = true; updateStatus();
+    setTimeout(aiMove, 260);
+  }
+}
+
+/* ---------- view (infinite board) ---------- */
+var canvas = $('board'), ctx = canvas.getContext('2d');
+var view = { s: 38, tx: 0, ty: 0 };   // screen = world * s + t
+var hover = null;
+
+function resize() {
+  var r = canvas.parentElement.getBoundingClientRect();
+  var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function centerView() {
+  var r = canvas.parentElement.getBoundingClientRect();
+  view.s = Math.max(26, Math.min(44, Math.min(r.width, r.height) / 13));
+  view.tx = r.width / 2; view.ty = r.height / 2;
+  draw();
+}
+function toScreen(x, y) { return [x * view.s + view.tx, y * view.s + view.ty]; }
+function toWorld(px, py) { return [(px - view.tx) / view.s, (py - view.ty) / view.s]; }
+
+function draw() {
+  var r = canvas.parentElement.getBoundingClientRect();
+  var W = r.width, H = r.height, s = view.s;
+  // wood board
+  var g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#e8c07d'); g.addColorStop(1, '#d9a95c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  var x0 = Math.floor(toWorld(0, 0)[0]), x1 = Math.ceil(toWorld(W, 0)[0]);
+  var y0 = Math.floor(toWorld(0, 0)[1]), y1 = Math.ceil(toWorld(0, H)[1]);
+  ctx.lineWidth = 1;
+  var x, y, p;
+  for (x = x0; x <= x1; x++) {
+    p = toScreen(x, 0);
+    ctx.strokeStyle = x === 0 ? 'rgba(90,55,10,.75)' : 'rgba(90,55,10,.5)';
+    ctx.beginPath(); ctx.moveTo(p[0], 0); ctx.lineTo(p[0], H); ctx.stroke();
+  }
+  for (y = y0; y <= y1; y++) {
+    p = toScreen(0, y);
+    ctx.strokeStyle = y === 0 ? 'rgba(90,55,10,.75)' : 'rgba(90,55,10,.5)';
+    ctx.beginPath(); ctx.moveTo(0, p[1]); ctx.lineTo(W, p[1]); ctx.stroke();
+  }
+  // star points every 5
+  ctx.fillStyle = 'rgba(90,55,10,.8)';
+  for (x = Math.ceil(x0 / 5) * 5; x <= x1; x += 5)
+    for (y = Math.ceil(y0 / 5) * 5; y <= y1; y += 5) {
+      p = toScreen(x, y);
+      ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(2, s * 0.09), 0, 7); ctx.fill();
+    }
+
+  // hover ghost
+  if (hover && !winner && !stones[key(hover[0], hover[1])] && !aiBusy) {
+    p = toScreen(hover[0], hover[1]);
+    ctx.globalAlpha = 0.45;
+    drawStone(p[0], p[1], s * 0.46, turn());
+    ctx.globalAlpha = 1;
+  }
+
+  // stones
+  moves.forEach(function (m) {
+    p = toScreen(m.x, m.y);
+    if (p[0] < -s || p[0] > W + s || p[1] < -s || p[1] > H + s) return;
+    drawStone(p[0], p[1], s * 0.46, m.c);
+  });
+
+  // last-move marker
+  if (moves.length && !winner) {
+    var lm = moves[moves.length - 1]; p = toScreen(lm.x, lm.y);
+    ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p[0], p[1], s * 0.2, 0, 7); ctx.stroke();
+  }
+
+  // winning line
+  if (winLine && winLine.length) {
+    var a = toScreen(winLine[0][0], winLine[0][1]);
+    var b = toScreen(winLine[winLine.length - 1][0], winLine[winLine.length - 1][1]);
+    ctx.strokeStyle = '#e11d48'; ctx.lineWidth = Math.max(3, s * 0.12); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    winLine.forEach(function (c) {
+      p = toScreen(c[0], c[1]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p[0], p[1], s * 0.5, 0, 7); ctx.stroke();
+    });
+  }
+}
+function drawStone(cx, cy, rad, c) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = rad * 0.35; ctx.shadowOffsetY = rad * 0.12;
+  var g = ctx.createRadialGradient(cx - rad * 0.35, cy - rad * 0.4, rad * 0.15, cx, cy, rad);
+  if (c === BLACK) { g.addColorStop(0, '#6b7280'); g.addColorStop(0.45, '#1f2430'); g.addColorStop(1, '#000'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#e8e4da'); g.addColorStop(1, '#b9b2a2'); }
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- gestures: tap place / drag pan / pinch zoom ---------- */
+var pointers = {};   // id -> {x,y}
+var downInfo = null; // single-pointer tap tracking
+var pinch = null;
+
+function relPos(e) {
+  var r = canvas.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+canvas.addEventListener('pointerdown', function (e) {
+  canvas.setPointerCapture(e.pointerId);
+  var p = relPos(e);
+  pointers[e.pointerId] = p;
+  var ids = Object.keys(pointers);
+  if (ids.length === 1) {
+    downInfo = { x: p[0], y: p[1], tx: view.tx, ty: view.ty, moved: false, t: Date.now() };
+    pinch = null;
+  } else if (ids.length === 2) {
+    downInfo = null;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]),
+              mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2,
+              s: view.s, tx: view.tx, ty: view.ty };
+  }
+});
+canvas.addEventListener('pointermove', function (e) {
+  var p = relPos(e);
+  if (e.pointerType === 'mouse' && !pointers[e.pointerId]) {
+    var w = toWorld(p[0], p[1]);
+    var h = [Math.round(w[0]), Math.round(w[1])];
+    if (!hover || hover[0] !== h[0] || hover[1] !== h[1]) { hover = h; draw(); }
+    return;
+  }
+  if (!pointers[e.pointerId]) return;
+  pointers[e.pointerId] = p;
+  var ids = Object.keys(pointers);
+  if (ids.length === 2 && pinch) {
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    var ns = Math.max(14, Math.min(110, pinch.s * d / Math.max(1, pinch.d)));
+    // keep world point under pinch midpoint anchored, plus midpoint pan
+    var wx = (pinch.mx - pinch.tx) / pinch.s, wy = (pinch.my - pinch.ty) / pinch.s;
+    view.s = ns; view.tx = mx - wx * ns; view.ty = my - wy * ns;
+    draw();
+  } else if (ids.length === 1 && downInfo) {
+    var dx = p[0] - downInfo.x, dy = p[1] - downInfo.y;
+    if (Math.hypot(dx, dy) > 7) downInfo.moved = true;
+    if (downInfo.moved) { view.tx = downInfo.tx + dx; view.ty = downInfo.ty + dy; draw(); }
+  }
+});
+function endPointer(e) {
+  var wasDown = downInfo;
+  delete pointers[e.pointerId];
+  if (Object.keys(pointers).length < 2) pinch = null;
+  if (wasDown && !wasDown.moved && Date.now() - wasDown.t < 600) {
+    var p = relPos(e), w = toWorld(p[0], p[1]);
+    var x = Math.round(w[0]), y = Math.round(w[1]);
+    if (!aiBusy && !(mode === 'ai' && turn() === WHITE)) {
+      if (place(x, y)) maybeAi();
+    }
+  }
+  if (!Object.keys(pointers).length) downInfo = null;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', function (e) {
+  delete pointers[e.pointerId]; downInfo = null; pinch = null;
+});
+canvas.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var p = relPos(e), w = toWorld(p[0], p[1]);
+  var ns = Math.max(14, Math.min(110, view.s * Math.exp(-e.deltaY * 0.0015)));
+  view.s = ns; view.tx = p[0] - w[0] * ns; view.ty = p[1] - w[1] * ns;
+  draw();
+}, { passive: false });
+canvas.addEventListener('dblclick', function (e) { e.preventDefault(); });
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+/* ---------- UI ---------- */
+function updateStatus() {
+  var main;
+  if (winner) main = winner === BLACK ? t('blackWin') : t('whiteWin');
+  else if (aiBusy) main = t('aiThinking');
+  else main = turn() === BLACK ? t('blackTurn') : t('whiteTurn');
+  $('status').innerHTML = main + ' <span class="sub">' +
+    t('moves').replace('{n}', moves.length) + ' · ' + t('hint') + '</span>';
+  $('modePvp').className = 'btn' + (mode === 'pvp' ? ' on' : '');
+  $('modeAi').className = 'btn' + (mode === 'ai' ? ' on' : '');
+  $('undoBtn').disabled = !moves.length || aiBusy;
+}
+function applyLang() {
+  $('backLink').textContent = t('back');
+  $('ptitle').textContent = t('title');
+  document.title = t('title');
+  $('modePvp').textContent = t('pvp');
+  $('modeAi').textContent = t('ai');
+  $('undoBtn').textContent = t('undo');
+  $('restartBtn').textContent = t('restart');
+  $('langZh').className = LANG === 'zh' ? 'on' : '';
+  $('langEn').className = LANG === 'en' ? 'on' : '';
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  updateStatus();
+}
+function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+
+function restart() {
+  stones = {}; moves = []; winner = 0; winLine = null; aiBusy = false;
+  save(); draw(); updateStatus();
+}
+$('restartBtn').addEventListener('click', restart);
+$('centerBtn').addEventListener('click', centerView);
+$('undoBtn').addEventListener('click', function () {
+  if (aiBusy || !moves.length) return;
+  var n = (mode === 'ai' && moves.length >= 2 && turn() === BLACK) ? 2 : 1;
+  for (var i = 0; i < n && moves.length; i++) {
+    var m = moves.pop(); delete stones[key(m.x, m.y)];
+  }
+  winner = 0; winLine = null;
+  save(); draw(); updateStatus();
+});
+function setMode(m) {
+  if (mode === m) return;
+  mode = m; restart(); maybeAi();
+}
+$('modePvp').addEventListener('click', function () { setMode('pvp'); });
+$('modeAi').addEventListener('click', function () { setMode('ai'); });
+
+window.addEventListener('resize', resize);
+load();
+applyLang();
+resize();
+centerView();
+maybeAi();
+</script>
+</body>
+</html>
