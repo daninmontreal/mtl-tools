@@ -298,13 +298,7 @@ function isPalmTouch(e) {
    第二个 down，走原有手势逻辑（取消刚起笔 -> 捏合/平移），不破手势 */
 var lastPtrTouchAt = { stage: -1e9, board: -1e9 };
 var fbTouch = { stage: {}, board: {} }; // 兜底进行中的合成 id
-var lastDiag = '';
 function fbCount(surface) { return Object.keys(fbTouch[surface]).length; }
-function diagInput(kind, pt) { // 临时诊断：状态行显示最近一次落指事件与模式
-  lastDiag = kind + '/' + (pt || '?') + ' move=' + (typeof moveMode !== 'undefined' && moveMode ? 1 : 0) +
-    ' erase=' + (erase ? 1 : 0) + ' lock=' + (locked ? 1 : 0) + ' pen=' + (penBusy() ? 1 : 0);
-  try { $('status').textContent = lastDiag; } catch (e) {}
-}
 function ptrTouchGate(surface, e) { // true = 兜底已在驱动，忽略这个 pointer touch
   if (e.pointerType !== 'touch' || e.synthetic) return false;
   lastPtrTouchAt[surface] = performance.now();
@@ -317,7 +311,7 @@ function synthTouch(t) {
 }
 function attachTouchFallback(el, surface, downFn, moveFn, upFn) {
   el.addEventListener('touchstart', function (e) {
-    e.preventDefault(); diagInput('touchstart', 'touch');
+    e.preventDefault();
     if (!fbCount(surface) && performance.now() - lastPtrTouchAt[surface] < 50) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
@@ -412,7 +406,7 @@ function loadStrokes() {
 }
 function saveStrokes() {
   try { localStorage.setItem(storageKey(), JSON.stringify(strokesByPage)); } catch (e) {}
-  $('status').textContent = I18N[LANG].saved + (lastDiag ? ' · ' + lastDiag : '');
+  $('status').textContent = I18N[LANG].saved;
 }
 /* 白板：无限画布，一页 PDF 一张草纸（无限大，不用分页）。
    笔迹存世界坐标（默认视图下白板宽 = 1000 单位），每张草纸带自己的视图
@@ -463,7 +457,7 @@ function loadWb() {
 }
 function saveWb() {
   try { localStorage.setItem(wbStorageKey(), JSON.stringify(wbByPage)); } catch (e) {}
-  $('status').textContent = I18N[LANG].saved + (lastDiag ? ' · ' + lastDiag : '');
+  $('status').textContent = I18N[LANG].saved;
 }
 function wbPage() { // 当前 PDF 页的草纸（不存在则建一张空白的）
   wbByPage[pageNum] = wbNormalize(wbByPage[pageNum]);
@@ -767,7 +761,6 @@ function drawSegmentFor(pg, st, p0, p1) { // 书写时只画新线段，不全�
   ctx.globalCompositeOperation = 'source-over';
 }
 function stagePointerDown(e) {
-  diagInput(e.synthetic ? 'fb-down' : 'pointerdown', e.pointerType);
   if (ptrTouchGate('stage', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
   if (!pdfDoc) return;
   e.preventDefault();
@@ -1049,7 +1042,6 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
   return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
 function wbPointerDown(e) {
-  diagInput(e.synthetic ? 'fb-down' : 'pointerdown', e.pointerType);
   if (ptrTouchGate('board', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
   e.preventDefault();
   if (!pdfDoc && !boardOnly) return;
