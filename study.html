@@ -9,8 +9,7 @@
   body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
-  main { max-width: 860px; margin: 0 auto; padding: 14px 12px 76px; }
-  body.has-pdf main { padding-bottom: 76px; } /* dock 浮在内容上，只留一小段 */
+  main { max-width: 860px; margin: 0 auto; padding: 14px 12px 12px; } /* dock 浮在工作区上，不预留底部空间 */
   .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
   .ptitle { font-size: 18px; font-weight: 700; color: #fff; max-width: 55%; overflow: hidden;
@@ -53,8 +52,8 @@
   .pageinfo { font-size: 14px; color: rgba(230,244,255,.8); min-width: 64px; text-align: center; }
   body.locked #stageWrap { overflow: hidden; } /* 锁定：PDF 不能滚动/缩放，只能书写 */
   #stageWrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 10px;
-    height: calc(100dvh - 128px); overscroll-behavior: contain; }
-  #stage { overscroll-behavior: none; padding: 2px 0 14px; }
+    height: calc(100dvh - 67px); overscroll-behavior: contain; }
+  #stage { overscroll-behavior: none; padding: 2px 0 84px; }
   .pageWrap { position: relative; margin: 0 auto 14px; background: #fff; border-radius: 6px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); }
   .pdfCanvas { display: block; border-radius: 6px; }
@@ -68,15 +67,42 @@
   /* 纯白板模式 ?board=1：无 PDF 栏，白板全屏，dock 去掉翻页/白板开关/互换 */
   body.board-only main { max-width: 1400px; }
   body.board-only #stageWrap { display: none !important; }
-  body.board-only #boardWrap { display: block; flex: 1 1 auto; height: calc(100dvh - 128px); }
+  body.board-only #boardWrap { display: block; flex: 1 1 auto; height: calc(100dvh - 67px); }
   body.board-only #boardBtn, body.board-only #swapBtn, body.board-only #prevBtn,
   body.board-only #nextBtn, body.board-only #pageInput, body.board-only #pageTotal,
   body.board-only .vsep-pdf { display: none !important; }
-  #split { display: flex; gap: 12px; align-items: flex-start; }
-  #stageWrap { flex: 1 1 auto; min-width: 0; }
-  body.board-on #stageWrap { flex: 0 0 55%; }
-  #boardWrap { display: none; position: relative; flex: 1 1 auto; min-width: 0;
-    height: calc(100dvh - 128px); background: #fff; border-radius: 10px;
+  #split { display: flex; gap: 12px; align-items: stretch; position: relative; }
+  .pane { position: relative; min-width: 0; }
+  #pdfPane { flex: 1 1 auto; }
+  body.board-on #pdfPane { flex: 0 0 55%; }
+  #boardPane { display: none; flex: 1 1 auto; }
+  body.board-on #boardPane { display: block; }
+  body.board-only #pdfPane { display: none !important; }
+  body.board-only #boardPane { display: block; flex: 1 1 auto; }
+  #stageWrap { width: 100%; }
+  /* 侧面折叠：题目记下了隐藏 PDF 在草纸做，或隐藏草纸看大题；
+     折叠侧缩成 28px 竖条，符号按钮展开；两侧不能同时隐藏 */
+  .collapseTab { display: none; position: absolute; top: 50%; transform: translateY(-50%);
+    width: 22px; height: 64px; padding: 0; z-index: 6; align-items: center; justify-content: center;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.82); color: #7dd3fc;
+    font-size: 17px; font-weight: 700; cursor: pointer; border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  body.board-on.has-pdf:not(.board-only) .collapseTab { display: flex; }
+  #pdfTab { left: -8px; } #boardTab { right: -8px; }
+  body.board-left #pdfTab { left: auto; right: -8px; }
+  body.board-left #boardTab { right: auto; left: -8px; }
+  body.collapse-pdf #pdfPane, body.collapse-board #boardPane {
+    flex: 0 0 28px; overflow: hidden; border-radius: 10px;
+    background: rgba(10,16,40,.55); border: 1px solid rgba(45,212,191,.35); }
+  body.collapse-pdf #stageWrap, body.collapse-board #boardWrap { visibility: hidden; }
+  body.collapse-pdf #boardPane { flex: 1 1 auto; }
+  body.collapse-board #pdfPane { flex: 1 1 auto; }
+  body.collapse-pdf #pdfTab, body.collapse-board #boardTab {
+    inset: 0; width: auto; height: auto; transform: none; border: 0; border-radius: 10px;
+    background: transparent; box-shadow: none; }
+  body.collapse-pdf #boardTab, body.collapse-board #pdfTab { display: none; }
+  #boardWrap { display: none; position: relative; width: 100%;
+    height: calc(100dvh - 67px); background: #fff; border-radius: 10px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); overflow: hidden;
     background-image: radial-gradient(circle, rgba(30,64,175,.14) 1.2px, transparent 1.3px);
     background-size: 26px 26px; }
@@ -93,8 +119,7 @@
   #boardWrap.bg-mi { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath d='M1 0V96M0 1H96' stroke='rgba(200,45,45,0.55)' stroke-width='2'/%3E%3Cpath d='M48 2V94M2 48H94M2 2L94 94M94 2L2 94' stroke='rgba(200,45,45,0.35)' stroke-width='1.5' stroke-dasharray='6 6'/%3E%3C/svg%3E");
     background-size: 60px 60px; }
   body.board-on #boardWrap.on { display: block; }
-  body.board-left #boardWrap { order: -1; }
-  @media (max-width: 899px) { body.board-left #boardWrap { order: -1; } }
+  body.board-left #boardPane { order: -1; }
   #boardCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none;
     cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .boardtools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 2;
@@ -107,11 +132,26 @@
     font-size: 13px; font-weight: 700; color: rgba(30,58,138,.45); }
   @media (max-width: 899px) {
     #split { flex-direction: column; align-items: stretch; }
-    #stageWrap { width: 100%; }
-    body.board-on #stageWrap { flex: none; width: 100%; height: 45dvh; }
-    #boardWrap { width: 100%; height: 45dvh; }
+    #pdfPane, #boardPane { width: 100%; }
+    body.board-on #pdfPane { flex: none; }
+    body.board-on #stageWrap { height: calc((100dvh - 79px) / 2); }
+    #boardWrap { height: calc((100dvh - 79px) / 2); }
+    /* 窄屏上下堆叠：折叠条变横条，符号朝外（上侧 ∧ / 下侧 ∨） */
+    .collapseTab { top: auto; transform: none; width: 64px; height: 22px; }
+    #pdfTab { left: 50%; margin-left: -32px; top: -8px; }
+    #boardTab { right: auto; left: 50%; margin-left: -32px; bottom: -8px; }
+    body.board-left #pdfTab { right: auto; left: 50%; top: auto; bottom: -8px; }
+    body.board-left #boardTab { left: 50%; bottom: auto; top: -8px; }
+    body.collapse-pdf #pdfPane, body.collapse-board #boardPane {
+      flex: none; height: 28px; width: 100%; }
+    body.collapse-pdf #boardWrap, body.collapse-board #stageWrap {
+      height: calc(100dvh - 107px); }
+    body.collapse-pdf #pdfTab, body.collapse-board #boardTab {
+      inset: 0; width: auto; height: auto; margin-left: 0; }
   }
-  #status { font-size: 13px; color: rgba(230,244,255,.6); text-align: center; margin-top: 10px; min-height: 18px; }
+  #status { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px);
+    z-index: 29; pointer-events: none; font-size: 13px; color: rgba(230,244,255,.85);
+    text-align: center; min-height: 18px; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 </style>
 </head>
 <body>
@@ -149,7 +189,11 @@
     <button id="pickBtn"></button>
   </div>
   <div id="split">
+  <div class="pane" id="pdfPane">
   <div id="stageWrap" style="display:none"><div id="stage"></div></div>
+  <button class="collapseTab" id="pdfTab">‹</button>
+  </div>
+  <div class="pane" id="boardPane">
   <div id="boardWrap">
     <div class="boardlabel" id="boardLabel"></div>
     <div class="boardtools">
@@ -161,6 +205,8 @@
     </div>
     <canvas id="boardCanvas"></canvas>
   </div>
+  <button class="collapseTab" id="boardTab">›</button>
+  </div>
   </div>
   <div id="status"></div>
   <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none">
@@ -171,11 +217,11 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', bgNames: ['点阵', '纯白', '横线', 'Séyès 三线格', '田字格', '米字格'], wbHome: '回到原点', wbPrint: '打印/导出草纸', wbEmpty: '草纸是空的，先写点东西再打印', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', bgNames: ['Dots', 'White', 'Lines', 'Séyès ruling', 'Tian grid', 'Mi grid'], wbHome: 'Reset view', wbPrint: 'Print / export sheet', wbEmpty: 'The sheet is empty — write something first', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -351,6 +397,7 @@ function applyLang() {
   $('lockBtn').textContent = locked ? '🔒' : '🔓';
   $('lockBtn').title = locked ? d.unlock : d.lock;
   $('lockBtn').setAttribute('aria-label', $('lockBtn').title);
+  if (typeof updateCollapseTabs === 'function') updateCollapseTabs();
   $('prevBtn').title = d.prevPage; $('nextBtn').title = d.nextPage; $('pageInput').title = d.pageNum;
   $('emptyText').textContent = d.empty; $('pickBtn').textContent = d.pick;
   $('langZh').className = LANG === 'zh' ? 'on' : '';
@@ -393,6 +440,7 @@ function nearViewport(pg, marginScreens) {
          pg.top < wrap.scrollTop + h * (1 + marginScreens);
 }
 function layoutPages() { // 按当前 zoom/容器宽给每页定尺寸；PDF 位图先 CSS 拉伸，渲染后换清晰版
+  if (document.body.classList.contains('collapse-pdf')) return; // PDF 折叠中不按 28px 条重排
   var cssW = pageCssW(), top = 2; // #stage padding-top 2px，页间距 14px
   pages.forEach(function (pg) {
     var cssH = Math.floor(cssW / pg.aspect);
@@ -732,7 +780,7 @@ var boardOn = window.innerWidth >= 900;
 var wbCssW = 0, wbCssH = 0, wbDpr = 1;
 function sizeBoard() {
   var wrap = $('boardWrap'), cv = $('boardCanvas');
-  if (!wrap.clientWidth) return;
+  if (!wrap.clientWidth || document.body.classList.contains('collapse-board')) return; // 草纸折叠中不缩画布
   wbCssW = wrap.clientWidth; wbCssH = wrap.clientHeight;
   wbDpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.floor(wbCssW * wbDpr);
@@ -773,7 +821,7 @@ function scheduleBoard() { // 平移/捏合/滚轮一帧只重绘一次
   requestAnimationFrame(function () { scheduleBoard.raf = false; redrawBoard(); });
 }
 function redrawBoard() {
-  if (!boardOn) return; // 白板关着时翻页不白画
+  if (!boardOn || document.body.classList.contains('collapse-board')) return; // 白板关着/折叠时不白画
   var wrap = $('boardWrap'), cv = $('boardCanvas');
   if (wrap.clientWidth && (wrap.clientWidth !== wbCssW || wrap.clientHeight !== wbCssH)) sizeBoard();
   if (!cv.width) return;
@@ -794,6 +842,7 @@ var wbSaveTimer = null;
 function saveWbSoon() { clearTimeout(wbSaveTimer); wbSaveTimer = setTimeout(saveWb, 400); }
 function setBoard(on) {
   boardOn = on;
+  if (!on && collapseSide) { collapseSide = ''; try { sessionStorage.removeItem('studyCollapse'); } catch (e) {} document.body.classList.remove('collapse-pdf', 'collapse-board'); }
   document.body.classList.toggle('board-on', on);
   $('boardBtn').classList.toggle('on', on);
   $('boardWrap').classList.toggle('on', on && (!!pdfDoc || boardOnly));
@@ -808,10 +857,55 @@ function setSwap(left) {
   $('swapBtn').classList.toggle('on', left);
   try { localStorage.setItem('boardLeft', left ? '1' : '0'); } catch (e) {}
   wbRect = null;
+  if (typeof updateCollapseTabs === 'function') updateCollapseTabs();
   if (boardOn) { sizeBoard(); if (pdfDoc) relayoutKeepPlace(); }
 }
 $('swapBtn').onclick = function () { setSwap(!document.body.classList.contains('board-left')); };
 setSwap(localStorage.getItem('boardLeft') === '1');
+/* 侧面折叠：'' 不折 / 'pdf' 隐藏题目 / 'board' 隐藏草纸，单值保证两侧不同时隐藏。
+   状态只存 sessionStorage（本次会话），纯白板模式无折叠。
+   折叠/展开只改布局：笔迹、草纸视图、PDF 滚动位置都保留，
+   展开侧重新排版/重绘（relayoutKeepPlace 保持当前页位置） */
+var collapseSide = '';
+try { collapseSide = sessionStorage.getItem('studyCollapse') || ''; } catch (e) {}
+if (collapseSide !== 'pdf' && collapseSide !== 'board') collapseSide = '';
+function updateCollapseTabs() {
+  var d = I18N[LANG], narrow = window.innerWidth < 900;
+  var boardLeft = document.body.classList.contains('board-left');
+  // 符号指向折叠方向：宽屏左 ‹ 右 ›；窄屏上 ∧ 下 ∨；折叠后反向表示展开
+  var pdfSym, boardSym;
+  if (narrow) { pdfSym = boardLeft ? '∨' : '∧'; boardSym = boardLeft ? '∧' : '∨'; }
+  else { pdfSym = boardLeft ? '›' : '‹'; boardSym = boardLeft ? '‹' : '›'; }
+  if (collapseSide === 'pdf') pdfSym = narrow ? (boardLeft ? '∧' : '∨') : (boardLeft ? '‹' : '›');
+  if (collapseSide === 'board') boardSym = narrow ? (boardLeft ? '∨' : '∧') : (boardLeft ? '›' : '‹');
+  $('pdfTab').textContent = pdfSym; $('boardTab').textContent = boardSym;
+  var pt = collapseSide === 'pdf' ? d.showPdf : d.hidePdf;
+  var bt = collapseSide === 'board' ? d.showBoard : d.hideBoard;
+  $('pdfTab').title = pt; $('pdfTab').setAttribute('aria-label', pt);
+  $('boardTab').title = bt; $('boardTab').setAttribute('aria-label', bt);
+}
+function applyCollapse() {
+  if (boardOnly) collapseSide = '';
+  document.body.classList.toggle('collapse-pdf', collapseSide === 'pdf');
+  document.body.classList.toggle('collapse-board', collapseSide === 'board');
+  updateCollapseTabs();
+  wbRect = null;
+  requestAnimationFrame(function () {
+    if (collapseSide !== 'pdf' && pdfDoc) relayoutKeepPlace();
+    if (collapseSide !== 'board') { sizeBoard(); redrawBoard(); }
+  });
+}
+function setCollapse(side) {
+  collapseSide = (collapseSide === side) ? '' : side;
+  try {
+    if (collapseSide) sessionStorage.setItem('studyCollapse', collapseSide);
+    else sessionStorage.removeItem('studyCollapse');
+  } catch (e) {}
+  applyCollapse();
+}
+$('pdfTab').onclick = function () { setCollapse('pdf'); };
+$('boardTab').onclick = function () { setCollapse('board'); };
+applyCollapse();
 /* 白板手势（无限画布）：单指书写（笔/橡皮，沿用工具栏颜色）；
    移动模式单指平移；双指捏合缩放（绕双指中点）+ 平移，第二指落下取消刚起笔；
    鼠标滚轮缩放（绕光标），空格/中键拖动平移。
@@ -1162,7 +1256,7 @@ $('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
 window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function () { wbRect = null; if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } else if (boardOnly) { sizeBoard(); redrawBoard(); } }, 250);
+  resizeTimer = setTimeout(function () { wbRect = null; updateCollapseTabs(); if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } else if (boardOnly) { sizeBoard(); redrawBoard(); } }, 250);
 });
 
 applyLang();
@@ -1171,6 +1265,7 @@ var qs = new URLSearchParams(location.search);
 var fileParam = qs.get('file'), urlParam = qs.get('url');
 if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 standaloneBoardV1
   boardOnly = true; boardOn = true; pageNum = 1;
+  collapseSide = ''; document.body.classList.remove('collapse-pdf', 'collapse-board'); // 纯白板无折叠
   document.body.classList.add('board-only', 'board-on', 'has-pdf');
   loadWb(); applyLang();
   $('emptyBox').style.display = 'none';
