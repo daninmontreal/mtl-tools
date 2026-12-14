@@ -856,7 +856,7 @@ function doH2H() {
 /* ---------------- 下一场比赛（公开签表扫描，免登录） ----------------
    选手页 Tournaments 只列已打比赛；未打对阵在公开赛事签表里：
    DoSearch 未来45天 -> 筛魁省14/16/18岁组 -> 逐站参赛名单匹配姓名
-   -> 已报名站查签表未打场次 -> 对手自动交手记录。名单缓存1天。 */
+   -> 已报名站查签表未打场次 -> 对手自动交手记录。每次加载重新扫描，不缓存。 */
 let lastNext = null; // {items:[{tourn, match|null, status}]}，切换语言重渲染
 async function fetchPost(url, body) {
   let lastErr = null;
@@ -995,35 +995,28 @@ async function loadNextMatch(mine, seq) {
   try {
     const today = ymd(new Date());
     const end = ymd(new Date(Date.now() + 45 * 864e5));
-    const cacheKey = 'tqNextScanV1_' + today;
-    let cache = null;
-    try { cache = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (e) {}
-    if (!cache || !cache.tournaments) cache = { tournaments: null, players: {} };
-    if (!cache.tournaments) {
-      box.innerHTML = '<div class="next-note">' + esc(t('nextScanning', 0, '…')) + '</div>';
-      const html = await fetchPost(BASE + '/find/tournament/DoSearch',
-        'TournamentFilter.StartDate=' + today + '&TournamentFilter.EndDate=' + end + '&Page=9');
-      if (!alive()) return;
-      cache.tournaments = parseTournamentSearch(html).filter((tn) => isNextCandidate(tn, today))
-        .sort((a, b) => (a.start < b.start ? -1 : 1));
-    }
-    const tourns = cache.tournaments;
+    // 清理旧版本的一天缓存残留（现已不缓存，每次重新扫描）
+    try {
+      Object.keys(localStorage).forEach((k) => { if (k.indexOf('tqNextScanV1_') === 0) localStorage.removeItem(k); });
+    } catch (e) {}
+    box.innerHTML = '<div class="next-note">' + esc(t('nextScanning', 0, '…')) + '</div>';
+    const html = await fetchPost(BASE + '/find/tournament/DoSearch',
+      'TournamentFilter.StartDate=' + today + '&TournamentFilter.EndDate=' + end + '&Page=9');
+    if (!alive()) return;
+    const tourns = parseTournamentSearch(html).filter((tn) => isNextCandidate(tn, today))
+      .sort((a, b) => (a.start < b.start ? -1 : 1));
     let done = 0;
     const entered = [];
     await Promise.all(tourns.map((tn) => limit(async () => {
-      let names = cache.players[tn.id];
-      if (!names) {
-        try {
-          const html = await fetchPost(BASE + '/tournament/' + tn.id + '/Players/GetPlayersContent?tabindex=1', 'x=1');
-          names = parsePlayerNames(html);
-          cache.players[tn.id] = names;
-        } catch (e) { names = []; }
-      }
+      let names = [];
+      try {
+        const playersHtml = await fetchPost(BASE + '/tournament/' + tn.id + '/Players/GetPlayersContent?tabindex=1', 'x=1');
+        names = parsePlayerNames(playersHtml);
+      } catch (e) { names = []; }
       done++;
       if (alive()) box.innerHTML = '<div class="next-note">' + esc(t('nextScanning', done, tourns.length)) + '</div>';
       if (names.includes(normName(mine.name))) entered.push(tn);
     })));
-    try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (e) {}
     if (!alive()) return;
     entered.sort((a, b) => (a.start < b.start ? -1 : 1));
     const items = [];
