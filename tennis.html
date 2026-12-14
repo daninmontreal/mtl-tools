@@ -222,8 +222,8 @@ var STR = {
     oppSearchFail: '搜索对手失败：{0}',
     nextTitle: '⏭ 下一场比赛',
     nextScanning: '正在扫描未来 45 天赛事…（{0}/{1}）',
-    nextNone: '暂无即将比赛（未来 45 天魁省 14/16/18 岁组赛事中未找到报名记录）',
-    nextEnteredNoDraw: '已报名，签表未出',
+    nextNone: '暂无即将比赛（未来 45 天魁省 9/10/12/14/16/18 岁组赛事中未找到报名记录）',
+    nextEnteredNoDraw: '已报名，未在签表中（或签表未出）',
     nextEnteredDone: '已报名，该站暂无未打比赛',
     nextNotPlanned: '时间尚未排定',
     nextVs: 'vs {0}',
@@ -270,8 +270,8 @@ var STR = {
     oppSearchFail: 'Opponent search failed: {0}',
     nextTitle: '⏭ Next match',
     nextScanning: 'Scanning tournaments in the next 45 days… ({0}/{1})',
-    nextNone: 'No upcoming match (not entered in any Québec U14/U16/U18 event in the next 45 days)',
-    nextEnteredNoDraw: 'Entered — draw not out yet',
+    nextNone: 'No upcoming match (not entered in any Québec U9/U10/U12/U14/U16/U18 event in the next 45 days)',
+    nextEnteredNoDraw: 'Entered — not in the draw yet (or draw not out)',
     nextEnteredDone: 'Entered — no unplayed match in this event',
     nextNotPlanned: 'Time not yet planned',
     nextVs: 'vs {0}',
@@ -855,7 +855,7 @@ function doH2H() {
 
 /* ---------------- 下一场比赛（公开签表扫描，免登录） ----------------
    选手页 Tournaments 只列已打比赛；未打对阵在公开赛事签表里：
-   DoSearch 未来45天 -> 筛魁省14/16/18岁组 -> 逐站参赛名单匹配姓名
+   DoSearch 未来45天 -> 筛魁省9/10/12/14/16/18岁组 -> 逐站参赛名单匹配姓名
    -> 已报名站查签表未打场次 -> 对手自动交手记录。每次加载重新扫描，不缓存。 */
 let lastNext = null; // {items:[{tourn, match|null, status}]}，切换语言重渲染
 async function fetchPost(url, body) {
@@ -900,7 +900,7 @@ function parseTournamentSearch(html) {
 function isNextCandidate(tn, today) {
   const n = normName(tn.name);
   if (/annul/.test(n)) return false;
-  if (!/(?:\b(?:14|16|18)\s*ans\b|\bu(?:14|16|18)\b)/.test(n)) return false;
+  if (!/(?:\b(?:9|10|12|14|16|18)\s*ans\b|\bu(?:9|10|12|14|16|18)\b)/.test(n)) return false;
   if (!/tennis quebec/.test(normName(tn.org))) return false;
   if (tn.end && tn.end < today) return false;
   return true;
@@ -928,6 +928,9 @@ function parseDrawList(html) {
 }
 function roundRank(r) {
   const n = normName(r);
+  if (/\b1er tour\b|premier tour/.test(n)) return -3; // 小组赛轮次排在淘汰赛之前
+  if (/\b2e tour\b|deuxieme tour/.test(n)) return -2;
+  if (/\b3e tour\b|troisieme tour/.test(n)) return -1;
   if (/ronde des 64|round of 64/.test(n)) return 1;
   if (/ronde des 32|round of 32/.test(n)) return 2;
   if (/ronde des 16|round of 16|huitieme/.test(n)) return 3;
@@ -1025,7 +1028,7 @@ async function loadNextMatch(mine, seq) {
       try {
         const drawsHtml = await fetchText(BASE + '/sport/draws.aspx?id=' + tn.id);
         if (!alive()) return;
-        const draws = parseDrawList(drawsHtml).filter((d) => /(?:14|16|18)/.test(d.name) || !/\d/.test(d.name));
+        const draws = parseDrawList(drawsHtml); // 已报名站扫全部签表，不按年龄组过滤（低龄组/小组赛签表名各异）
         const results = await Promise.all(draws.map((d) => limit(() =>
           fetchText(BASE + '/tournament/' + tn.id + '/Draw/' + d.draw + '/GetMatchesContent?tabindex=1', true)
             .then((h) => ({ d, r: parseDrawUnplayed(h, mine.name, mine.memberId) }))
