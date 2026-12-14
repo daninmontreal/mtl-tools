@@ -286,6 +286,63 @@ function isPalmTouch(e) {
   if (e.pointerType !== 'touch') return false;
   return penBusy() || performance.now() - lastPenAt < 800;
 }
+/* iPad Safari 手指完全无反应（笔/鼠标正常、只有手指在屏、非移动模式）：
+   touch 的 PointerEvents 在 Safari 上可能被整条吞掉——旧代码在
+   touchstart/touchmove/touchend 上无条件 preventDefault，WebKit 有
+   cancel 掉 touchstart 后续 pointermove/up 的已知毛病，pen 不走
+   touch 事件所以不受影响。兜底：原生 TouchEvents 驱动同一套
+   down/move/up 逻辑（合成 pointer 形状的事件对象）。
+   去重双向：pointerdown(touch) 先到 -> 记时间，50ms 内的 touchstart
+   跳过（pointer 路径已起笔）；touchstart 先到 -> 兜底起笔，之后到达的
+   pointerdown(touch) 因兜底进行中被忽略。双指：第二指 touchstart 合成
+   第二个 down，走原有手势逻辑（取消刚起笔 -> 捏合/平移），不破手势 */
+var lastPtrTouchAt = { stage: -1e9, board: -1e9 };
+var fbTouch = { stage: {}, board: {} }; // 兜底进行中的合成 id
+var lastDiag = '';
+function fbCount(surface) { return Object.keys(fbTouch[surface]).length; }
+function diagInput(kind, pt) { // 临时诊断：状态行显示最近一次落指事件与模式
+  lastDiag = kind + '/' + (pt || '?') + ' move=' + (typeof moveMode !== 'undefined' && moveMode ? 1 : 0) +
+    ' erase=' + (erase ? 1 : 0) + ' lock=' + (locked ? 1 : 0) + ' pen=' + (penBusy() ? 1 : 0);
+  try { $('status').textContent = lastDiag; } catch (e) {}
+}
+function ptrTouchGate(surface, e) { // true = 兜底已在驱动，忽略这个 pointer touch
+  if (e.pointerType !== 'touch' || e.synthetic) return false;
+  lastPtrTouchAt[surface] = performance.now();
+  return fbCount(surface) > 0;
+}
+function synthTouch(t) {
+  return { clientX: t.clientX, clientY: t.clientY, pointerId: 'fb' + t.identifier,
+           pointerType: 'touch', button: 0, pressure: 0, target: t.target,
+           synthetic: true, preventDefault: function () {} };
+}
+function attachTouchFallback(el, surface, downFn, moveFn, upFn) {
+  el.addEventListener('touchstart', function (e) {
+    e.preventDefault(); diagInput('touchstart', 'touch');
+    if (!fbCount(surface) && performance.now() - lastPtrTouchAt[surface] < 50) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      fbTouch[surface]['fb' + t.identifier] = 1;
+      downFn(synthTouch(t));
+    }
+  }, { passive: false });
+  el.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (!fbCount(surface)) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (fbTouch[surface]['fb' + t.identifier]) moveFn(synthTouch(t));
+    }
+  }, { passive: false });
+  function end(e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i], id = 'fb' + t.identifier;
+      if (fbTouch[surface][id]) { delete fbTouch[surface][id]; upFn(synthTouch(t)); }
+    }
+  }
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+}
 window.addEventListener('pointerup', function (e) {
   penGone(e);
   /* 抬起事件没落到画布/页面上（capture 失效）时也把笔画干净结束，
@@ -355,7 +412,7 @@ function loadStrokes() {
 }
 function saveStrokes() {
   try { localStorage.setItem(storageKey(), JSON.stringify(strokesByPage)); } catch (e) {}
-  $('status').textContent = I18N[LANG].saved;
+  $('status').textContent = I18N[LANG].saved + (lastDiag ? ' · ' + lastDiag : '');
 }
 /* 白板：无限画布，一页 PDF 一张草纸（无限大，不用分页）。
    笔迹存世界坐标（默认视图下白板宽 = 1000 单位），每张草纸带自己的视图
@@ -406,7 +463,7 @@ function loadWb() {
 }
 function saveWb() {
   try { localStorage.setItem(wbStorageKey(), JSON.stringify(wbByPage)); } catch (e) {}
-  $('status').textContent = I18N[LANG].saved;
+  $('status').textContent = I18N[LANG].saved + (lastDiag ? ' · ' + lastDiag : '');
 }
 function wbPage() { // 当前 PDF 页的草纸（不存在则建一张空白的）
   wbByPage[pageNum] = wbNormalize(wbByPage[pageNum]);
@@ -709,7 +766,9 @@ function drawSegmentFor(pg, st, p0, p1) { // 书写时只画新线段，不全�
   ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
 }
-stageEl.addEventListener('pointerdown', function (e) {
+function stagePointerDown(e) {
+  diagInput(e.synthetic ? 'fb-down' : 'pointerdown', e.pointerType);
+  if (ptrTouchGate('stage', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
   if (!pdfDoc) return;
   e.preventDefault();
   if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
@@ -743,8 +802,8 @@ stageEl.addEventListener('pointerdown', function (e) {
   if (!strokesByPage[num]) strokesByPage[num] = [];
   strokesByPage[num].push(curStroke);
   drawSegmentFor(drawPage, curStroke, curStroke.pts[0], curStroke.pts[0]);
-});
-stageEl.addEventListener('pointermove', function (e) {
+}
+function stagePointerMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
   if (!pointers[e.pointerId]) return;
   e.preventDefault();
@@ -782,7 +841,7 @@ stageEl.addEventListener('pointermove', function (e) {
     curStroke.pts.push(pt);
     drawSegmentFor(drawPage, curStroke, last, pt);
   }
-});
+}
 function endStroke(e) {
   if (e) {
     penGone(e);
@@ -798,11 +857,11 @@ function endStroke(e) {
   drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null;
   saveStrokes();
 }
+stageEl.addEventListener('pointerdown', stagePointerDown);
+stageEl.addEventListener('pointermove', stagePointerMove);
 stageEl.addEventListener('pointerup', endStroke);
 stageEl.addEventListener('pointercancel', endStroke);
-['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
-  stageEl.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
-});
+attachTouchFallback(stageEl, 'stage', stagePointerDown, stagePointerMove, endStroke);
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 /* 桌面：普通滚轮原生滚动（侧边滚动条），Ctrl+滚轮绕光标缩放 */
 $('stageWrap').addEventListener('wheel', function (e) {
@@ -989,7 +1048,9 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
   if (!k) return [0, 0]; // 尺寸未校准时不产生 Infinity/NaN 坏坐标
   return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
-wbCv.addEventListener('pointerdown', function (e) {
+function wbPointerDown(e) {
+  diagInput(e.synthetic ? 'fb-down' : 'pointerdown', e.pointerType);
+  if (ptrTouchGate('board', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
   e.preventDefault();
   if (!pdfDoc && !boardOnly) return;
   if (!ensureBoardSized()) return; // 画布还没真实尺寸：不起笔，免得存进除零的坏坐标
@@ -1020,8 +1081,8 @@ wbCv.addEventListener('pointerdown', function (e) {
   wbStroke = { c: color, w: erase ? 40 : 4, e: erase, pts: [withPress(wbPos(e), wbPress)] };
   wbStrokes().push(wbStroke);
   wbSegment(wbStroke, wbStroke.pts[0], wbStroke.pts[0]);
-});
-wbCv.addEventListener('pointermove', function (e) {
+}
+function wbPointerMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
   if (!wbPointers[e.pointerId]) return;
   e.preventDefault();
@@ -1064,7 +1125,7 @@ wbCv.addEventListener('pointermove', function (e) {
     wbStroke.pts.push(pt);
     wbSegment(wbStroke, last, pt);
   }
-});
+}
 function wbEnd(e) {
   if (e) {
     penGone(e);
@@ -1080,8 +1141,11 @@ function wbEnd(e) {
   wbDrawing = false; wbStroke = null; wbPress = null;
   saveWb();
 }
+wbCv.addEventListener('pointerdown', wbPointerDown);
+wbCv.addEventListener('pointermove', wbPointerMove);
 wbCv.addEventListener('pointerup', wbEnd);
 wbCv.addEventListener('pointercancel', wbEnd);
+attachTouchFallback(wbCv, 'board', wbPointerDown, wbPointerMove, wbEnd);
 wbCv.addEventListener('wheel', function (e) {
   if (locked) { e.preventDefault(); return; }
   if (!pdfDoc && !boardOnly) return;
@@ -1098,9 +1162,7 @@ document.addEventListener('keydown', function (e) {
   if (e.code === 'Space' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) wbSpace = true;
 });
 document.addEventListener('keyup', function (e) { if (e.code === 'Space') wbSpace = false; });
-['touchstart', 'touchmove', 'touchend'].forEach(function (t) {
-  wbCv.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
-});
+/* touch 事件由 attachTouchFallback 统一处理（兜底书写 + preventDefault 防滚动） */
 /* 白板右上角小工具：撤销/清空只作用于这张草纸 */
 $('wbUndoBtn').onclick = function () { wbStrokes().pop(); redrawBoard(); saveWb(); };
 $('wbBgBtn').onclick = function () {
