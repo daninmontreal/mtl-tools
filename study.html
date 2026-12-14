@@ -6,7 +6,7 @@
 <title>✏️ 习题书写 / Worksheet</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
   main { max-width: 860px; margin: 0 auto; padding: 14px 12px 12px; } /* dock 浮在工作区上，不预留底部空间 */
@@ -52,6 +52,7 @@
   .pageinfo { font-size: 14px; color: rgba(230,244,255,.8); min-width: 64px; text-align: center; }
   body.locked #stageWrap { overflow: hidden; } /* 锁定：PDF 不能滚动/缩放，只能书写 */
   #stageWrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 10px;
+    height: calc(100vh - 67px);
     height: calc(100dvh - 67px); overscroll-behavior: contain; }
   #stage { overscroll-behavior: none; padding: 2px 0 84px; }
   .pageWrap { position: relative; margin: 0 auto 14px; background: #fff; border-radius: 6px;
@@ -64,10 +65,13 @@
   .empty button { margin-top: 14px; border: 0; border-radius: 14px; padding: 13px 22px; font-size: 16px;
     font-weight: 800; color: #06202b; background: linear-gradient(90deg,#2dd4bf,#38bdf8); cursor: pointer; }
   body.board-on main { max-width: 1400px; }
-  /* 纯白板模式 ?board=1：无 PDF 栏，白板全屏，dock 去掉翻页/白板开关/互换 */
+  /* 纯白板模式 ?board=1：无 PDF 栏，白板全屏，dock 去掉翻页/白板开关/互换。
+     高度一律 vh 在前 dvh 在后：旧 iPadOS（<15.4）不认 dvh 时整条声明失效，
+     白板子元素全是绝对定位、高度会塌成 0，看着像「写不出东西」 */
   body.board-only main { max-width: 1400px; }
   body.board-only #stageWrap { display: none !important; }
-  body.board-only #boardWrap { display: block; flex: 1 1 auto; height: calc(100dvh - 67px); }
+  body.board-only #boardWrap { display: block; flex: 1 1 auto;
+    height: calc(100vh - 67px); height: calc(100dvh - 67px); }
   body.board-only #boardBtn, body.board-only #swapBtn, body.board-only #prevBtn,
   body.board-only #nextBtn, body.board-only #nextDocBtn, body.board-only #pageInput, body.board-only #pageTotal,
   body.board-only .vsep-pdf { display: none !important; }
@@ -102,6 +106,7 @@
     background: transparent; box-shadow: none; }
   body.collapse-pdf #boardTab, body.collapse-board #pdfTab { display: none; }
   #boardWrap { display: none; position: relative; width: 100%;
+    height: calc(100vh - 67px);
     height: calc(100dvh - 67px); background: #fff; border-radius: 10px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); overflow: hidden;
     background-image: radial-gradient(circle, rgba(30,64,175,.14) 1.2px, transparent 1.3px);
@@ -134,8 +139,8 @@
     #split { flex-direction: column; align-items: stretch; }
     #pdfPane, #boardPane { width: 100%; }
     body.board-on #pdfPane { flex: none; }
-    body.board-on #stageWrap { height: calc((100dvh - 79px) / 2); }
-    #boardWrap { height: calc((100dvh - 79px) / 2); }
+    body.board-on #stageWrap { height: calc((100vh - 79px) / 2); height: calc((100dvh - 79px) / 2); }
+    #boardWrap { height: calc((100vh - 79px) / 2); height: calc((100dvh - 79px) / 2); }
     /* 窄屏上下堆叠：折叠条变横条，符号朝外（上侧 ∧ / 下侧 ∨） */
     .collapseTab { top: auto; transform: none; width: 64px; height: 22px; }
     #pdfTab { left: 50%; margin-left: -32px; top: -8px; }
@@ -146,8 +151,9 @@
       flex: none; height: 28px; width: 100%; }
     /* 折叠时 dock 留在底部：展开区缩短 66px 给 dock 留位，不挡书写区/折叠条 */
     body.collapse-pdf #boardWrap, body.collapse-board #stageWrap {
+      height: calc(100vh - 173px);
       height: calc(100dvh - 173px); }
-    body.board-only #boardWrap { height: calc(100dvh - 133px); }
+    body.board-only #boardWrap { height: calc(100vh - 133px); height: calc(100dvh - 133px); }
     /* 窄屏上下堆叠未折叠：dock 由 JS 定位到两栏交界、压在 PDF 一侧
        （PDF 可滚动且底部有留白；草纸在上时 dock 在交界下方，PDF 顶部留白避开） */
     body.board-left.board-on:not(.collapse-pdf):not(.collapse-board) #stage { padding-top: 64px; }
@@ -255,7 +261,8 @@ function smoothPress(cur, e) { // 低通平滑，防压力抖动造成线宽毛�
 function withPress(pt, p) { if (p != null) pt.push(Math.round(p * 100) / 100); return pt; }
 /* 防误触（手掌）：pen 落笔期间及抬笔后 800ms 内，touch 一律忽略——
    不起笔、不计入双指手势、不取消 pen 笔画（手掌压屏画出的杂线就是这么来的）；
-   接触面积过大（width/height > 45px，手指通常 20-30px）也判手掌，
+   接触面积过大（width/height > 60px；iPad 上手指/拇指接触面可达 45-55px，
+   阈值太低会把手指误判手掌、整块板写不出字，手掌接触面通常 80px+）也判手掌，
    没 pen 时同样忽略。纯手指使用不受影响：单指书写、双指平移/捏合照常。
    pen 全局跟踪，PDF 侧写字时手掌压到白板侧也忽略，反之亦然 */
 var penActive = {}, lastPenAt = -1e9;
@@ -267,7 +274,7 @@ function penGone(e) {
 }
 function isPalmTouch(e) {
   if (e.pointerType !== 'touch') return false;
-  if ((e.width || 0) > 45 || (e.height || 0) > 45) return true;
+  if ((e.width || 0) > 60 || (e.height || 0) > 60) return true;
   return Object.keys(penActive).length > 0 || performance.now() - lastPenAt < 800;
 }
 /* 手掌先落、pen 后到：取消并删除进行中的 touch 笔画、干净结束 touch 手势，
@@ -847,6 +854,15 @@ function redrawBoard() {
   });
   ctx.globalCompositeOperation = 'source-over';
 }
+function ensureBoardSized() { // 落笔前校准：初始化那一帧若没量到尺寸（Safari 工具栏/布局未稳），
+  // wbCssW=0 会让世界坐标除零、笔画全隐形且不自愈；这里量到真实尺寸就重定画布并重绘
+  var wrap = $('boardWrap');
+  if (!wrap.clientWidth || !wrap.clientHeight) return false;
+  if (wrap.clientWidth !== wbCssW || wrap.clientHeight !== wbCssH || !$('boardCanvas').width) {
+    wbRect = null; sizeBoard(); redrawBoard();
+  }
+  return wbCssW > 0;
+}
 var wbSaveTimer = null;
 function saveWbSoon() { clearTimeout(wbSaveTimer); wbSaveTimer = setTimeout(saveWb, 400); }
 function setBoard(on) {
@@ -947,11 +963,13 @@ function wbSegment(st, p0, p1) { // 书写时只画新线段
 }
 function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大）
   var p = wbLocal(e), v = wbView(), k = wbK();
+  if (!k) return [0, 0]; // 尺寸未校准时不产生 Infinity/NaN 坏坐标
   return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
 wbCv.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   if (!pdfDoc && !boardOnly) return;
+  if (!ensureBoardSized()) return; // 画布还没真实尺寸：不起笔，免得存进除零的坏坐标
   if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
   if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); } // 先取消手掌笔画（还在旧草纸上）
   flushBoardSwitch(); // 落笔前确保白板已切到当前页草纸
@@ -1361,6 +1379,10 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
   $('boardWrap').classList.add('on');
   applyDock();
   requestAnimationFrame(function () { sizeBoard(); redrawBoard(); });
+  // Safari 首帧布局/工具栏未稳时可能量到 0 或旧尺寸，延迟再校准一次；
+  // 从后退缓存恢复（pageshow）同样校准，免得画布尺寸停在旧值写不出字
+  setTimeout(function () { ensureBoardSized(); }, 350);
+  window.addEventListener('pageshow', function () { ensureBoardSized(); });
 } else if (urlParam) {
   loadDocContext();
   var ulabel = qs.get('name') || decodeURIComponent(urlParam.split('/').pop() || urlParam);
