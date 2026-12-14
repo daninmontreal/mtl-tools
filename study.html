@@ -144,14 +144,21 @@
     body.board-left #boardTab { left: 50%; bottom: auto; top: -8px; }
     body.collapse-pdf #pdfPane, body.collapse-board #boardPane {
       flex: none; height: 28px; width: 100%; }
+    /* 折叠时 dock 留在底部：展开区缩短 66px 给 dock 留位，不挡书写区/折叠条 */
     body.collapse-pdf #boardWrap, body.collapse-board #stageWrap {
-      height: calc(100dvh - 107px); }
+      height: calc(100dvh - 173px); }
+    body.board-only #boardWrap { height: calc(100dvh - 133px); }
+    /* 窄屏上下堆叠未折叠：dock 由 JS 定位到两栏交界、压在 PDF 一侧
+       （PDF 可滚动且底部有留白；草纸在上时 dock 在交界下方，PDF 顶部留白避开） */
+    body.board-left.board-on:not(.collapse-pdf):not(.collapse-board) #stage { padding-top: 64px; }
     body.collapse-pdf #pdfTab, body.collapse-board #boardTab {
       inset: 0; width: auto; height: auto; margin-left: 0; }
   }
   #status { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px);
-    z-index: 29; pointer-events: none; font-size: 13px; color: rgba(230,244,255,.85);
-    text-align: center; min-height: 18px; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+    z-index: 29; pointer-events: none; font-size: 13px; color: rgba(230,244,255,.9);
+    text-align: center; min-height: 18px; white-space: nowrap;
+    background: rgba(10,16,40,.72); padding: 2px 12px; border-radius: 999px; }
+  #status:empty { background: none; padding: 0; }
 </style>
 </head>
 <body>
@@ -850,6 +857,7 @@ function setBoard(on) {
     relayoutKeepPlace(); // 宽度变了，重新排版并保持当前页位置
     requestAnimationFrame(function () { sizeBoard(); redrawBoard(); });
   }
+  requestAnimationFrame(positionDock);
 }
 $('boardBtn').onclick = function () { setBoard(!boardOn); };
 function setSwap(left) {
@@ -859,6 +867,7 @@ function setSwap(left) {
   wbRect = null;
   if (typeof updateCollapseTabs === 'function') updateCollapseTabs();
   if (boardOn) { sizeBoard(); if (pdfDoc) relayoutKeepPlace(); }
+  requestAnimationFrame(positionDock);
 }
 $('swapBtn').onclick = function () { setSwap(!document.body.classList.contains('board-left')); };
 setSwap(localStorage.getItem('boardLeft') === '1');
@@ -893,6 +902,7 @@ function applyCollapse() {
   requestAnimationFrame(function () {
     if (collapseSide !== 'pdf' && pdfDoc) relayoutKeepPlace();
     if (collapseSide !== 'board') { sizeBoard(); redrawBoard(); }
+    positionDock();
   });
 }
 function setCollapse(side) {
@@ -1225,10 +1235,39 @@ $('clearBtn').onclick = function () {
 };
 /* dock 收起/展开，状态记住 */
 var dockCollapsed = localStorage.getItem('studyDockCollapsed') === '1';
+/* 窄屏上下堆叠未折叠时，dock 不能压草纸底部：移到两栏交界处，压在 PDF 一侧
+   （题目在上：dock 在交界上方；草纸在上：dock 在交界下方）。
+   折叠条在外边缘、草纸按钮在草纸顶部，都不被挡；状态行跟随 dock。
+   宽屏/折叠/纯白板恢复底部定位（折叠时展开区已缩短留位）。 */
+function positionDock() {
+  var tb = $('toolbar'), sb = $('dockShowBtn'), st = $('status');
+  var stacked = window.innerWidth < 900 && boardOn && !!pdfDoc && !boardOnly && !collapseSide;
+  if (!stacked) {
+    tb.style.top = ''; tb.style.bottom = '';
+    sb.style.top = ''; sb.style.bottom = '';
+    st.style.top = ''; st.style.bottom = '';
+    return;
+  }
+  var pr = $('pdfPane').getBoundingClientRect(), br = $('boardPane').getBoundingClientRect();
+  var boardTop = document.body.classList.contains('board-left');
+  var junction = boardTop ? (br.bottom + pr.top) / 2 : (pr.bottom + br.top) / 2;
+  var dockH = tb.offsetHeight || 54;
+  if (boardTop) {
+    tb.style.top = (junction - 6) + 'px';
+    sb.style.top = (junction - 6) + 'px';
+    st.style.top = (junction - 6 + dockH + 4) + 'px';
+  } else {
+    tb.style.top = (junction + 6 - dockH) + 'px';
+    sb.style.top = (junction + 6 - 48) + 'px';
+    st.style.top = (junction + 6 - dockH - 28) + 'px';
+  }
+  tb.style.bottom = 'auto'; sb.style.bottom = 'auto'; st.style.bottom = 'auto';
+}
 function applyDock() {
   var show = (!!pdfDoc || boardOnly);
   $('toolbar').style.display = show && !dockCollapsed ? 'flex' : 'none';
   $('dockShowBtn').style.display = show && dockCollapsed ? 'flex' : 'none';
+  requestAnimationFrame(positionDock);
 }
 $('dockHideBtn').onclick = function () {
   dockCollapsed = true; try { localStorage.setItem('studyDockCollapsed', '1'); } catch (e) {} applyDock();
@@ -1256,7 +1295,7 @@ $('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
 window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function () { wbRect = null; updateCollapseTabs(); if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } else if (boardOnly) { sizeBoard(); redrawBoard(); } }, 250);
+  resizeTimer = setTimeout(function () { wbRect = null; updateCollapseTabs(); positionDock(); if (pdfDoc) { relayoutKeepPlace(); sizeBoard(); redrawBoard(); } else if (boardOnly) { sizeBoard(); redrawBoard(); } }, 250);
 });
 
 applyLang();
