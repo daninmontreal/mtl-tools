@@ -4,30 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>📐 数学公式速查 / Math Formulas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
-  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
   .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
   .back { color: #7dd3fc; text-decoration: none; font-size: 15px; flex: none; }
   .ptitle { font-size: 20px; font-weight: 700; color: #fff; text-align: center; }
   .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; flex: none; }
   .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
-  .searchwrap { position: sticky; top: 10px; z-index: 5; margin-bottom: 8px; }
-  #q { width: 100%; padding: 14px 16px; font-size: 17px; color: #fff; outline: none;
+  .searchwrap { position: sticky; top: 8px; z-index: 20; margin-bottom: 10px; padding:10px; border-radius:18px; background:rgba(8,12,32,.88); border:1px solid rgba(45,212,191,.35); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 10px 36px rgba(0,0,0,.45); }
+  .chips { display:flex; gap:7px; overflow-x:auto; padding:9px 1px 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{display:none}
+  .chip { flex:none; cursor:pointer; border:1px solid rgba(45,212,191,.4); color:#c9f5ee; background:rgba(10,16,40,.75); padding:7px 12px; border-radius:999px; font-size:13px; }
+  .chip.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border-color:transparent; }
+  .sechead { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; margin:14px 0 8px; padding:12px 15px; border-radius:15px; border:1px solid rgba(45,212,191,.35); background:rgba(10,16,40,.82); color:#fff; font-size:16px; font-weight:700; text-align:left; }
+  .sechead .meta{font-size:13px;color:rgba(230,244,255,.65);font-weight:400;white-space:nowrap}
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px; }
+  @media(max-width:640px){ .grid{grid-template-columns:1fr} main{padding:14px 12px 40px} .ptitle{font-size:17px} }
+  #q { width: 100%; padding: 12px 15px; font-size: 17px; color: #fff; outline: none;
     background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.55); border-radius: 16px;
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
   #q::placeholder { color: rgba(230,244,255,.5); }
   #count { font-size: 13px; color: rgba(230,244,255,.6); margin: 6px 2px 0; }
   h2 { font-size: 17px; color: #fff; margin: 24px 0 10px; }
-  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 18px;
-    padding: 4px 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 32px rgba(0,0,0,.35); }
-  .f { padding: 11px 2px; border-bottom: 1px solid rgba(255,255,255,.07); }
-  .f:last-child { border-bottom: 0; }
+  .f { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.28); border-radius: 15px;
+    padding: 10px 13px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); min-width:0; }
   .fname { font-size: 15px; font-weight: 700; color: #fff; }
   .fname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
   .formula { font-size: 19px; color: #5eead4; margin: 5px 0 3px; line-height: 1.55;
@@ -38,6 +45,9 @@
   .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
   .empty { padding: 28px; text-align: center; color: rgba(230,244,255,.65); }
   sup, sub { font-size: .68em; }
+  .formula { overflow-x: auto; overflow-y: hidden; padding: 4px 0 6px; scrollbar-width: thin; }
+  .formula .katex { color: #5eead4; font-size: 1.12em; }
+  .formula .katex-display { margin: 0; text-align: left; }
 </style>
 </head>
 <body>
@@ -49,7 +59,7 @@
   </div>
   <div class="searchwrap">
     <input id="q" type="search" autocomplete="off">
-    <div id="count"></div>
+    <div id="count"></div><div class="chips" id="chips"></div>
   </div>
   <div id="list"></div>
 </main>
@@ -187,6 +197,121 @@ var F = [
 ['calc','切线方程','Tangent line','y − f(x₀) = f′(x₀)(x − x₀)','斜率 = 该点导数','Slope = derivative there','tangent line derivative'],
 ['calc','极值判别','Extrema','f′(x)=0 处可能是极大/极小','导数变号处取极值','Where derivative changes sign','extrema maximum minimum']
 ];
+/* 与 F 一一对应的 LaTeX（KaTeX 渲染；CDN 失败时回退 F 中的纯文本公式） */
+var LATEX = [
+String.raw`\frac{a}{b}\pm\frac{c}{d}=\frac{ad\pm bc}{bd}`,
+String.raw`\frac{a}{b}\cdot\frac{c}{d}=\frac{ac}{bd}`,
+String.raw`\frac{a}{b}\div\frac{c}{d}=\frac{a}{b}\cdot\frac{d}{c}=\frac{ad}{bc}`,
+String.raw`p\%=\frac{p}{100},\quad \text{部分}=\text{总量}\times\text{百分比}`,
+String.raw`\text{变化率}=\frac{\text{新}-\text{旧}}{\text{旧}}\times100\%`,
+String.raw`\frac{a}{b}=\frac{c}{d}\implies ad=bc`,
+String.raw`\text{平均}=\frac{\text{总和}}{\text{个数}}`,
+String.raw`v=\frac{s}{t},\quad s=vt,\quad t=\frac{s}{v}`,
+String.raw`\text{平均速度}=\frac{\text{总路程}}{\text{总时间}}`,
+String.raw`\text{工作量}=\text{效率}\times\text{时间}`,
+String.raw`I=Prt,\quad A=P(1+rt)`,
+String.raw`A=P\left(1+\frac{r}{n}\right)^{nt}`,
+String.raw`a\times10^{n}\quad (1\le a<10)`,
+String.raw`|x|=\begin{cases}x,&x\ge 0\\-x,&x<0\end{cases}`,
+String.raw`a(b+c)=ab+ac`,
+String.raw`(a+b)^2=a^2+2ab+b^2`,
+String.raw`(a-b)^2=a^2-2ab+b^2`,
+String.raw`a^2-b^2=(a+b)(a-b)`,
+String.raw`a^3+b^3=(a+b)(a^2-ab+b^2)`,
+String.raw`a^3-b^3=(a-b)(a^2+ab+b^2)`,
+String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`,
+String.raw`\Delta=b^2-4ac`,
+String.raw`x_1+x_2=-\frac{b}{a},\quad x_1x_2=\frac{c}{a}`,
+String.raw`y=a(x-h)^2+k,\quad \text{顶点 }(h,k)`,
+String.raw`x^2+bx=\left(x+\frac{b}{2}\right)^2-\left(\frac{b}{2}\right)^2`,
+String.raw`a^m\cdot a^n=a^{m+n}`,
+String.raw`a^m\div a^n=a^{m-n}`,
+String.raw`(a^m)^n=a^{mn},\quad (ab)^n=a^nb^n`,
+String.raw`a^0=1\ (a\ne0),\quad a^{-n}=\frac{1}{a^n}`,
+String.raw`a^{1/n}=\sqrt[n]{a},\quad a^{m/n}=\sqrt[n]{a^m}`,
+String.raw`\log_a b=x\iff a^x=b`,
+String.raw`\log(xy)=\log x+\log y,\quad \log\frac{x}{y}=\log x-\log y,\quad \log x^n=n\log x`,
+String.raw`\log_a b=\frac{\ln b}{\ln a}`,
+String.raw`m=\frac{y_2-y_1}{x_2-x_1}`,
+String.raw`y=mx+b`,
+String.raw`y-y_1=m(x-x_1)`,
+String.raw`d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}`,
+String.raw`M=\left(\frac{x_1+x_2}{2},\ \frac{y_1+y_2}{2}\right)`,
+String.raw`S=\frac{1}{2}bh`,
+String.raw`S=\sqrt{s(s-a)(s-b)(s-c)},\quad s=\frac{a+b+c}{2}`,
+String.raw`S=bh`,
+String.raw`S=\frac{1}{2}(a+b)h`,
+String.raw`S=\frac{1}{2}d_1d_2`,
+String.raw`\text{内角和}=(n-2)\times180^\circ`,
+String.raw`\text{外角和}=360^\circ`,
+String.raw`C=2\pi r=\pi d`,
+String.raw`S=\pi r^2`,
+String.raw`l=r\theta,\quad S=\frac{1}{2}r^2\theta`,
+String.raw`S=\pi(R^2-r^2)`,
+String.raw`a^2+b^2=c^2`,
+String.raw`\frac{S_1}{S_2}=k^2,\quad \frac{V_1}{V_2}=k^3`,
+String.raw`V=a^3,\quad S=6a^2`,
+String.raw`V=lwh,\quad S=2(lw+lh+wh)`,
+String.raw`V=S_{\text{底}}\,h`,
+String.raw`V=\frac{1}{3}S_{\text{底}}\,h`,
+String.raw`V=\pi r^2h,\quad S_{\text{侧}}=2\pi rh`,
+String.raw`V=\frac{1}{3}\pi r^2h,\quad S_{\text{侧}}=\pi rl`,
+String.raw`V=\frac{4}{3}\pi r^3,\quad S=4\pi r^2`,
+String.raw`G=\left(\frac{x_1+x_2+x_3}{3},\ \frac{y_1+y_2+y_3}{3}\right)`,
+String.raw`(x-h)^2+(y-k)^2=r^2`,
+String.raw`\sin\theta=\frac{\text{对边}}{\text{斜边}},\quad \cos\theta=\frac{\text{邻边}}{\text{斜边}},\quad \tan\theta=\frac{\text{对边}}{\text{邻边}}`,
+String.raw`\csc\theta=\frac{1}{\sin\theta},\quad \sec\theta=\frac{1}{\cos\theta},\quad \cot\theta=\frac{1}{\tan\theta}`,
+String.raw`\sin^2\theta+\cos^2\theta=1`,
+String.raw`1+\tan^2\theta=\sec^2\theta,\quad 1+\cot^2\theta=\csc^2\theta`,
+String.raw`\tan\theta=\frac{\sin\theta}{\cos\theta}`,
+String.raw`\sin(90^\circ-\theta)=\cos\theta,\quad \cos(90^\circ-\theta)=\sin\theta`,
+String.raw`\sin30^\circ=\frac{1}{2},\ \cos30^\circ=\frac{\sqrt{3}}{2};\quad \sin45^\circ=\cos45^\circ=\frac{\sqrt{2}}{2};\quad \sin60^\circ=\frac{\sqrt{3}}{2},\ \cos60^\circ=\frac{1}{2}`,
+String.raw`\sin(A+B)=\sin A\cos B+\cos A\sin B`,
+String.raw`\cos(A+B)=\cos A\cos B-\sin A\sin B`,
+String.raw`\sin2\theta=2\sin\theta\cos\theta,\quad \cos2\theta=\cos^2\theta-\sin^2\theta=2\cos^2\theta-1=1-2\sin^2\theta`,
+String.raw`\frac{a}{\sin A}=\frac{b}{\sin B}=\frac{c}{\sin C}=2R`,
+String.raw`c^2=a^2+b^2-2ab\cos C`,
+String.raw`S=\frac{1}{2}ab\sin C`,
+String.raw`180^\circ=\pi\ \text{rad},\quad 1^\circ=\frac{\pi}{180}`,
+String.raw`\arcsin x,\quad \arccos x,\quad \arctan x`,
+String.raw`a_n=a_1+(n-1)d`,
+String.raw`S_n=\frac{n(a_1+a_n)}{2}`,
+String.raw`a_n=a_1r^{\,n-1}`,
+String.raw`S_n=\frac{a_1(1-r^n)}{1-r}\quad(r\ne1)`,
+String.raw`S=\frac{a_1}{1-r}\quad(|r|<1)`,
+String.raw`1+2+\cdots+n=\frac{n(n+1)}{2}`,
+String.raw`1^2+2^2+\cdots+n^2=\frac{n(n+1)(2n+1)}{6}`,
+String.raw`1^3+2^3+\cdots+n^3=\left[\frac{n(n+1)}{2}\right]^2`,
+String.raw`P(A)=\frac{\text{有利结果数}}{\text{总结果数}}`,
+String.raw`P(\overline{A})=1-P(A)`,
+String.raw`P(A\cup B)=P(A)+P(B)-P(A\cap B)`,
+String.raw`P(A\cap B)=P(A)\cdot P(B)`,
+String.raw`P(A\mid B)=\frac{P(A\cap B)}{P(B)}`,
+String.raw`n!=n(n-1)\cdots1,\quad 0!=1`,
+String.raw`P(n,k)=\frac{n!}{(n-k)!}`,
+String.raw`C(n,k)=\binom{n}{k}=\frac{n!}{k!(n-k)!}`,
+String.raw`P(k)=\binom{n}{k}p^k(1-p)^{n-k}`,
+String.raw`E(X)=\sum x\,P(x)`,
+String.raw`\sigma^2=\frac{\sum(x-\mu)^2}{n},\quad \sigma=\sqrt{\sigma^2}`,
+String.raw`\text{排序后正中间的数}`,
+String.raw`|\mathbf{v}|=\sqrt{x^2+y^2}`,
+String.raw`\mathbf{a}\cdot\mathbf{b}=x_1x_2+y_1y_2=|\mathbf{a}||\mathbf{b}|\cos\theta`,
+String.raw`m_1=m_2\ (\text{平行}),\quad m_1m_2=-1\ (\text{垂直})`,
+String.raw`d=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}`,
+String.raw`y=ax^2+bx+c,\quad y=\frac{x^2}{4p}`,
+String.raw`\frac{x^2}{a^2}+\frac{y^2}{b^2}=1,\quad \frac{x^2}{a^2}-\frac{y^2}{b^2}=1`,
+String.raw`f'(x)=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}`,
+String.raw`(x^n)'=nx^{n-1}`,
+String.raw`(uv)'=u'v+uv'`,
+String.raw`\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2}`,
+String.raw`[f(g(x))]'=f'(g(x))\cdot g'(x)`,
+String.raw`(\sin x)'=\cos x,\quad (\cos x)'=-\sin x,\quad (e^x)'=e^x,\quad (\ln x)'=\frac{1}{x}`,
+String.raw`\int x^n\,dx=\frac{x^{n+1}}{n+1}+C\quad(n\ne-1)`,
+String.raw`\int_a^b f(x)\,dx=F(b)-F(a)`,
+String.raw`y-f(x_0)=f'(x_0)(x-x_0)`,
+String.raw`f'(x)=0`
+];
+var activeCat='all'; var openCats={arith:true};
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var I18N = {
   zh: { back: '‹ 返回学习', title: '📐 数学公式速查', ph: '🔍 搜索公式：勾股 / sin / 面积 / quadratic…',
@@ -210,9 +335,16 @@ function render() {
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
   var q = document.getElementById('q').value.trim().toLowerCase();
   var terms = q ? q.split(/\s+/) : [];
+  // chips
+  var chipsHtml='<button class="chip'+(activeCat==='all'?' on':'')+'" data-cat="all">'+(LANG==='zh'?'全部':'All')+' '+F.length+'</button>';
+  CATS.forEach(function(cat){var n=F.filter(function(f){return f[0]===cat[0]}).length;
+    chipsHtml+='<button class="chip'+(activeCat===cat[0]?' on':'')+'" data-cat="'+cat[0]+'">'+esc(LANG==='zh'?cat[1]:cat[2])+' '+n+'</button>';});
+  document.getElementById('chips').innerHTML=chipsHtml;
+  document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){activeCat=b.getAttribute('data-cat'); if(activeCat!=='all')openCats[activeCat]=true; render(); window.scrollTo({top:0,behavior:'smooth'});};});
   var html = '', shown = 0;
   CATS.forEach(function (cat) {
-    var items = F.filter(function (f) {
+    if(activeCat!=='all' && activeCat!==cat[0] && !terms.length) return;
+    var items = F.map(function (f, idx) { return { f: f, idx: idx }; }).filter(function (it) { var f = it.f;
       if (f[0] !== cat[0]) return false;
       if (!terms.length) return true;
       var hay = (f[1] + ' ' + f[2] + ' ' + stripTags(f[3]) + ' ' + f[4] + ' ' + f[5] + ' ' + f[6] + ' ' + cat[1] + ' ' + cat[2]).toLowerCase();
@@ -220,19 +352,30 @@ function render() {
     });
     if (!items.length) return;
     shown += items.length;
-    html += '<h2>' + esc(LANG === 'zh' ? cat[1] : cat[2]) + '</h2><div class="card">';
-    items.forEach(function (f) {
-      var name = LANG === 'zh' ? f[1] : f[2];
-      var other = LANG === 'zh' ? f[2] : f[1];
-      var note = LANG === 'zh' ? f[4] : f[5];
-      html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
-        '<div class="formula">' + f[3] + '</div>' +
-        (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div>';
-    });
-    html += '</div>';
+    var open = terms.length ? true : !!openCats[cat[0]];
+    html += '<button class="sechead" data-sec="'+cat[0]+'"><span>'+esc(LANG === 'zh' ? cat[1] : cat[2])+'</span><span class="meta">'+items.length+(LANG==='zh'?' 条':'')+' '+(open?'▾':'▸')+'</span></button>';
+    if(open){
+      html += '<div class="grid">';
+      items.forEach(function (it) { var f = it.f;
+        var name = LANG === 'zh' ? f[1] : f[2];
+        var other = LANG === 'zh' ? f[2] : f[1];
+        var note = LANG === 'zh' ? f[4] : f[5];
+        html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
+          '<div class="formula" data-idx="' + it.idx + '">' + f[3] + '</div>' +
+          (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div>';
+      });
+      html += '</div>';
+    }
   });
   document.getElementById('list').innerHTML = html || '<div class="empty">' + d.none + '</div>';
+  document.querySelectorAll('.sechead').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-sec'); openCats[c]=!openCats[c]; render();};});
   document.getElementById('count').textContent = d.count(shown, F.length);
+  if (window.katex) {
+    document.querySelectorAll('.formula[data-idx]').forEach(function (el) {
+      try { katex.render(LATEX[+el.getAttribute('data-idx')], el, { throwOnError: false, displayMode: true }); }
+      catch (e) { /* keep plain-text fallback */ }
+    });
+  }
 }
 document.getElementById('q').addEventListener('input', render);
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
