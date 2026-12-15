@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>⚛️ 物理公式速查 / Physics Formulas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; flex: none; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; text-align: center; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; flex: none; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .searchwrap { position: sticky; top: 8px; z-index: 20; margin-bottom: 10px; padding:10px; border-radius:18px; background:rgba(8,12,32,.88); border:1px solid rgba(45,212,191,.35); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 10px 36px rgba(0,0,0,.45); }
+  .chips { display:flex; gap:7px; overflow-x:auto; padding:9px 1px 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{display:none}
+  .chip { flex:none; cursor:pointer; border:1px solid rgba(45,212,191,.4); color:#c9f5ee; background:rgba(10,16,40,.75); padding:7px 12px; border-radius:999px; font-size:13px; }
+  .chip.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border-color:transparent; }
+  .sechead { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; margin:14px 0 8px; padding:12px 15px; border-radius:15px; border:1px solid rgba(45,212,191,.35); background:rgba(10,16,40,.82); color:#fff; font-size:16px; font-weight:700; text-align:left; }
+  .sechead .meta{font-size:13px;color:rgba(230,244,255,.65);font-weight:400;white-space:nowrap}
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px; }
+  @media(max-width:640px){ .grid{grid-template-columns:1fr} main{padding:14px 12px 40px} .ptitle{font-size:17px} }
+  #q { width: 100%; padding: 12px 15px; font-size: 17px; color: #fff; outline: none;
+    background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.55); border-radius: 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  #q::placeholder { color: rgba(230,244,255,.5); }
+  #count { font-size: 13px; color: rgba(230,244,255,.6); margin: 6px 2px 0; }
+  h2 { font-size: 17px; color: #fff; margin: 24px 0 10px; }
+  .f { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.28); border-radius: 15px;
+    padding: 10px 13px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); min-width:0; }
+  .fname { font-size: 15px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+  .fname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .formula { font-size: clamp(16px, 2.6vw, 19px); color: #5eead4; margin: 5px 0 3px; line-height: 1.55;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif; word-break: break-word; }
+  .note { font-size: 13px; color: rgba(230,244,255,.65); line-height: 1.5; overflow-wrap: anywhere; }
+  .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 .12em; }
+  .frac > span { display: block; padding: 0 .3em; line-height: 1.25; font-size: .82em; }
+  .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
+  .empty { padding: 28px; text-align: center; color: rgba(230,244,255,.65); }
+  sup, sub { font-size: .68em; }
+  .formula { overflow: hidden; padding: 4px 0 6px; }
+  .formula .katex { color: #5eead4; font-size: 1.12em; }
+  .formula .katex-display { margin: 0; text-align: left; }
+  .formula .katex-display > .katex { text-align: left; }
+  .scratchbtn { margin-top: 8px; cursor: pointer; border: 1px solid rgba(45,212,191,.5);
+    background: rgba(45,212,191,.12); color: #5eead4; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
+  .scratchbtn:active { background: rgba(45,212,191,.3); }
+  .scratchbtn .dot { color: #2dd4bf; }
+  /* ---- 草纸白板 ---- */
+  #scratch { position: fixed; inset: 0; z-index: 100; display: none; background: #f8fafc;
+    touch-action: none; overscroll-behavior: none; }
+  #scratch.open { display: block; }
+  #scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #shead { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: rgba(8,12,32,.92); color: #e6f4ff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(45,212,191,.4); }
+  #sname { font-size: 15px; font-weight: 700; color: #fff; }
+  #sname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  #sformula { color: #5eead4; font-size: clamp(16px, 4.5vw, 19px); overflow: hidden; padding: 2px 0; }
+  #sformula .katex { color: #5eead4; font-size: 1.1em; }
+  #sformula .katex-display { margin: 0; text-align: left; }
+  #stools { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3;
+    bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px;
+    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(8,12,32,.9); border: 1px solid rgba(45,212,191,.4); border-radius: 999px;
+    padding: 7px 10px; box-shadow: 0 10px 36px rgba(0,0,0,.4); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #stools::-webkit-scrollbar { display: none; }
+  .stool { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.07); color: #fff; font-size: 17px; cursor: pointer; padding: 0; line-height: 1; }
+  .stool.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  .stool.danger { background: #dc2626; color: #fff; width: auto; border-radius: 999px; padding: 0 12px; font-size: 13px; }
+  .scolor { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+  .scolor.on { border-color: #2dd4bf; box-shadow: 0 0 0 2px rgba(45,212,191,.5); }
+  .ssep { flex: none; width: 1px; height: 24px; background: rgba(255,255,255,.22); }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="learn.html" id="back">‹ 返回学习</a>
+    <div class="ptitle" id="ptitle">📐 数学公式速查</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="searchwrap">
+    <input id="q" type="search" autocomplete="off">
+    <div id="count"></div><div class="chips" id="chips"></div>
+  </div>
+  <div id="list"></div>
+</main>
+<div id="scratch" aria-hidden="true">
+  <canvas id="sgrid"></canvas>
+  <canvas id="sink"></canvas>
+  <div id="shead"><div id="sname"></div><div id="sformula"></div></div>
+  <div id="stools">
+    <button class="stool" id="spen" title="笔 / Pen">✏️</button>
+    <button class="stool" id="seraser" title="橡皮 / Eraser">🧽</button>
+    <button class="stool" id="smove" title="移动 / Move">✋</button>
+    <span class="ssep"></span>
+    <button class="scolor" data-color="#1d4ed8" style="background:#1d4ed8" title="蓝 / Blue"></button>
+    <button class="scolor" data-color="#dc2626" style="background:#dc2626" title="红 / Red"></button>
+    <button class="scolor" data-color="#059669" style="background:#059669" title="绿 / Green"></button>
+    <button class="scolor" data-color="#111827" style="background:#111827" title="黑 / Black"></button>
+    <span class="ssep"></span>
+    <button class="stool" id="sundo" title="撤销 / Undo">↩</button>
+    <button class="stool" id="sclear" title="清空 / Clear">🗑</button>
+    <button class="stool" id="shome" title="回到原点 / Reset view">⌂</button>
+    <span class="ssep"></span>
+    <button class="stool" id="sclose" title="关闭 / Close">✕</button>
+  </div>
+</div>
+<script>
+/* 物理公式速查：数据内嵌，搜索按中/英文名、关键词、公式符号实时过滤。 */
+var CATS = [
+  ["kin", "🏃 运动学", "Kinematics"],
+  ["dyn", "🍎 动力学（牛顿）", "Dynamics & Newton"],
+  ["energy", "⚡ 能量、功与功率", "Energy, Work & Power"],
+  ["mom", "💥 动量", "Momentum"],
+  ["circ", "🪐 圆周运动与引力", "Circular Motion & Gravitation"],
+  ["waves", "🌊 波与声", "Waves & Sound"],
+  ["optics", "🔦 光学", "Optics"],
+  ["elec", "🔌 电学", "Electricity"],
+  ["mag", "🧲 磁学", "Magnetism"],
+  ["thermo", "🌡️ 热学", "Thermodynamics"],
+  ["modern", "⚛️ 近代物理", "Modern Physics"]
+];
+/* [类别, 中文名, 英文名, 公式HTML, 中文说明, 英文说明, 搜索关键词] */
+var F = [
+["kin","平均速度","Average velocity","v = Δx/Δt","位移÷时间，单位 m/s","Displacement ÷ time, m/s","velocity speed sudu"],
+["kin","加速度","Acceleration","a = Δv/Δt","单位 m/s²；负号表示减速","m/s²; negative means slowing","acceleration jiasudu"],
+["kin","匀加速：速度","Uniform acceleration: velocity","v = v₀ + at","v₀ 初速度，a 恒定","v₀ initial velocity, constant a","kinematics"],
+["kin","匀加速：位移","Uniform acceleration: displacement","x = v₀t + ½at²","x 单位 m，t 单位 s","x in m, t in s","kinematics displacement"],
+["kin","匀加速：速度—位移","Velocity–displacement","v² = v₀² + 2ax","不知道时间时用它","Use when time is unknown","kinematics"],
+["kin","自由落体","Free fall","h = ½gt²，v = gt","g ≈ 9.8 m/s²，忽略空气阻力","g ≈ 9.8 m/s², no air resistance","gravity fall luoti"],
+["kin","抛体运动分量","Projectile components","vₓ = v₀cosθ，v_y = v₀sinθ − gt","水平匀速，竖直匀加速","Horizontal constant, vertical accelerates","projectile paoti"],
+["kin","抛体射程","Projectile range","R = v₀²sin2θ/g","落回同一高度时；45° 最远","Same launch/landing height; max at 45°","projectile range shecheng"],
+["kin","相对速度","Relative velocity","v_AB = v_A − v_B","A 相对 B 的速度，矢量相减","Velocity of A relative to B","relative xiangdui"],
+["kin","图像法","Graph slopes & areas","v-t 图斜率 = a，面积 = 位移","x-t 图斜率 = 速度","Slope of v-t is a; area is displacement","graph slope area tuxiang"],
+["dyn","牛顿第二定律","Newton’s second law","F_net = ma","F 单位 N = kg·m/s²","F in newtons, N = kg·m/s²","newton force niudun"],
+["dyn","重力","Weight","W = mg","g ≈ 9.8 m/s²；质量单位 kg","g ≈ 9.8 m/s²; mass in kg","weight gravity zhongli"],
+["dyn","摩擦力","Friction","f ≤ μₛN（静），f = μₖN（动）","μ 无单位，N 是正压力","μ dimensionless, N normal force","friction moca"],
+["dyn","斜面分量","Incline components","沿斜面 mg sinθ，垂直 mg cosθ","θ 为斜面倾角","θ is incline angle","incline xiemian"],
+["dyn","胡克定律","Hooke’s law","F = −kx","k 劲度系数，单位 N/m","k in N/m","spring hooke danhuang"],
+["dyn","密度","Density","ρ = m/V","单位 kg/m³；水 1000 kg/m³","kg/m³; water is 1000","density midu"],
+["dyn","压强","Pressure","P = F/A","单位 Pa = N/m²","Pascals, Pa = N/m²","pressure yaqiang"],
+["dyn","液体压强","Fluid pressure","P = P₀ + ρgh","h 为深度，单位 m","h is depth in m","fluid pressure yeti"],
+["dyn","浮力（阿基米德）","Buoyancy (Archimedes)","F_b = ρ_液 V_排 g","等于排开液体的重力","Weight of displaced fluid","buoyancy archimedes fli"],
+["dyn","力矩","Torque","τ = rF sinθ","单位 N·m；平衡时合力矩为 0","N·m; zero net torque in equilibrium","torque liju"],
+["energy","功","Work","W = Fd cosθ","单位 J；θ 是力与位移夹角","Joules; θ between force and displacement","work gong"],
+["energy","动能","Kinetic energy","K = ½mv²","单位 J；与速度平方成正比","Joules; proportional to v²","kinetic dongneng"],
+["energy","重力势能","Gravitational potential energy","U = mgh","h 相对所选零点，单位 m","h above chosen zero level","potential shneng"],
+["energy","弹性势能","Spring potential energy","U = ½kx²","x 为形变量，单位 m","x is stretch/compression in m","spring elastic"],
+["energy","功率","Power","P = W/t = Fv","单位 W = J/s","Watts, W = J/s","power gonglv"],
+["energy","动能定理","Work–energy theorem","W_net = ΔK","合外力做功 = 动能变化","Net work equals change in KE","work energy theorem"],
+["energy","机械能守恒","Conservation of mechanical energy","K₁ + U₁ = K₂ + U₂","只有重力/弹力做功时","When only gravity/spring forces work","conservation shouheng"],
+["energy","效率","Efficiency","η = 有用输出 / 总输入","小于 1，常写成百分数","Less than 1, often as percent","efficiency xiaolv"],
+["energy","电能与热量单位","Energy units","1 kWh = 3.6×10⁶ J","一度电 = 1 kWh","One unit of electricity = 1 kWh","kwh joule"],
+["mom","动量","Momentum","p = mv","单位 kg·m/s，矢量","kg·m/s, a vector","momentum dongliang"],
+["mom","冲量","Impulse","J = FΔt = Δp","单位 N·s；缓冲靠延长 Δt","N·s; cushioning extends Δt","impulse chongliang"],
+["mom","动量守恒","Conservation of momentum","m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′","合外力为 0 时（碰撞常用）","No net external force (collisions)","conservation collision pengzhuang"],
+["mom","完全非弹性碰撞","Perfectly inelastic collision","v′ = (m₁v₁ + m₂v₂)/(m₁ + m₂)","碰后粘在一起","Objects stick together","inelastic collision"],
+["mom","弹性碰撞（一维）","Elastic collision (1D)","v₁′ = [(m₁−m₂)v₁ + 2m₂v₂]/(m₁+m₂)","动量与动能都守恒","Both momentum and KE conserved","elastic collision"],
+["mom","质心","Center of mass","x_cm = (m₁x₁ + m₂x₂)/(m₁ + m₂)","质心运动像一个质点","CM moves like a single particle","center mass zhixin"],
+["mom","反冲","Recoil","m₁v₁ = −m₂v₂","初动量为 0 时，如开枪后坐","Starting from rest, e.g. gun recoil","recoil fanchong"],
+["circ","周期与频率","Period & frequency","f = 1/T","f 单位 Hz，T 单位 s","f in Hz, T in s","period frequency zhouqi pinlv"],
+["circ","圆周线速度","Circular speed","v = 2πr/T = ωr","ω 角速度，单位 rad/s","ω in rad/s","circular speed yuanzhou"],
+["circ","向心加速度","Centripetal acceleration","a_c = v²/r = ω²r","方向始终指向圆心","Always toward the center","centripetal xiangxin"],
+["circ","向心力","Centripetal force","F_c = mv²/r","是合力扮演的角色，不是新力","Role played by net force, not a new force","centripetal force"],
+["circ","万有引力","Gravitation","F = Gm₁m₂/r²","G = 6.67×10⁻¹¹ N·m²/kg²","G = 6.67×10⁻¹¹ SI","gravitation yinyli"],
+["circ","表面重力加速度","Surface gravity","g = GM/R²","M、R 为星球质量与半径","M, R of the planet","gravity planet"],
+["circ","圆轨道速度","Orbital speed","v = √(GM/r)","r 为轨道半径（到地心）","r measured from center","orbit weixing"],
+["circ","开普勒第三定律","Kepler’s third law","T² ∝ r³","绕同一中心天体时成立","For orbits around same body","kepler kaiple"],
+["circ","逃逸速度","Escape velocity","v_esc = √(2GM/R)","地球约 11.2 km/s","Earth ≈ 11.2 km/s","escape taoyi"],
+["waves","波速","Wave speed","v = fλ","λ 波长 m，f 频率 Hz","λ in m, f in Hz","wave bochang"],
+["waves","声速（空气）","Speed of sound in air","v ≈ 331 + 0.6T_C m/s","T_C 摄氏温度；20°C 约 343 m/s","T_C in °C; ≈343 m/s at 20°C","sound shengsu"],
+["waves","声强级","Sound level","β = 10 log₁₀(I/I₀) dB","I₀ = 10⁻¹² W/m²","I₀ = 10⁻¹² W/m²","decibel sound fenbei"],
+["waves","多普勒效应","Doppler effect","f′ = f (v ± v_o)/(v ∓ v_s)","靠近频率升高，远离降低","Approaching raises pitch","doppler duopule"],
+["waves","弦上驻波","Standing waves on a string","f_n = nv/(2L)","n = 1,2,3…，两端固定","n = 1,2,3…, both ends fixed","standing wave zhbo"],
+["waves","拍频","Beat frequency","f_beat = |f₁ − f₂|","两音频率接近时听到拍","Heard when frequencies are close","beat pai"],
+["waves","弹簧振子周期","Spring oscillator period","T = 2π√(m/k)","与振幅无关（小振动）","Independent of amplitude","shm spring zhenzi"],
+["waves","单摆周期","Pendulum period","T = 2π√(L/g)","小角度摆动；L 摆长 m","Small angles; L in m","pendulum danbai"],
+["waves","简谐运动","Simple harmonic motion","x = A cos(ωt + φ)","A 振幅，ω = 2πf","A amplitude, ω = 2πf","shm harmonic jianxie"],
+["optics","反射定律","Law of reflection","θ_i = θ_r","相对法线量角","Angles from the normal","reflection fanshe"],
+["optics","折射率","Index of refraction","n = c/v","真空 n=1，水约 1.33","Vacuum 1, water ≈1.33","refraction index zheshe"],
+["optics","斯涅尔定律","Snell’s law","n₁sinθ₁ = n₂sinθ₂","折射定律","Law of refraction","snell refraction"],
+["optics","全反射临界角","Critical angle","sinθ_c = n₂/n₁","光从密到疏介质时","Dense to less dense medium","total internal reflection quanfanshe"],
+["optics","透镜/面镜公式","Lens / mirror equation","1/f = 1/d_o + 1/d_i","f 焦距，单位 m 或 cm 统一","Keep units consistent","lens mirror toujing"],
+["optics","放大率","Magnification","m = −d_i/d_o = h_i/h_o","负号表示倒立","Negative means inverted","magnification fangda"],
+["optics","透镜焦度","Lens power","P = 1/f（屈光度 D）","f 用米；近视镜为负","f in metres; diverging is negative","diopter lens"],
+["optics","双缝干涉","Double-slit interference","d sinθ = mλ（亮纹）","m = 0, ±1, ±2…","Bright fringes, m = 0, ±1…","interference ganshe"],
+["optics","光栅","Diffraction grating","d sinθ = mλ","d 为光栅常数（缝距）","d is slit spacing","grating guangshan"],
+["elec","库仑定律","Coulomb’s law","F = kq₁q₂/r²","k = 8.99×10⁹ N·m²/C²","k = 8.99×10⁹ SI","coulomb kulun charge"],
+["elec","电场强度","Electric field","E = F/q","单位 N/C 或 V/m","N/C or V/m","electric field dianchang"],
+["elec","点电荷电场","Field of a point charge","E = kQ/r²","方向：正电荷向外","Away from positive charge","point charge field"],
+["elec","电势","Electric potential","V = U/q = kQ/r","单位 V = J/C","Volts, V = J/C","potential dianshi voltage"],
+["elec","电势能","Electric potential energy","U = qV = kq₁q₂/r","单位 J","Joules","potential energy"],
+["elec","电容","Capacitance","C = Q/V","单位 F（法拉）","Farads","capacitor dianrong"],
+["elec","平行板电容器","Parallel-plate capacitor","C = ε₀A/d","A 板面积，d 板间距","A area, d separation","capacitor plate"],
+["elec","电容器串并联","Capacitors series/parallel","并联 C 相加；串联倒数相加","与电阻恰好相反","Opposite of resistors","capacitor series parallel"],
+["elec","电流","Current","I = ΔQ/Δt","单位 A = C/s","Amperes, A = C/s","current dianliu"],
+["elec","欧姆定律","Ohm’s law","V = IR","V 电压，I 电流，R 电阻 Ω","V volts, I amps, R ohms","ohm oumu resistance"],
+["elec","电阻率","Resistivity","R = ρL/A","L 长、A 横截面积","L length, A cross-section","resistivity dianzu"],
+["elec","电阻串并联","Resistors series/parallel","串联 R 相加；并联倒数相加","并联总电阻比最小的还小","Parallel total < smallest one","resistor series parallel chuanlian binglian"],
+["elec","电功率","Electric power","P = VI = I²R = V²/R","单位 W","Watts","electric power"],
+["elec","基尔霍夫定律","Kirchhoff’s laws","节点 ΣI = 0；回路 ΣV = 0","电流守恒 + 能量守恒","Charge and energy conservation","kirchhoff circuit dianlu"],
+["mag","洛伦兹力","Lorentz force","F = qvB sinθ","θ 为 v 与 B 夹角，单位 N","θ between v and B","lorentz magnetic luolunzi"],
+["mag","通电导线受力","Force on a wire","F = ILB sinθ","L 导线长，单位 m","L wire length in m","wire force magnetic"],
+["mag","长直导线磁场","Field of a long wire","B = μ₀I/(2πr)","单位 T（特斯拉）","Teslas","wire field cichang"],
+["mag","螺线管磁场","Solenoid field","B = μ₀nI","n 为单位长度匝数","n turns per metre","solenoid luoxianguan"],
+["mag","磁通量","Magnetic flux","Φ = BA cosθ","单位 Wb（韦伯）","Webers","flux citong"],
+["mag","法拉第定律","Faraday’s law","ε = −N ΔΦ/Δt","感应电动势，单位 V","Induced EMF in volts","faraday induction ganying"],
+["mag","变压器","Transformer","V₂/V₁ = N₂/N₁","只对交流电有效","AC only","transformer bianyaqi"],
+["mag","回旋半径","Cyclotron radius","r = mv/(qB)","带电粒子垂直入磁场做圆周","Charge circling in B field","cyclotron radius"],
+["thermo","温度换算","Temperature conversion","T(K) = T(°C) + 273.15","开尔文是热力学温标","Kelvin is absolute scale","temperature kelvin wendu"],
+["thermo","热膨胀","Thermal expansion","ΔL = αLΔT","α 线膨胀系数，单位 1/K","α in 1/K","expansion pengzhang"],
+["thermo","热量（比热）","Heat (specific heat)","Q = mcΔT","c 单位 J/(kg·K)；水 4186","c in J/(kg·K); water 4186","heat specific bire"],
+["thermo","相变潜热","Latent heat","Q = mL","熔化/汽化时温度不变","Temperature constant during phase change","latent phase qianre"],
+["thermo","理想气体状态方程","Ideal gas law","PV = nRT","R = 8.31 J/(mol·K)，T 用 K","R = 8.31, T in kelvin","ideal gas qiti"],
+["thermo","气体分子平均动能","Avg molecular KE","K_avg = 3/2 k_B T","k_B = 1.38×10⁻²³ J/K","k_B = 1.38×10⁻²³ J/K","kinetic gas molecule"],
+["thermo","热力学第一定律","First law","ΔU = Q − W","W 为气体对外做功","W work done by gas","first law thermodynamics"],
+["thermo","等温/绝热过程","Isothermal / adiabatic","等温 PV = 常数；绝热 PV^γ = 常数","绝热 Q = 0","Adiabatic: Q = 0","isothermal adiabatic"],
+["thermo","卡诺效率","Carnot efficiency","η_max = 1 − T_c/T_h","温度必须用 K；效率上限","Temperatures in K; upper limit","carnot efficiency kanuo"],
+["thermo","热传导","Conduction","Q/t = kAΔT/d","k 热导率，单位 W/(m·K)","k in W/(m·K)","conduction chuandao"],
+["thermo","黑体辐射","Stefan–Boltzmann law","P = σAT⁴","σ = 5.67×10⁻⁸ W/(m²·K⁴)","σ = 5.67×10⁻⁸ SI","radiation stefan fushe"],
+["modern","光子能量","Photon energy","E = hf = hc/λ","h = 6.63×10⁻³⁴ J·s","h = 6.63×10⁻³⁴ J·s","photon guangzi planck"],
+["modern","光电效应","Photoelectric effect","K_max = hf − φ","φ 逸出功；频率决定能否逸出","φ work function","photoelectric guangdian"],
+["modern","德布罗意波长","de Broglie wavelength","λ = h/(mv)","一切运动粒子都有波动性","All moving particles wave","de broglie matter wave"],
+["modern","氢原子能级","Hydrogen energy levels","E_n = −13.6/n² eV","n = 1,2,3…；基态 −13.6 eV","Ground state −13.6 eV","hydrogen bohr nengji"],
+["modern","质能方程","Mass–energy","E = mc²","c = 3.00×10⁸ m/s","c = 3.00×10⁸ m/s","einstein relativity zhineng"],
+["modern","时间膨胀","Time dilation","Δt = γΔt₀","γ = 1/√(1−v²/c²)","γ grows near light speed","relativity time dilation shijian"],
+["modern","长度收缩","Length contraction","L = L₀/γ","沿运动方向收缩","Contracts along motion","relativity length"],
+["modern","半衰期","Half-life","N = N₀(1/2)^(t/T½)","T½ 半衰期","T½ is half-life","half life decay banshuaiqi"],
+["modern","不确定性原理","Uncertainty principle","ΔxΔp ≥ ħ/2","位置与动量不能同时测准","Position & momentum trade off","uncertainty heisenberg"],
+["modern","电子伏特","Electron volt","1 eV = 1.602×10⁻¹⁹ J","微观世界常用能量单位","Handy microscopic energy unit","ev electron volt"]
+];
+/* 与 F 一一对应的 LaTeX（KaTeX 渲染；CDN 失败时回退 F 中的纯文本公式） */
+var LATEX = [
+String.raw`v=\frac{\Delta x}{\Delta t}`,
+String.raw`a=\frac{\Delta v}{\Delta t}`,
+String.raw`v=v_0+at`,
+String.raw`x=v_0t+\tfrac{1}{2}at^2`,
+String.raw`v^2=v_0^2+2ax`,
+String.raw`h=\tfrac{1}{2}gt^2,\quad v=gt`,
+String.raw`\begin{aligned}v_x&=v_0\cos\theta\\ v_y&=v_0\sin\theta-gt\end{aligned}`,
+String.raw`R=\frac{v_0^2\sin 2\theta}{g}`,
+String.raw`\vec v_{AB}=\vec v_A-\vec v_B`,
+String.raw`\text{v-t: slope}=a,\ \text{area}=\Delta x`,
+String.raw`\vec F_{\text{net}}=m\vec a`,
+String.raw`W=mg`,
+String.raw`f\le\mu_s N,\quad f_k=\mu_k N`,
+String.raw`mg\sin\theta,\quad mg\cos\theta`,
+String.raw`F=-kx`,
+String.raw`\rho=\frac{m}{V}`,
+String.raw`P=\frac{F}{A}`,
+String.raw`P=P_0+\rho gh`,
+String.raw`F_b=\rho_{\text{fluid}}V_{\text{disp}}\,g`,
+String.raw`\tau=rF\sin\theta`,
+String.raw`W=Fd\cos\theta`,
+String.raw`K=\tfrac{1}{2}mv^2`,
+String.raw`U=mgh`,
+String.raw`U=\tfrac{1}{2}kx^2`,
+String.raw`P=\frac{W}{t}=Fv`,
+String.raw`W_{\text{net}}=\Delta K`,
+String.raw`K_1+U_1=K_2+U_2`,
+String.raw`\eta=\frac{\text{useful output}}{\text{total input}}`,
+String.raw`1\ \text{kWh}=3.6\times10^6\ \text{J}`,
+String.raw`\vec p=m\vec v`,
+String.raw`J=F\Delta t=\Delta p`,
+String.raw`m_1v_1+m_2v_2=m_1v_1\prime+m_2v_2\prime`,
+String.raw`v\prime=\frac{m_1v_1+m_2v_2}{m_1+m_2}`,
+String.raw`\begin{aligned}v_1\prime&=\frac{(m_1-m_2)v_1+2m_2v_2}{m_1+m_2}\\ v_2\prime&=\frac{(m_2-m_1)v_2+2m_1v_1}{m_1+m_2}\end{aligned}`,
+String.raw`x_{\text{cm}}=\frac{m_1x_1+m_2x_2}{m_1+m_2}`,
+String.raw`m_1v_1=-m_2v_2`,
+String.raw`f=\frac{1}{T}`,
+String.raw`v=\frac{2\pi r}{T}=\omega r`,
+String.raw`a_c=\frac{v^2}{r}=\omega^2 r`,
+String.raw`F_c=\frac{mv^2}{r}`,
+String.raw`F=G\frac{m_1m_2}{r^2}`,
+String.raw`g=\frac{GM}{R^2}`,
+String.raw`v=\sqrt{\frac{GM}{r}}`,
+String.raw`T^2\propto r^3`,
+String.raw`v_{\text{esc}}=\sqrt{\frac{2GM}{R}}`,
+String.raw`v=f\lambda`,
+String.raw`v\approx 331+0.6\,T_C\ \text{m/s}`,
+String.raw`\beta=10\log_{10}\frac{I}{I_0}\ \text{dB}`,
+String.raw`f\prime=f\,\frac{v\pm v_o}{v\mp v_s}`,
+String.raw`f_n=\frac{nv}{2L}`,
+String.raw`f_{\text{beat}}=|f_1-f_2|`,
+String.raw`T=2\pi\sqrt{\frac{m}{k}}`,
+String.raw`T=2\pi\sqrt{\frac{L}{g}}`,
+String.raw`x=A\cos(\omega t+\varphi)`,
+String.raw`\theta_i=\theta_r`,
+String.raw`n=\frac{c}{v}`,
+String.raw`n_1\sin\theta_1=n_2\sin\theta_2`,
+String.raw`\sin\theta_c=\frac{n_2}{n_1}`,
+String.raw`\frac{1}{f}=\frac{1}{d_o}+\frac{1}{d_i}`,
+String.raw`m=-\frac{d_i}{d_o}=\frac{h_i}{h_o}`,
+String.raw`P=\frac{1}{f}\ \text{(diopters)}`,
+String.raw`d\sin\theta=m\lambda`,
+String.raw`d\sin\theta=m\lambda`,
+String.raw`F=k\frac{q_1q_2}{r^2}`,
+String.raw`\vec E=\frac{\vec F}{q}`,
+String.raw`E=\frac{kQ}{r^2}`,
+String.raw`V=\frac{U}{q}=\frac{kQ}{r}`,
+String.raw`U=qV=k\frac{q_1q_2}{r}`,
+String.raw`C=\frac{Q}{V}`,
+String.raw`C=\varepsilon_0\frac{A}{d}`,
+String.raw`\begin{aligned}C_{\text{par}}&=C_1+C_2\\ \frac{1}{C_{\text{ser}}}&=\frac{1}{C_1}+\frac{1}{C_2}\end{aligned}`,
+String.raw`I=\frac{\Delta Q}{\Delta t}`,
+String.raw`V=IR`,
+String.raw`R=\rho\frac{L}{A}`,
+String.raw`\begin{aligned}R_{\text{ser}}&=R_1+R_2\\ \frac{1}{R_{\text{par}}}&=\frac{1}{R_1}+\frac{1}{R_2}\end{aligned}`,
+String.raw`P=VI=I^2R=\frac{V^2}{R}`,
+String.raw`\sum I=0,\quad \sum V=0`,
+String.raw`F=qvB\sin\theta`,
+String.raw`F=ILB\sin\theta`,
+String.raw`B=\frac{\mu_0 I}{2\pi r}`,
+String.raw`B=\mu_0 n I`,
+String.raw`\Phi=BA\cos\theta`,
+String.raw`\varepsilon=-N\frac{\Delta\Phi}{\Delta t}`,
+String.raw`\frac{V_2}{V_1}=\frac{N_2}{N_1}`,
+String.raw`r=\frac{mv}{qB}`,
+String.raw`T_{\text{K}}=T_{^\circ\text{C}}+273.15`,
+String.raw`\Delta L=\alpha L\Delta T`,
+String.raw`Q=mc\Delta T`,
+String.raw`Q=mL`,
+String.raw`PV=nRT`,
+String.raw`K_{\text{avg}}=\tfrac{3}{2}k_B T`,
+String.raw`\Delta U=Q-W`,
+String.raw`PV=\text{const},\quad PV^{\gamma}=\text{const}`,
+String.raw`\eta_{\max}=1-\frac{T_c}{T_h}`,
+String.raw`\frac{Q}{t}=kA\frac{\Delta T}{d}`,
+String.raw`P=\sigma A T^4`,
+String.raw`E=hf=\frac{hc}{\lambda}`,
+String.raw`K_{\max}=hf-\varphi`,
+String.raw`\lambda=\frac{h}{mv}`,
+String.raw`E_n=-\frac{13.6}{n^2}\ \text{eV}`,
+String.raw`E=mc^2`,
+String.raw`\Delta t=\gamma\Delta t_0,\quad \gamma=\frac{1}{\sqrt{1-v^2/c^2}}`,
+String.raw`L=\frac{L_0}{\gamma}`,
+String.raw`N=N_0\left(\tfrac{1}{2}\right)^{t/T_{1/2}}`,
+String.raw`\Delta x\,\Delta p\ge\frac{\hbar}{2}`,
+String.raw`1\ \text{eV}=1.602\times10^{-19}\ \text{J}`
+];
+var activeCat='all'; var openCats={kin:true};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var I18N = {
+  zh: { back: '‹ 返回学习', title: '⚛️ 物理公式速查', ph: '🔍 搜索公式：牛顿 / 浮力 / ohm / 动量…',
+    count: function (n, t) { return '共 ' + t + ' 条' + (n !== t ? '，匹配 ' + n + ' 条' : ''); },
+    none: '没有匹配的公式，换个关键词试试', scratch: '✏️ 草纸', clearAsk: '确认清空？' },
+  en: { back: '‹ Back to Learning', title: '⚛️ Physics Formulas', ph: '🔍 Search: newton / buoyancy / ohm / 动量…',
+    count: function (n, t) { return t + ' formulas' + (n !== t ? ', ' + n + ' matching' : ''); },
+    none: 'No matching formula — try another keyword', scratch: '✏️ Scratch', clearAsk: 'Clear all?' }
+};
+function esc(s) { /* 先把数据里可能混入的实体还原，再统一转义，避免 &gt; 被二次转义显示成字面量 */
+  return String(s).replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function stripTags(s) { return s.replace(/<[^>]*>/g, ' '); }
+/* 长公式等比缩小字号塞进卡片（KaTeX 不能换行），不用横向滚动条 */
+function fitFormula(el) {
+  if (!el) return;
+  el.style.fontSize = '';
+  var avail = el.clientWidth, need = el.scrollWidth;
+  if (avail > 0 && need > avail + 1) {
+    var base = parseFloat(getComputedStyle(el).fontSize) || 19;
+    el.style.fontSize = Math.max(10.5, base * avail / need * 0.99) + 'px';
+    if (el.scrollWidth > el.clientWidth + 1) /* 舍入误差再缩一次 */
+      el.style.fontSize = Math.max(10.5, parseFloat(el.style.fontSize) * el.clientWidth / el.scrollWidth * 0.99) + 'px';
+  }
+}
+function fitAllFormulas() { document.querySelectorAll('.formula[data-idx]').forEach(fitFormula); }
+var fitTimer = 0;
+window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAllFormulas, 120); });
+function render() {
+  var d = I18N[LANG];
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = d.title;
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('q').placeholder = d.ph;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var terms = q ? q.split(/\s+/) : [];
+  // chips
+  var chipsHtml='<button class="chip'+(activeCat==='all'?' on':'')+'" data-cat="all">'+(LANG==='zh'?'全部':'All')+' '+F.length+'</button>';
+  CATS.forEach(function(cat){var n=F.filter(function(f){return f[0]===cat[0]}).length;
+    chipsHtml+='<button class="chip'+(activeCat===cat[0]?' on':'')+'" data-cat="'+cat[0]+'">'+esc(LANG==='zh'?cat[1]:cat[2])+' '+n+'</button>';});
+  document.getElementById('chips').innerHTML=chipsHtml;
+  document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){activeCat=b.getAttribute('data-cat'); if(activeCat!=='all')openCats[activeCat]=true; render(); window.scrollTo({top:0,behavior:'smooth'});};});
+  var html = '', shown = 0;
+  CATS.forEach(function (cat) {
+    if(activeCat!=='all' && activeCat!==cat[0] && !terms.length) return;
+    var items = F.map(function (f, idx) { return { f: f, idx: idx }; }).filter(function (it) { var f = it.f;
+      if (f[0] !== cat[0]) return false;
+      if (!terms.length) return true;
+      var hay = (f[1] + ' ' + f[2] + ' ' + stripTags(f[3]) + ' ' + f[4] + ' ' + f[5] + ' ' + f[6] + ' ' + cat[1] + ' ' + cat[2]).toLowerCase();
+      return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+    });
+    if (!items.length) return;
+    shown += items.length;
+    var open = terms.length ? true : !!openCats[cat[0]];
+    html += '<button class="sechead" data-sec="'+cat[0]+'"><span>'+esc(LANG === 'zh' ? cat[1] : cat[2])+'</span><span class="meta">'+items.length+(LANG==='zh'?' 条':'')+' '+(open?'▾':'▸')+'</span></button>';
+    if(open){
+      html += '<div class="grid">';
+      items.forEach(function (it) { var f = it.f;
+        var name = LANG === 'zh' ? f[1] : f[2];
+        var other = LANG === 'zh' ? f[2] : f[1];
+        var note = LANG === 'zh' ? f[4] : f[5];
+        html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
+          '<div class="formula" data-idx="' + it.idx + '">' + f[3] + '</div>' +
+          (note ? '<div class="note">' + esc(note) + '</div>' : '') +
+          '<button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
+          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button></div>';
+      });
+      html += '</div>';
+    }
+  });
+  document.getElementById('list').innerHTML = html || '<div class="empty">' + d.none + '</div>';
+  document.querySelectorAll('.sechead').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-sec'); openCats[c]=!openCats[c]; render();};});
+  document.querySelectorAll('[data-scratch]').forEach(function(b){b.onclick=function(){openScratch(+b.getAttribute('data-scratch'));};});
+  document.getElementById('count').textContent = d.count(shown, F.length);
+  if (window.katex) {
+    document.querySelectorAll('.formula[data-idx]').forEach(function (el) {
+      try { katex.render(LATEX[+el.getAttribute('data-idx')], el, { throwOnError: false, displayMode: true }); }
+      catch (e) { /* keep plain-text fallback */ }
+    });
+  }
+  fitAllFormulas();
+}
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+
+/* ================= 草纸白板：无限画布，笔迹按公式存 localStorage =================
+   输入分工（study.html 的教训）：手指走原生 TouchEvents（preventDefault 防滚动，
+   不会吞掉笔的 PointerEvents），Apple Pencil / 鼠标走 PointerEvents 并忽略
+   pointerType==='touch'，两条路不重复。笔落下或抬起 800ms 内手指一律忽略（防手掌）。 */
+function scratchKey(f) { return 'physicsFormulaScratch:' + f[1]; }
+function hasScratch(f) {
+  try { var s = localStorage.getItem(scratchKey(f)); if (!s) return false;
+    var d = JSON.parse(s); return !!(d && d.strokes && d.strokes.length); } catch (e) { return false; }
+}
+var S = { idx: -1, strokes: [], view: { s: 1, tx: 0, ty: 0 }, mode: 'pen', color: '#1d4ed8',
+          pointers: {}, gesture: null, drawing: null, penUntil: 0, raf: 0, clearArm: 0 };
+var scratchEl = document.getElementById('scratch');
+var gridCv = document.getElementById('sgrid'), inkCv = document.getElementById('sink');
+
+function openScratch(idx) {
+  S.idx = idx; var f = F[idx];
+  S.strokes = []; S.view = { s: 1, tx: 0, ty: 0 };
+  try { var d = JSON.parse(localStorage.getItem(scratchKey(f)) || 'null');
+    if (d) { S.strokes = d.strokes || []; if (d.view) S.view = d.view; } } catch (e) {}
+  var name = LANG === 'zh' ? f[1] : f[2], other = LANG === 'zh' ? f[2] : f[1];
+  document.getElementById('sname').innerHTML = esc(name) + '<span class="en">' + esc(other) + '</span>';
+  var fe = document.getElementById('sformula'); fe.innerHTML = f[3];
+  if (window.katex) { try { katex.render(LATEX[idx], fe, { throwOnError: false, displayMode: true }); } catch (e) {} }
+  scratchEl.classList.add('open'); scratchEl.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  setMode('pen'); setColor(S.color); resizeScratch(); fitFormula(fe);
+}
+function closeScratch() {
+  saveScratch();
+  scratchEl.classList.remove('open'); scratchEl.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = ''; S.idx = -1; S.pointers = {}; S.gesture = null; S.drawing = null;
+  render(); /* 更新卡片上的 ● 标记 */
+}
+function saveScratch() {
+  if (S.idx < 0) return;
+  try {
+    if (S.strokes.length) localStorage.setItem(scratchKey(F[S.idx]),
+      JSON.stringify({ strokes: S.strokes, view: S.view }));
+    else localStorage.removeItem(scratchKey(F[S.idx]));
+  } catch (e) {}
+}
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('spen').className = 'stool' + (m === 'pen' ? ' on' : '');
+  document.getElementById('seraser').className = 'stool' + (m === 'eraser' ? ' on' : '');
+  document.getElementById('smove').className = 'stool' + (m === 'move' ? ' on' : '');
+}
+function setColor(c) {
+  S.color = c; if (S.mode === 'eraser') setMode('pen');
+  document.querySelectorAll('.scolor').forEach(function (b) {
+    b.className = 'scolor' + (b.getAttribute('data-color') === c ? ' on' : ''); });
+}
+document.getElementById('spen').onclick = function () { setMode('pen'); };
+document.getElementById('seraser').onclick = function () { setMode('eraser'); };
+document.getElementById('smove').onclick = function () { setMode('move'); };
+document.querySelectorAll('.scolor').forEach(function (b) {
+  b.onclick = function () { setColor(b.getAttribute('data-color')); }; });
+document.getElementById('sundo').onclick = function () { S.strokes.pop(); saveScratch(); drawScratch(); };
+document.getElementById('shome').onclick = function () { S.view = { s: 1, tx: 0, ty: 0 }; saveScratch(); drawScratch(); };
+document.getElementById('sclose').onclick = closeScratch;
+document.getElementById('sclear').onclick = function () {
+  var b = this, now = Date.now();
+  if (now - S.clearArm < 2500) { S.strokes = []; S.clearArm = 0;
+    b.className = 'stool'; b.textContent = '🗑'; saveScratch(); drawScratch(); }
+  else { S.clearArm = now; b.className = 'stool danger'; b.textContent = I18N[LANG].clearAsk;
+    setTimeout(function () { if (Date.now() - S.clearArm >= 2500) { b.className = 'stool'; b.textContent = '🗑'; } }, 2600); }
+};
+document.addEventListener('keydown', function (e) {
+  if (S.idx >= 0 && e.key === 'Escape') closeScratch(); });
+
+function resizeScratch() {
+  if (S.idx < 0) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [gridCv, inkCv].forEach(function (cv) {
+    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+    cv._dpr = dpr; });
+  drawScratch();
+}
+window.addEventListener('resize', resizeScratch);
+function toWorld(x, y) { return [(x - S.view.tx) / S.view.s, (y - S.view.ty) / S.view.s]; }
+function drawScratch() {
+  if (S.raf) return;
+  S.raf = requestAnimationFrame(function () {
+    S.raf = 0; if (S.idx < 0) return;
+    var v = S.view, dpr = inkCv._dpr || 1;
+    /* 点阵背景（世界坐标，缩放太小时跳过防摩尔纹） */
+    var g = gridCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 0, innerWidth, innerHeight);
+    var step = 40 * v.s;
+    if (step >= 14) {
+      g.fillStyle = 'rgba(100,116,139,.35)';
+      var ox = ((v.tx % step) + step) % step, oy = ((v.ty % step) + step) % step;
+      for (var x = ox; x < innerWidth; x += step)
+        for (var y = oy; y < innerHeight; y += step) { g.beginPath(); g.arc(x, y, 1.3, 0, 6.2832); g.fill(); }
+    }
+    /* 笔迹层：橡皮用 destination-out，只擦笔迹不擦点阵 */
+    var c = inkCv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    c.translate(v.tx, v.ty); c.scale(v.s, v.s);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    S.strokes.forEach(function (st) {
+      if (!st.pts.length) return;
+      c.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+      c.strokeStyle = st.color; c.lineWidth = st.width;
+      c.beginPath(); c.moveTo(st.pts[0][0], st.pts[0][1]);
+      if (st.pts.length === 1) c.lineTo(st.pts[0][0] + 0.01, st.pts[0][1]);
+      for (var i = 1; i < st.pts.length; i++) c.lineTo(st.pts[i][0], st.pts[i][1]);
+      c.stroke();
+    });
+    c.globalCompositeOperation = 'source-over';
+  });
+}
+/* ---- 输入：统一 down/move/up，id 区分来源 ---- */
+function sDown(id, x, y) {
+  S.pointers[id] = { x: x, y: y };
+  var ids = Object.keys(S.pointers);
+  if (ids.length === 2) { /* 第二指落下：取消刚起的笔划，转双指平移/缩放 */
+    if (S.drawing) { S.strokes.pop(); S.drawing = null; }
+    var a = S.pointers[ids[0]], b = S.pointers[ids[1]];
+    S.gesture = { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
+                  d: Math.hypot(a.x - b.x, a.y - b.y), view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } };
+    drawScratch(); return;
+  }
+  if (ids.length > 2 || S.gesture) return;
+  if (S.mode === 'move') { S.gesture = { pan: true, mx: x, my: y,
+    view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } }; return; }
+  var w = toWorld(x, y);
+  S.drawing = { color: S.color, erase: S.mode === 'eraser',
+                width: (S.mode === 'eraser' ? 36 : 3.2) / S.view.s, pts: [[+w[0].toFixed(1), +w[1].toFixed(1)]] };
+  S.strokes.push(S.drawing); drawScratch();
+}
+function sMove(id, x, y) {
+  if (!S.pointers[id]) return;
+  S.pointers[id] = { x: x, y: y };
+  if (S.gesture && S.gesture.pan) {
+    S.view.tx = S.gesture.view.tx + (x - S.gesture.mx);
+    S.view.ty = S.gesture.view.ty + (y - S.gesture.my);
+    drawScratch(); return;
+  }
+  if (S.gesture) {
+    var ids = Object.keys(S.pointers); if (ids.length < 2) return;
+    var a = S.pointers[ids[0]], b = S.pointers[ids[1]];
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(a.x - b.x, a.y - b.y);
+    var gv = S.gesture.view;
+    var s = Math.max(0.15, Math.min(6, gv.s * (S.gesture.d ? d / S.gesture.d : 1)));
+    /* 手势起点世界点钉在当前中点下：平移+缩放一体 */
+    var wx = (S.gesture.mx - gv.tx) / gv.s, wy = (S.gesture.my - gv.ty) / gv.s;
+    S.view = { s: s, tx: mx - wx * s, ty: my - wy * s };
+    drawScratch(); return;
+  }
+  if (S.drawing) {
+    var w = toWorld(x, y), last = S.drawing.pts[S.drawing.pts.length - 1];
+    if (Math.hypot(w[0] - last[0], w[1] - last[1]) * S.view.s >= 1.2) {
+      S.drawing.pts.push([+w[0].toFixed(1), +w[1].toFixed(1)]); drawScratch(); }
+  }
+}
+function sUp(id) {
+  delete S.pointers[id];
+  if (Object.keys(S.pointers).length === 0) {
+    if (S.drawing) { S.drawing = null; saveScratch(); }
+    if (S.gesture) { S.gesture = null; saveScratch(); }
+  } else if (S.gesture && !S.gesture.pan) { S.gesture = null; saveScratch(); }
+}
+/* 手指：原生 TouchEvents */
+['touchstart', 'touchmove'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    e.preventDefault();
+    if (Date.now() < S.penUntil) return; /* 笔在写：手指=手掌，忽略 */
+    for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i];
+      if (type === 'touchstart') sDown('t' + t.identifier, t.clientX, t.clientY);
+      else sMove('t' + t.identifier, t.clientX, t.clientY); }
+  }, { passive: false });
+});
+['touchend', 'touchcancel'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) sUp('t' + e.changedTouches[i].identifier);
+  }, { passive: false });
+});
+/* Apple Pencil / 鼠标：PointerEvents（忽略 touch 型，避免与上面重复） */
+inkCv.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'touch') return;
+  e.preventDefault();
+  if (e.pointerType === 'pen') { S.penUntil = Date.now() + 60000;
+    /* 手掌先落：删掉进行中的手指笔划，笔接管 */
+    Object.keys(S.pointers).forEach(function (id) { if (id[0] === 't') sUp(id); });
+    if (S.drawing) { S.strokes.pop(); S.drawing = null; } }
+  try { inkCv.setPointerCapture(e.pointerId); } catch (err) {}
+  sDown('p' + e.pointerId, e.clientX, e.clientY);
+});
+inkCv.addEventListener('pointermove', function (e) {
+  if (e.pointerType === 'touch') return;
+  var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if (!evs.length) evs = [e];
+  evs.forEach(function (ev) { sMove('p' + e.pointerId, ev.clientX, ev.clientY); });
+});
+['pointerup', 'pointercancel'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'pen') S.penUntil = Date.now() + 800;
+    sUp('p' + e.pointerId);
+  });
+});
+inkCv.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var s = Math.max(0.15, Math.min(6, S.view.s * Math.exp(-e.deltaY * 0.0015)));
+  var w = toWorld(e.clientX, e.clientY);
+  S.view = { s: s, tx: e.clientX - w[0] * s, ty: e.clientY - w[1] * s };
+  drawScratch(); saveScratch();
+}, { passive: false });
+scratchEl.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+scratchEl.addEventListener('dblclick', function (e) { e.preventDefault(); });
+
+render();
+
+</script>
+</body>
+</html>
