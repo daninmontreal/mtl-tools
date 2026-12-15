@@ -11,21 +11,23 @@
   #game { position: fixed; inset: 0; touch-action: none; }
   canvas { display: block; }
   .hud { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
-    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; }
-  .panel { background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); border-radius: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 5; }
+  .panel { flex: 0 1 auto; min-width: 0; background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); border-radius: 14px;
     padding: 8px 14px; backdrop-filter: blur(8px); font-size: 15px; line-height: 1.5; }
   .panel b { color: #2dd4bf; font-size: 18px; }
-  .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
-  .btn { background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); color: #e6f4ff;
-    border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; backdrop-filter: blur(8px); }
+  .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; flex: 0 0 auto; }
+  .btn { flex: 0 0 auto; background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); color: #e6f4ff;
+    border-radius: 999px; padding: 7px 14px; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; backdrop-filter: blur(8px); }
+  #weatherBtn, #viewBtn, #pauseBtn { width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center; font-size: 18px; line-height: 1; }
   .btn:active { transform: scale(.96); }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
-  .lang span { padding: 6px 11px; cursor: pointer; color: rgba(255,255,255,.75); background: rgba(10,16,40,.72); }
+  .lang { flex: 0 0 auto; display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { flex: 0 0 auto; white-space: nowrap; line-height: 1; padding: 7px 11px; cursor: pointer; color: rgba(255,255,255,.75); background: rgba(10,16,40,.72); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
   #cross { position: fixed; left: 50%; top: 46%; transform: translate(-50%,-50%); z-index: 4;
     color: rgba(45,212,191,.85); font-size: 26px; pointer-events: none; text-shadow: 0 0 6px rgba(0,0,0,.6); }
   #fire { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom));
-    width: 84px; height: 84px; border-radius: 50%; z-index: 6; border: 2px solid rgba(45,212,191,.6);
+    width: 84px; height: 84px; aspect-ratio: 1/1; flex: 0 0 auto; display: grid; place-items: center; line-height: 1; padding: 0; border-radius: 50%; z-index: 6; border: 2px solid rgba(45,212,191,.6);
     background: radial-gradient(circle at 35% 30%, rgba(56,189,248,.55), rgba(10,16,40,.8));
     color: #fff; font-size: 30px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
   #fire:active { transform: scale(.94); }
@@ -39,9 +41,6 @@
     border: none; border-radius: 999px; padding: 14px 44px; cursor: pointer; box-shadow: 0 8px 30px rgba(45,212,191,.4); }
   #startBtn:active { transform: scale(.97); }
   .hidden { display: none !important; }
-  #quiz { position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6;
-    background: linear-gradient(90deg, rgba(45,212,191,.92), rgba(56,189,248,.92)); color: #06202b; font-weight: 800;
-    font-size: 20px; padding: 10px 22px; border-radius: 999px; pointer-events: none; text-align: center; max-width: 92vw; }
   #toast { position: fixed; top: 30%; left: 50%; transform: translate(-50%,-50%); z-index: 8; font-size: 30px; font-weight: 900;
     color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.65); pointer-events: none; opacity: 0; transition: opacity .25s; text-align:center; }
   #warn { position: fixed; bottom: calc(120px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 6;
@@ -58,6 +57,32 @@
   #bossFill { height: 100%; width: 100%; border-radius: 999px;
     background: linear-gradient(90deg,#ff3b3b,#ff8a3d); transition: width .15s; }
   #weapon { color: #ffd166; font-weight: 800; }
+  #mathGate { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  #mathGate .gateHint { color: rgba(230,244,255,.9); font-size: 16px; font-weight: 700; }
+  #mathQ { font-size: 46px; font-weight: 900; color: #fff; letter-spacing: 2px;
+    background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.5); border-radius: 18px; padding: 14px 34px; }
+  #mathOpts { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .mathOpt { min-width: 96px; font-size: 28px; font-weight: 800; color: #06202b; cursor: pointer;
+    background: linear-gradient(90deg,#2dd4bf,#38bdf8); border: none; border-radius: 16px; padding: 14px 22px;
+    box-shadow: 0 8px 24px rgba(45,212,191,.35); }
+  .mathOpt:active { transform: scale(.96); }
+  .mathOpt.wrong { background: linear-gradient(90deg,#ff6b6b,#ff8a3d); color: #fff; opacity: .55; }
+  .mathOpt.right { background: linear-gradient(90deg,#4ade80,#2dd4bf); }
+  .mathOpt:disabled { cursor: default; }
+  #mathMsg { min-height: 24px; font-size: 17px; font-weight: 800; color: #ffd166; }
+  @keyframes gateShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-7px)} 80%{transform:translateX(7px)} }
+  .shake { animation: gateShake .45s ease; }
+  @media (max-width: 560px) {
+    .panel { font-size: 12.5px; padding: 7px 10px; }
+    .panel b { font-size: 15px; }
+    #weatherBtn, #viewBtn, #pauseBtn { width: 38px; height: 38px; font-size: 17px; }
+    .btn { padding: 7px 10px; font-size: 13px; }
+    .right { gap: 6px; }
+    .hud { flex-wrap: wrap; }
+    .right { margin-left: auto; }
+    #mathQ { font-size: 38px; padding: 12px 24px; }
+    .mathOpt { min-width: 84px; font-size: 24px; padding: 12px 16px; }
+  }
   #flash { position: fixed; inset: 0; background: radial-gradient(circle, transparent 40%, rgba(255,60,60,.55)); z-index: 7; pointer-events: none; opacity: 0; transition: opacity .12s; }
 </style>
 </head>
@@ -78,7 +103,6 @@
   </div>
 </div>
 <div id="bossBar" class="hidden"><div id="bossName"></div><div id="bossTrack"><div id="bossFill"></div></div></div>
-<div id="quiz" class="hidden"></div>
 <div id="toast"></div>
 <div id="warn" class="hidden"></div>
 <div id="cockpit" class="hidden"><canvas id="dash" width="860" height="300"></canvas></div>
@@ -88,6 +112,12 @@
   <h1 id="ovTitle"></h1>
   <p id="ovText"></p>
   <button id="startBtn"></button>
+  <div id="mathGate" class="hidden">
+    <div class="gateHint" id="gateHint"></div>
+    <div id="mathQ"></div>
+    <div id="mathOpts"></div>
+    <div id="mathMsg"></div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -101,28 +131,28 @@ var T = {
     hint: '方向键/WASD 或拖动转向 · 空格/🔥 射击 · C 座舱视角 · 手柄左摇杆 + A',
     start: '开始飞行', resume: '继续', restart: '再来一局', paused: '⏸ 已暂停',
     over: '💥 任务结束', finalScore: '最终分数',
-    intro: '共 20 关：每关飞 3 分钟后大 Boss 出现，90 秒内击落它就过关！分数越高子弹越强（单发→双发→散射→大威力）。穿金环、打无人机、答法语/数学小题都能得分。按 C 切换座舱视角。',
-    warn: '⚠️ 拉起！前方地形', correct: '🎉 太棒了！+800', wrong: '💪 差一点，正确答案是 ', quizFr: '法语小题：', quizMath: '数学小题：',
-    flyTo: '飞进正确答案的泡泡！', view: '座舱', chase: '跟随',
+    intro: '共 20 关：每关飞 3 分钟后大 Boss 出现，90 秒内击落它就过关！分数越高子弹越强（单发→双发→散射→大威力）。穿金环、打无人机都能得分。按 C 切换座舱视角。',
+    warn: '⚠️ 拉起！前方地形', view: '座舱', chase: '跟随',
     level: '关卡', bossIn: 'Boss 出现还有', bossName: '👹 大 Boss', bossWarn: '⚠️ 大 Boss 出现了！90 秒内击落它！',
     weaponUp: '🔫 武器升级！Lv.', clear: '🎉 过关！', nextLevel: '下一关 ▶', retry: '重试本关',
     victory: '🏆 全部 20 关通关！', playAgain: '从第 1 关再玩', bossEscaped: '👹 Boss 逃走了…',
     levelOf: function (n) { return '第 ' + n + ' / 20 关'; },
     continueAt: function (n) { return '继续第 ' + n + ' 关'; },
-    clearText: function (n, sc) { return '第 ' + n + ' 关完成！分数 ' + sc; } },
+    clearText: function (n, sc) { return '第 ' + n + ' 关完成！分数 ' + sc; },
+    gateHint: '🧮 答对数学题才能起飞！', gateWrong: '再想想，你可以的 💪', gateRight: '✅ 答对了，起飞！' },
   en: { title: '✈️ Fighter 3D', back: '‹ Games', score: 'Score', lives: 'Lives', speed: 'Speed',
     hint: 'Arrows/WASD or drag to steer · Space/🔥 shoot · C cockpit · Gamepad stick + A',
     start: 'Take Off', resume: 'Resume', restart: 'Fly Again', paused: '⏸ Paused',
     over: '💥 Mission Over', finalScore: 'Final score',
-    intro: '20 levels: after 3 minutes a BOSS appears — shoot it down within 90 seconds to clear the level! Higher score = stronger bullets (single → double → spread → heavy). Rings, drones and French/math quizzes all score. Press C for cockpit view.',
-    warn: '⚠️ Pull up! Terrain ahead', correct: '🎉 Great job! +800', wrong: '💪 Almost! Answer: ', quizFr: 'French quiz: ', quizMath: 'Math quiz: ',
-    flyTo: 'Fly into the correct bubble!', view: 'Cockpit', chase: 'Chase',
+    intro: '20 levels: after 3 minutes a BOSS appears — shoot it down within 90 seconds to clear the level! Higher score = stronger bullets (single → double → spread → heavy). Rings and drones score. Press C for cockpit view.',
+    warn: '⚠️ Pull up! Terrain ahead', view: 'Cockpit', chase: 'Chase',
     level: 'Level', bossIn: 'Boss in', bossName: '👹 BOSS', bossWarn: '⚠️ BOSS incoming! Shoot it down in 90s!',
     weaponUp: '🔫 Weapon up! Lv.', clear: '🎉 Level Clear!', nextLevel: 'Next Level ▶', retry: 'Retry Level',
     victory: '🏆 All 20 levels cleared!', playAgain: 'Play from Level 1', bossEscaped: '👹 The boss escaped…',
     levelOf: function (n) { return 'Level ' + n + ' / 20'; },
     continueAt: function (n) { return 'Continue Level ' + n; },
-    clearText: function (n, sc) { return 'Level ' + n + ' complete! Score ' + sc; } }
+    clearText: function (n, sc) { return 'Level ' + n + ' complete! Score ' + sc; },
+    gateHint: '🧮 Answer the math question to take off!', gateWrong: 'Try again, you can do it 💪', gateRight: '✅ Correct, taking off!' }
 };
 function t(k) { return T[lang][k]; }
 function applyLang() {
@@ -135,6 +165,7 @@ function applyLang() {
   document.getElementById('hint').textContent = t('hint');
   document.getElementById('langZh').className = lang === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = lang === 'en' ? 'on' : '';
+  if (typeof gateOpen !== 'undefined' && gateOpen) { document.getElementById('gateHint').textContent = t('gateHint'); return; }
   if (state === 'menu') showOverlay(t('title'), t('intro'), highestLevel > 1 ? t('continueAt')(highestLevel) : t('start'));
   else if (state === 'paused') showOverlay(t('paused'), '', t('resume'));
   else if (state === 'clear') showOverlay(t('clear'), t('clearText')(level, score), t('nextLevel'));
@@ -399,7 +430,6 @@ function buildBoss() {
 }
 function spawnBoss() {
   bossPhase = true; bossTimer = 90;
-  if (quiz) endQuiz(null);
   var hp = 130 + (level - 1) * 48;
   var mesh = buildBoss();
   mesh.position.set(jetX, 24, -68);
@@ -512,89 +542,11 @@ function updateWeather(dt) {
   pos.needsUpdate = true;
 }
 
-/* ---------- learning quiz orbs ---------- */
-var VOCAB = [
-  ['le chat','猫','cat'],['le chien','狗','dog'],['la pomme','苹果','apple'],['le soleil','太阳','sun'],
-  ['la lune','月亮','moon'],['le livre','书','book'],['la maison','房子','house'],['le poisson','鱼','fish'],
-  ['la fleur','花','flower'],['le pain','面包','bread'],['rouge','红色','red'],['bleu','蓝色','blue'],
-  ['un','一','one'],['deux','二','two'],['trois','三','three'],['merci','谢谢','thank you'],
-  ['bonjour','你好','hello'],['le lait','牛奶','milk'],['la neige','雪','snow'],['le vélo','自行车','bicycle']
-];
-var quiz = null, quizTimer = 14; // {orbs:[mesh], answer, label, done}
-function textSprite(text, bg) {
-  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
-  var c = cv.getContext('2d');
-  c.fillStyle = bg; c.beginPath(); c.arc(128, 64, 58, 0, 6.29); c.fill();
-  c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke();
-  c.fillStyle = '#06202b'; c.font = 'bold ' + (text.length > 6 ? 34 : 44) + 'px sans-serif';
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 66);
-  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
-  sp.scale.set(11, 5.5, 1);
-  return sp;
-}
-function shuffle(a) { for (var i = a.length-1; i > 0; i--) { var j = Math.floor(Math.random()*(i+1)); var t2=a[i];a[i]=a[j];a[j]=t2; } return a; }
-function spawnQuiz() {
-  var qEl = document.getElementById('quiz'), options, answer, label;
-  if (Math.random() < 0.55) {
-    var v = VOCAB[Math.floor(Math.random() * VOCAB.length)];
-    var col = lang === 'zh' ? 1 : 2;
-    answer = v[col];
-    var others = shuffle(VOCAB.filter(function (x) { return x !== v; })).slice(0, 2).map(function (x) { return x[col]; });
-    options = shuffle([answer].concat(others));
-    qEl.textContent = '🇫🇷 ' + t('quizFr') + v[0] + ' = ?  ' + t('flyTo');
-  } else {
-    var a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8), op, ans;
-    var kind = Math.random();
-    if (kind < 0.4) { op = '+'; ans = a + b; }
-    else if (kind < 0.7) { op = '−'; if (b > a) { var tmp=a;a=b;b=tmp; } ans = a - b; }
-    else { op = '×'; a = 2 + Math.floor(Math.random()*7); b = 2 + Math.floor(Math.random()*7); ans = a * b; }
-    answer = String(ans);
-    var wrongs = shuffle([ans+1, ans-1, ans+2, ans+10, Math.max(0,ans-2)]).filter(function(x){return x!==ans;}).slice(0,2).map(String);
-    options = shuffle([answer].concat(wrongs));
-    qEl.textContent = '🔢 ' + t('quizMath') + a + ' ' + op + ' ' + b + ' = ?  ' + t('flyTo');
-  }
-  qEl.classList.remove('hidden');
-  var cx = channelX(worldZ + 260), orbs = [];
-  var cols = ['rgba(45,212,191,.92)','rgba(255,201,61,.95)','rgba(56,189,248,.92)'];
-  options.forEach(function (opt, i) {
-    var sp = textSprite(opt, cols[i]);
-    sp.position.set(cx + (i - 1) * 17, 17, -260);
-    sp.userData.opt = opt;
-    scene.add(sp); orbs.push(sp);
-  });
-  quiz = { orbs: orbs, answer: answer, done: false };
-}
 function toast(msg, color) {
   var el = document.getElementById('toast');
   el.textContent = msg; el.style.color = color || '#fff'; el.style.opacity = 1;
   clearTimeout(toast._h); toast._h = setTimeout(function () { el.style.opacity = 0; }, 2200);
 }
-function endQuiz(chosen) {
-  if (!quiz || quiz.done) return;
-  quiz.done = true;
-  if (chosen === quiz.answer) { score += 800; toast(t('correct'), '#7CFC9B'); explode(jet.position, 0x2dd4bf); }
-  else if (chosen !== null) { score = Math.max(0, score - 200); toast(t('wrong') + quiz.answer, '#ffd166'); }
-  quiz.orbs.forEach(function (o) { scene.remove(o); });
-  quiz = null; quizTimer = 20;
-  document.getElementById('quiz').classList.add('hidden');
-  updateHUD();
-}
-function updateQuiz(dt) {
-  if (!quiz) { quizTimer -= dt; if (quizTimer <= 0 && state === 'playing') spawnQuiz(); return; }
-  var dz2 = speed * dt, passed = false, chosen = null, best = 1e9;
-  quiz.orbs.forEach(function (o) {
-    o.position.z += dz2;
-    o.position.y = 17 + Math.sin(elapsed * 2.4 + o.position.x) * 1.1;
-    if (Math.abs(o.position.z) < 4) {
-      var d = Math.hypot(o.position.x - jetX, o.position.y - jetY);
-      if (d < 9 && d < best) { best = d; chosen = o.userData.opt; }
-    }
-    if (o.position.z > 8) passed = true;
-  });
-  if (chosen !== null) endQuiz(chosen);
-  else if (passed) endQuiz(null);
-}
-
 /* ---------- cockpit dashboard ---------- */
 var cockpit = false;
 function setCockpit(on) {
@@ -665,6 +617,10 @@ var jetX = 0, jetY = 16, velX = 0, velY = 0;
 var keys = {}, firing = false, touchVec = { x: 0, y: 0 }, dragId = null, dragStart = null;
 
 function showOverlay(title, text, btn) {
+  gateOpen = false;
+  document.getElementById('mathGate').classList.add('hidden');
+  document.getElementById('ovText').classList.remove('hidden');
+  document.getElementById('startBtn').classList.remove('hidden');
   document.getElementById('ovTitle').textContent = title;
   document.getElementById('ovText').textContent = text;
   document.getElementById('startBtn').textContent = btn;
@@ -691,8 +647,6 @@ function reset() {
   obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles = [];
   bullets.forEach(function (b) { scene.remove(b); }); bullets = [];
   particles.forEach(function (p) { scene.remove(p); }); particles = [];
-  if (quiz) { quiz.orbs.forEach(function (o) { scene.remove(o); }); quiz = null; }
-  document.getElementById('quiz').classList.add('hidden'); quizTimer = 14;
   chunks.forEach(function (c, i) { scene.remove(c); chunks[i] = buildChunk(-i * CHUNK); });
   for (var i = 0; i < 7; i++) spawnObstacle(-70 - i * 38);
   updateHUD();
@@ -735,12 +689,60 @@ function hit() {
   if (navigator.vibrate) navigator.vibrate(120);
   if (lives <= 0) gameOver();
 }
+/* ---------- math gate: answer correctly to launch (initial start + retry) ---------- */
+var gateOpen = false, gateLaunch = null, gateAnswer = 0;
+function newMathQuestion() {
+  var kind = Math.floor(Math.random() * 3), a, b, ans, sym;
+  if (kind === 0) { a = 12 + Math.floor(Math.random() * 78); b = 8 + Math.floor(Math.random() * 72); ans = a + b; sym = '+'; }
+  else if (kind === 1) { a = 25 + Math.floor(Math.random() * 75); b = 6 + Math.floor(Math.random() * (a - 10)); ans = a - b; sym = '−'; }
+  else { a = 2 + Math.floor(Math.random() * 8); b = 3 + Math.floor(Math.random() * 7); ans = a * b; sym = '×'; }
+  gateAnswer = ans;
+  var opts = [ans];
+  while (opts.length < 3) {
+    var d = ans + [1, -1, 2, -2, 10, -10, 3, -3][Math.floor(Math.random() * 8)];
+    if (d >= 0 && opts.indexOf(d) < 0) opts.push(d);
+  }
+  opts.sort(function () { return Math.random() - 0.5; });
+  document.getElementById('gateHint').textContent = t('gateHint');
+  document.getElementById('mathQ').textContent = a + ' ' + sym + ' ' + b + ' = ?';
+  document.getElementById('mathMsg').textContent = '';
+  var box = document.getElementById('mathOpts');
+  box.innerHTML = '';
+  opts.forEach(function (v) {
+    var btn = document.createElement('button');
+    btn.className = 'mathOpt'; btn.textContent = v;
+    btn.onclick = function () {
+      if (!gateOpen) return;
+      if (v === gateAnswer) {
+        btn.classList.add('right');
+        Array.prototype.forEach.call(box.children, function (c) { c.disabled = true; });
+        document.getElementById('mathMsg').textContent = t('gateRight');
+        var launch = gateLaunch; gateLaunch = null;
+        setTimeout(function () { gateOpen = false; if (launch) launch(); }, 750);
+      } else {
+        btn.classList.add('wrong'); btn.disabled = true;
+        document.getElementById('mathMsg').textContent = t('gateWrong');
+        var q = document.getElementById('mathQ');
+        q.classList.remove('shake'); void q.offsetWidth; q.classList.add('shake');
+      }
+    };
+    box.appendChild(btn);
+  });
+}
+function openMathGate(launch) {
+  gateOpen = true; gateLaunch = launch;
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('ovText').classList.add('hidden');
+  document.getElementById('startBtn').classList.add('hidden');
+  document.getElementById('mathGate').classList.remove('hidden');
+  newMathQuestion();
+}
 document.getElementById('startBtn').onclick = function () {
   if (state === 'paused') pauseGame();
   else if (state === 'clear') startLevel(level + 1, true);
-  else if (state === 'victory') startLevel(1, false);
-  else if (state === 'over') { score = scoreAtLevelStart; startLevel(level, true); }
-  else startGame();
+  else if (state === 'victory') openMathGate(function () { startLevel(1, false); });
+  else if (state === 'over') openMathGate(function () { score = scoreAtLevelStart; startLevel(level, true); });
+  else openMathGate(startGame);
 };
 document.getElementById('pauseBtn').onclick = pauseGame;
 
@@ -750,7 +752,7 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'Space') { firing = true; e.preventDefault(); }
   if (e.code === 'KeyP' || e.code === 'Escape') pauseGame();
   if (e.code === 'KeyC') setCockpit(!cockpit);
-  if (e.code === 'Enter' && state !== 'playing') document.getElementById('startBtn').click();
+  if (e.code === 'Enter' && state !== 'playing' && !gateOpen) document.getElementById('startBtn').click();
 });
 window.addEventListener('keyup', function (e) {
   keys[e.code] = false;
@@ -972,7 +974,6 @@ function animate() {
       }
       if (eb.position.z > 18) { scene.remove(eb); enemyBullets.splice(ei, 1); }
     }
-    if (!bossPhase) updateQuiz(dt);
     updateHUD();
   }
   updateWeather(dt);
@@ -1024,7 +1025,6 @@ if (/autostart/.test(location.search)) {
   if (_q.has('level')) highestLevel = Math.max(1, Math.min(20, parseInt(_q.get('level'), 10) || 1));
   startGame();
   if (_q.has('score')) { score = parseInt(_q.get('score'), 10) || 0; prevWeapon = weaponLevel(); updateHUD(); }
-  if (_q.has('quiz')) spawnQuiz();
   if (_q.has('boss')) { spawnBoss(); if (_q.has('bosshp')) { boss.hp = boss.maxHp = parseInt(_q.get('bosshp'),10)||boss.hp; } }
   if (_q.has('fire')) firing = true;
 }
