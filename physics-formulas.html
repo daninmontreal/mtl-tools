@@ -19,8 +19,8 @@
   .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
   .searchwrap { position: sticky; top: 8px; z-index: 20; margin-bottom: 10px; padding:10px; border-radius:18px; background:rgba(8,12,32,.88); border:1px solid rgba(45,212,191,.35); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 10px 36px rgba(0,0,0,.45); }
-  .chips { display:flex; gap:7px; overflow-x:auto; padding:9px 1px 2px; scrollbar-width:none; }
-  .chips::-webkit-scrollbar{display:none}
+  .chips { display:flex; flex-wrap:wrap; gap:7px; padding:9px 1px 2px; }
+  @media (max-width:560px){ .chip{padding:6px 10px; font-size:12px;} }
   .chip { flex:none; cursor:pointer; border:1px solid rgba(45,212,191,.4); color:#c9f5ee; background:rgba(10,16,40,.75); padding:7px 12px; border-radius:999px; font-size:13px; }
   .chip.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border-color:transparent; }
   .sechead { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; margin:14px 0 8px; padding:12px 15px; border-radius:15px; border:1px solid rgba(45,212,191,.35); background:rgba(10,16,40,.82); color:#fff; font-size:16px; font-weight:700; text-align:left; }
