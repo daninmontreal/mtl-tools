@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📐 数学公式速查 / Math Formulas</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; flex: none; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; text-align: center; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; flex: none; }
+  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .searchwrap { position: sticky; top: 10px; z-index: 5; margin-bottom: 8px; }
+  #q { width: 100%; padding: 14px 16px; font-size: 17px; color: #fff; outline: none;
+    background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.55); border-radius: 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  #q::placeholder { color: rgba(230,244,255,.5); }
+  #count { font-size: 13px; color: rgba(230,244,255,.6); margin: 6px 2px 0; }
+  h2 { font-size: 17px; color: #fff; margin: 24px 0 10px; }
+  .card { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 18px;
+    padding: 4px 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .f { padding: 11px 2px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .f:last-child { border-bottom: 0; }
+  .fname { font-size: 15px; font-weight: 700; color: #fff; }
+  .fname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .formula { font-size: 19px; color: #5eead4; margin: 5px 0 3px; line-height: 1.55;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif; word-break: break-word; }
+  .note { font-size: 13px; color: rgba(230,244,255,.65); line-height: 1.5; }
+  .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 .12em; }
+  .frac > span { display: block; padding: 0 .3em; line-height: 1.25; font-size: .82em; }
+  .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
+  .empty { padding: 28px; text-align: center; color: rgba(230,244,255,.65); }
+  sup, sub { font-size: .68em; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="learn.html" id="back">‹ 返回学习</a>
+    <div class="ptitle" id="ptitle">📐 数学公式速查</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="searchwrap">
+    <input id="q" type="search" autocomplete="off">
+    <div id="count"></div>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+/* 数学公式速查：数据内嵌，搜索按中/英文名、关键词、公式符号实时过滤。 */
+var CATS = [
+  ['arith', '🔢 算术与比例', 'Arithmetic & Ratio'],
+  ['alg', '🧮 代数', 'Algebra'],
+  ['geo', '📐 几何', 'Geometry'],
+  ['trig', '📏 三角函数', 'Trigonometry'],
+  ['seq', '🔁 数列', 'Sequences & Series'],
+  ['prob', '🎲 概率与统计', 'Probability & Statistics'],
+  ['coord', '🧭 坐标与向量', 'Coordinates & Vectors'],
+  ['calc', '∫ 微积分入门', 'Calculus Basics']
+];
+/* [类别, 中文名, 英文名, 公式HTML, 中文说明, 英文说明, 搜索关键词] */
+var F = [
+/* ---- 算术 ---- */
+['arith','分数加减','Adding fractions','a/b ± c/d = (ad ± bc) / bd','先通分，例：1/2+1/3=5/6','Common denominator first','fraction tongfen'],
+['arith','分数乘法','Multiplying fractions','(a/b)·(c/d) = ac / bd','分子乘分子，分母乘分母','Numerators × numerators','fraction'],
+['arith','分数除法','Dividing fractions','(a/b)÷(c/d) = (a/b)·(d/c) = ad / bc','除以一个数 = 乘它的倒数','Multiply by the reciprocal','fraction reciprocal daoshu'],
+['arith','百分数','Percent','p% = p / 100；部分 = 总量 × 百分比','例：200 的 15% = 30','e.g. 15% of 200 = 30','percent baifen'],
+['arith','涨跌百分比','Percent change','变化率 = (新 − 旧) / 旧 × 100%','分母永远是原来的数','Divide by the original value','percent increase decrease'],
+['arith','比例','Proportion','a/b = c/d ⟹ ad = bc','交叉相乘，例：3/4 = x/20 ⟹ x=15','Cross-multiply','ratio proportion bili'],
+['arith','平均数','Average (mean)','平均 = 总和 ÷ 个数','例：4、6、8 的平均是 6','Sum divided by count','mean average pingjun'],
+['arith','速度','Speed','v = s / t；s = vt；t = s / v','路程、速度、时间三兄弟','Distance, speed, time','speed velocity sudu'],
+['arith','平均速度','Average speed','平均速度 = 总路程 ÷ 总时间','不是速度的平均','Total distance ÷ total time','speed'],
+['arith','工作效率','Work rate','工作量 = 效率 × 时间；合作效率相加','甲 6 天、乙 3 天，合作 2 天','Rates add when working together','work rate gongzuo'],
+['arith','单利','Simple interest','I = Prt；总额 = P(1 + rt)','P 本金，r 年利率，t 年数','P principal, r rate, t years','interest danli'],
+['arith','复利','Compound interest','A = P(1 + r/n)<sup>nt</sup>','n 为每年计息次数；利滚利','Interest on interest','interest fuli'],
+['arith','科学记数法','Scientific notation','a × 10<sup>n</sup>（1 ≤ a &lt; 10）','例：45000 = 4.5×10⁴','e.g. 45000 = 4.5×10⁴','scientific notation'],
+['arith','绝对值','Absolute value','|x| = x（x≥0）；|x| = −x（x&lt;0）','到 0 的距离，永远非负','Distance from zero','absolute jueduizhi'],
+/* ---- 代数 ---- */
+['alg','分配律','Distributive law','a(b + c) = ab + ac','括号外乘每一项','Multiply every term','distributive'],
+['alg','完全平方（和）','Square of a sum','(a + b)² = a² + 2ab + b²','中间项别忘了 2ab','Don\'t forget 2ab','identity square'],
+['alg','完全平方（差）','Square of a difference','(a − b)² = a² − 2ab + b²','例：99²=(100−1)²=9801','e.g. 99² = 9801','identity square'],
+['alg','平方差','Difference of squares','a² − b² = (a + b)(a − b)','例：x²−9=(x+3)(x−3)','e.g. x²−9=(x+3)(x−3)','identity factor'],
+['alg','立方和','Sum of cubes','a³ + b³ = (a + b)(a² − ab + b²)','','','identity cube'],
+['alg','立方差','Difference of cubes','a³ − b³ = (a − b)(a² + ab + b²)','','','identity cube'],
+['alg','二次方程求根公式','Quadratic formula','x = [ −b ± √(b² − 4ac) ] / 2a','ax²+bx+c=0（a≠0）','For ax²+bx+c=0','quadratic root erci'],
+['alg','判别式','Discriminant','Δ = b² − 4ac','Δ&gt;0 两实根；Δ=0 一根；Δ&lt;0 无实根','&gt;0 two roots, =0 one, &lt;0 none','discriminant delta'],
+['alg','韦达定理','Vieta\'s formulas','x₁+x₂ = −b/a；x₁x₂ = c/a','两根之和与积','Sum and product of roots','vieta roots'],
+['alg','抛物线顶点','Parabola vertex','y = a(x − h)² + k，顶点 (h, k)','或 x = −b/2a 处取极值','Vertex at (h,k)','parabola vertex paowuxian'],
+['alg','配方法','Completing the square','x² + bx = (x + b/2)² − (b/2)²','补上一次项系数一半的平方','Add (b/2)²','completing square'],
+['alg','同底数幂相乘','Product of powers','a<sup>m</sup> · a<sup>n</sup> = a<sup>m+n</sup>','指数相加','Add exponents','exponent power'],
+['alg','同底数幂相除','Quotient of powers','a<sup>m</sup> ÷ a<sup>n</sup> = a<sup>m−n</sup>','指数相减','Subtract exponents','exponent power'],
+['alg','幂的乘方','Power of a power','(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>；(ab)<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>','指数相乘','Multiply exponents','exponent power'],
+['alg','零指数与负指数','Zero & negative exponents','a⁰ = 1（a≠0）；a<sup>−n</sup> = 1/a<sup>n</sup>','例：2<sup>−3</sup>=1/8','e.g. 2⁻³ = 1/8','exponent negative'],
+['alg','分数指数（根式）','Fractional exponents','a<sup>1/n</sup> = ⁿ√a；a<sup>m/n</sup> = ⁿ√(a<sup>m</sup>)','例：8<sup>2/3</sup>=4','e.g. 8^(2/3) = 4','root radical genshi'],
+['alg','对数定义','Logarithm definition','log<sub>a</sub> b = x ⟺ a<sup>x</sup> = b','对数是指数的逆运算','Inverse of exponent','log logarithm duishu'],
+['alg','对数运算法则','Log rules','log(xy)=log x+log y；log(x/y)=log x−log y；log x<sup>n</sup>=n·log x','乘变加、除变减、幂提前','Product→sum, quotient→difference','log logarithm'],
+['alg','换底公式','Change of base','log<sub>a</sub> b = ln b / ln a','计算器只有 ln 和 log₁₀ 时用','Use ln or log₁₀','log base'],
+['alg','斜率','Slope','m = (y₂ − y₁) / (x₂ − x₁)','纵坐标差 ÷ 横坐标差','Rise over run','slope xielv'],
+['alg','直线方程（斜截式）','Slope-intercept form','y = mx + b','m 斜率，b 纵截距','m slope, b y-intercept','line equation'],
+['alg','直线方程（点斜式）','Point-slope form','y − y₁ = m(x − x₁)','过点 (x₁,y₁)、斜率 m','Through (x₁,y₁) with slope m','line equation'],
+['alg','两点距离','Distance between points','d = √[(x₂−x₁)² + (y₂−y₁)²]','勾股定理的应用','Pythagoras in coordinates','distance juli'],
+['alg','中点公式','Midpoint','M = ( (x₁+x₂)/2 , (y₁+y₂)/2 )','坐标取平均','Average the coordinates','midpoint zhongdian'],
+/* ---- 几何 ---- */
+['geo','三角形面积','Triangle area','S = ½ · 底 × 高','高是底边上的垂直距离','Base × height ÷ 2','triangle area mianji'],
+['geo','海伦公式','Heron\'s formula','S = √[s(s−a)(s−b)(s−c)]，s=(a+b+c)/2','已知三边求面积','Area from three sides','heron triangle'],
+['geo','平行四边形面积','Parallelogram area','S = 底 × 高','高不是斜边','Base × height','parallelogram'],
+['geo','梯形面积','Trapezoid area','S = ½ (上底 + 下底) × 高','','Average of bases × height','trapezoid tixing'],
+['geo','菱形面积','Rhombus area','S = ½ · d₁ · d₂','对角线乘积的一半','Half product of diagonals','rhombus lingxing'],
+['geo','正多边形内角和','Polygon interior angles','内角和 = (n − 2) × 180°','每个内角 = (n−2)×180°/n','Each angle divides by n','polygon angle'],
+['geo','外角和','Exterior angles','任意凸多边形外角和 = 360°','与边数无关','Always 360°','polygon angle'],
+['geo','圆周长','Circumference','C = 2πr = πd','r 半径，d 直径','r radius, d diameter','circle yuan'],
+['geo','圆面积','Circle area','S = πr²','例：r=3 时 S=9π≈28.3','e.g. r=3 → 9π','circle yuan mianji'],
+['geo','扇形弧长与面积','Sector arc & area','弧长 l = rθ；面积 S = ½r²θ','θ 用弧度','θ in radians','sector arc shanxing'],
+['geo','圆环面积','Annulus area','S = π(R² − r²)','大圆减小圆','Big circle minus small','annulus ring'],
+['geo','勾股定理','Pythagorean theorem','a² + b² = c²','直角三角形，c 为斜边；3-4-5 最常用','c is the hypotenuse','pythagoras gougu'],
+['geo','相似图形面积比','Similar figures','面积比 = (边长比)²；体积比 = (边长比)³','边长放大 2 倍，面积 4 倍','Scale k → area k², volume k³','similar ratio'],
+['geo','正方体','Cube','V = a³；表面积 = 6a²','','Volume & surface area','cube volume'],
+['geo','长方体','Cuboid','V = lwh；表面积 = 2(lw+lh+wh)','','','cuboid box volume'],
+['geo','棱柱体积','Prism volume','V = 底面积 × 高','一切柱体通用','Base area × height','prism volume'],
+['geo','棱锥体积','Pyramid volume','V = ⅓ · 底面积 × 高','是同底等高柱体的三分之一','One third of the prism','pyramid volume'],
+['geo','圆柱','Cylinder','V = πr²h；侧面积 = 2πrh','侧面展开是长方形','Lateral area 2πrh','cylinder yuanzhu'],
+['geo','圆锥','Cone','V = ⅓πr²h；侧面积 = πrl','l 为母线长','l = slant height','cone yuanzhui'],
+['geo','球','Sphere','V = (4/3)πr³；表面积 = 4πr²','','Volume & surface area','sphere qiu'],
+['geo','三角形中线/重心','Centroid','重心把中线分成 2:1','坐标 = 三顶点坐标平均','Average of vertices','centroid triangle'],
+['geo','圆的方程','Circle equation','(x − h)² + (y − k)² = r²','圆心 (h,k)，半径 r','Center (h,k), radius r','circle equation'],
+/* ---- 三角 ---- */
+['trig','三角函数定义','Trig definitions','sinθ=对边/斜边；cosθ=邻边/斜边；tanθ=对边/邻边','直角三角形里记 SOH-CAH-TOA','SOH-CAH-TOA','sin cos tan definition'],
+['trig','倒数关系','Reciprocal identities','cscθ=1/sinθ；secθ=1/cosθ；cotθ=1/tanθ','','','csc sec cot'],
+['trig','平方关系','Pythagorean identity','sin²θ + cos²θ = 1','最重要的一条','The key identity','sin cos identity'],
+['trig','平方关系（tan）','Tan identity','1 + tan²θ = sec²θ；1 + cot²θ = csc²θ','由 sin²+cos²=1 两边除 cos² 得','Divide by cos²θ','tan sec identity'],
+['trig','商数关系','Quotient identity','tanθ = sinθ / cosθ','','','tan sin cos'],
+['trig','互余关系','Cofunction','sin(90°−θ) = cosθ；cos(90°−θ) = sinθ','','','complementary'],
+['trig','特殊角','Special angles','sin30°=½，cos30°=√3/2；sin45°=cos45°=√2/2；sin60°=√3/2，cos60°=½','30°/45°/60° 必须背熟','Memorize 30/45/60','special angle 30 45 60'],
+['trig','两角和（sin）','Angle sum (sin)','sin(A+B) = sinA·cosB + cosA·sinB','差公式把 + 换 −','Minus version flips signs','angle sum sin'],
+['trig','两角和（cos）','Angle sum (cos)','cos(A+B) = cosA·cosB − sinA·sinB','注意中间是减号','Note the minus sign','angle sum cos'],
+['trig','二倍角','Double angle','sin2θ = 2sinθcosθ；cos2θ = cos²θ − sin²θ = 2cos²θ−1 = 1−2sin²θ','','','double angle'],
+['trig','正弦定理','Law of sines','a/sinA = b/sinB = c/sinC = 2R','R 为外接圆半径','R = circumradius','law sines zhengxian'],
+['trig','余弦定理','Law of cosines','c² = a² + b² − 2ab·cosC','勾股定理的推广','Generalized Pythagoras','law cosines yuxian'],
+['trig','三角形面积（三角）','Triangle area (trig)','S = ½ab·sinC','两边夹角','Two sides + included angle','triangle area sin'],
+['trig','弧度换算','Radians','180° = π 弧度；1° = π/180','例：90°=π/2，60°=π/3','90° = π/2','radian degree hudu'],
+['trig','反三角函数','Inverse trig','sin⁻¹x、cos⁻¹x、tan⁻¹x','已知比值反求角度','Ratio back to angle','arcsin arccos arctan'],
+/* ---- 数列 ---- */
+['seq','等差数列通项','Arithmetic sequence','aₙ = a₁ + (n−1)d','d 为公差','d = common difference','arithmetic sequence dengcha'],
+['seq','等差数列求和','Arithmetic series','Sₙ = n(a₁ + aₙ)/2','首尾平均 × 项数','Average × number of terms','arithmetic series sum'],
+['seq','等比数列通项','Geometric sequence','aₙ = a₁ · r<sup>n−1</sup>','r 为公比','r = common ratio','geometric dengbi'],
+['seq','等比数列求和','Geometric series','Sₙ = a₁(1 − r<sup>n</sup>) / (1 − r)（r≠1）','','','geometric series sum'],
+['seq','无穷等比级数','Infinite geometric series','S = a₁ / (1 − r)（|r| &lt; 1）','例：1+½+¼+…=2','e.g. 1+½+¼+… = 2','infinite series'],
+['seq','自然数求和','Sum 1 to n','1+2+…+n = n(n+1)/2','高斯求和','Gauss sum','sum sigma'],
+['seq','平方和','Sum of squares','1²+2²+…+n² = n(n+1)(2n+1)/6','','','sum squares'],
+['seq','立方和','Sum of cubes','1³+2³+…+n³ = [n(n+1)/2]²','等于 1..n 之和的平方','Square of 1+…+n','sum cubes'],
+/* ---- 概率统计 ---- */
+['prob','概率定义','Probability','P(A) = 有利结果数 / 总结果数','0 ≤ P ≤ 1','Between 0 and 1','probability gailv'],
+['prob','对立事件','Complement','P(不发生) = 1 − P(A)','「至少一个」常用它算','Useful for "at least one"','complement probability'],
+['prob','加法法则','Addition rule','P(A∪B) = P(A) + P(B) − P(A∩B)','互斥时最后一项为 0','Mutually exclusive: last term 0','probability union'],
+['prob','独立事件乘法','Independent events','P(A∩B) = P(A) · P(B)','互不影响时相乘','Multiply if independent','probability independent'],
+['prob','条件概率','Conditional probability','P(A|B) = P(A∩B) / P(B)','已知 B 发生','Given B happened','conditional probability'],
+['prob','阶乘','Factorial','n! = n·(n−1)·…·1；0! = 1','例：5!=120','e.g. 5! = 120','factorial jiecheng'],
+['prob','排列','Permutation','P(n,k) = n! / (n−k)!','讲究顺序','Order matters','permutation pailie'],
+['prob','组合','Combination','C(n,k) = n! / [k!(n−k)!]','不讲究顺序，例：C(5,2)=10','Order doesn\'t matter','combination zuhe'],
+['prob','二项分布','Binomial probability','P(k 次成功) = C(n,k)·p<sup>k</sup>(1−p)<sup>n−k</sup>','n 次独立试验，成功率 p','n trials, success rate p','binomial distribution'],
+['prob','期望','Expected value','E(X) = Σ x·P(x)','长期平均结果','Long-run average','expected value qiwang'],
+['prob','方差与标准差','Variance & SD','σ² = Σ(x−μ)²/n；σ = √σ²','标准差 = 方差开根号','SD is root of variance','variance standard deviation'],
+['prob','中位数','Median','排序后正中间的数','偶数个取中间两数平均','Middle value after sorting','median zhongweishu'],
+/* ---- 坐标向量 ---- */
+['coord','向量模长','Vector magnitude','|v| = √(x² + y²)','v=(x,y)','For v=(x,y)','vector magnitude'],
+['coord','向量点积','Dot product','a·b = x₁x₂ + y₁y₂ = |a||b|cosθ','点积为 0 ⟺ 垂直','Zero means perpendicular','dot product vector'],
+['coord','两直线垂直/平行','Parallel & perpendicular','平行：m₁=m₂；垂直：m₁·m₂=−1','斜率关系','Slope relations','parallel perpendicular'],
+['coord','点到直线距离','Point-line distance','d = |Ax₀+By₀+C| / √(A²+B²)','直线 Ax+By+C=0','Line Ax+By+C=0','distance line'],
+['coord','抛物线','Parabola','y = ax²+bx+c；焦点/准线 y=x²/4p','a&gt;0 开口向上','Opens up if a&gt;0','parabola conic'],
+['coord','椭圆与双曲线','Ellipse & hyperbola','椭圆 x²/a²+y²/b²=1；双曲线 x²/a²−y²/b²=1','注意中间符号','Watch the sign','ellipse hyperbola conic'],
+/* ---- 微积分 ---- */
+['calc','导数定义','Derivative definition','f′(x) = lim<sub>h→0</sub> [f(x+h)−f(x)]/h','瞬时变化率','Instantaneous rate of change','derivative limit daoshu'],
+['calc','幂函数求导','Power rule','(x<sup>n</sup>)′ = n·x<sup>n−1</sup>','例：(x³)′=3x²','e.g. (x³)′ = 3x²','derivative power'],
+['calc','乘积求导','Product rule','(uv)′ = u′v + uv′','','','derivative product'],
+['calc','商求导','Quotient rule','(u/v)′ = (u′v − uv′) / v²','','','derivative quotient'],
+['calc','链式法则','Chain rule','[f(g(x))]′ = f′(g(x)) · g′(x)','外层导数 × 内层导数','Outer × inner derivative','chain rule derivative'],
+['calc','常见导数','Common derivatives','(sinx)′=cosx；(cosx)′=−sinx；(e<sup>x</sup>)′=e<sup>x</sup>；(lnx)′=1/x','','','derivative sin cos exp ln'],
+['calc','幂函数积分','Power integral','∫x<sup>n</sup>dx = x<sup>n+1</sup>/(n+1) + C（n≠−1）','求导的逆运算，别忘 +C','Don\'t forget +C','integral jifen'],
+['calc','定积分（牛顿-莱布尼茨）','Fundamental theorem','∫<sub>a</sub><sup>b</sup> f(x)dx = F(b) − F(a)','F 是 f 的原函数','F is an antiderivative','integral definite'],
+['calc','切线方程','Tangent line','y − f(x₀) = f′(x₀)(x − x₀)','斜率 = 该点导数','Slope = derivative there','tangent line derivative'],
+['calc','极值判别','Extrema','f′(x)=0 处可能是极大/极小','导数变号处取极值','Where derivative changes sign','extrema maximum minimum']
+];
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var I18N = {
+  zh: { back: '‹ 返回学习', title: '📐 数学公式速查', ph: '🔍 搜索公式：勾股 / sin / 面积 / quadratic…',
+    count: function (n, t) { return '共 ' + t + ' 条' + (n !== t ? '，匹配 ' + n + ' 条' : ''); },
+    none: '没有匹配的公式，换个关键词试试' },
+  en: { back: '‹ Back to Learning', title: '📐 Math Formulas', ph: '🔍 Search: pythagoras / sin / area / 勾股…',
+    count: function (n, t) { return t + ' formulas' + (n !== t ? ', ' + n + ' matching' : ''); },
+    none: 'No matching formula — try another keyword' }
+};
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function stripTags(s) { return s.replace(/<[^>]*>/g, ' '); }
+function render() {
+  var d = I18N[LANG];
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = d.title;
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('q').placeholder = d.ph;
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var terms = q ? q.split(/\s+/) : [];
+  var html = '', shown = 0;
+  CATS.forEach(function (cat) {
+    var items = F.filter(function (f) {
+      if (f[0] !== cat[0]) return false;
+      if (!terms.length) return true;
+      var hay = (f[1] + ' ' + f[2] + ' ' + stripTags(f[3]) + ' ' + f[4] + ' ' + f[5] + ' ' + f[6] + ' ' + cat[1] + ' ' + cat[2]).toLowerCase();
+      return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+    });
+    if (!items.length) return;
+    shown += items.length;
+    html += '<h2>' + esc(LANG === 'zh' ? cat[1] : cat[2]) + '</h2><div class="card">';
+    items.forEach(function (f) {
+      var name = LANG === 'zh' ? f[1] : f[2];
+      var other = LANG === 'zh' ? f[2] : f[1];
+      var note = LANG === 'zh' ? f[4] : f[5];
+      html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
+        '<div class="formula">' + f[3] + '</div>' +
+        (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div>';
+    });
+    html += '</div>';
+  });
+  document.getElementById('list').innerHTML = html || '<div class="empty">' + d.none + '</div>';
+  document.getElementById('count').textContent = d.count(shown, F.length);
+}
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
+document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+render();
+</script>
+</body>
+</html>
