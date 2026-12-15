@@ -51,8 +51,6 @@
   <div class="card" id="mathLinks"></div>
   <h2 id="physicsLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
   <div class="card" id="physicsLinks"></div>
-  <h2 id="textbooksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
-  <div class="card" id="textbooks"></div>
   <a class="openbtn" href="study.html" id="openBtn"></a>
 </main>
 <script>
@@ -66,13 +64,13 @@ var I18N = {
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
     files: '个文件', lastOpened: '上次打开', mathLinks: '🔢 数学习题（点开直接书写）',
-    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）', textbooks: '📖 教材（开放版权，点开直接书写）', cycle4: '🇫🇷 Sésamath 数学教材 Cycle 4（5e–3e）', cahier4e: '✏️ Sésamath 练习册 4e', cahier3e: '✏️ Sésamath 练习册 3e', ce1: '🧒 Éd­uscol CE1 数学练习（2 年级）', cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
+    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）',  cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
   en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF', board: '🧮 Whiteboard (infinite sheet)',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
     files: 'files', lastOpened: 'Last opened', mathLinks: '🔢 Math exercises (tap to write)',
-    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)', textbooks: '📖 Textbooks (open licence, tap to write)', cycle4: '🇫🇷 Sésamath math textbook Cycle 4 (5e–3e)', cahier4e: '✏️ Sésamath workbook 4e', cahier3e: '✏️ Sésamath workbook 3e', ce1: '🧒 Éd­uscol CE1 math fiche (grade 2)', cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
+    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)',  cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var TREE = null; // null=加载中, 'fail', 或节点对象
@@ -83,7 +81,7 @@ function lastDocKey() { try { return localStorage.getItem('studyLastDocV1') || '
 /* 每目录进度：studyLastDocMapV1 = { 目录id: {key, at} }，每个目录各自记最后打开的文档，
    绿点因此可以有多个（一目录一个）；studyLastDocV1 保留为全局最近打开。
    目录id = 直接父文件夹：study 子文件夹路径 / k:年份（袋鼠杯）/ a:届（AQJM）/
-   d:年（DOCM）/ c:年（CAP）/ 教材组:章节 / textbooks（CE1 常驻行）。 */
+   d:年（DOCM）/ c:年（CAP）。 */
 var LAST_MAP = {};
 try { LAST_MAP = JSON.parse(localStorage.getItem('studyLastDocMapV1') || '{}') || {}; } catch (e) { LAST_MAP = {}; }
 function saveLastMap() { try { localStorage.setItem('studyLastDocMapV1', JSON.stringify(LAST_MAP)); } catch (e) {} }
@@ -91,7 +89,6 @@ function dirIdForKey(key) { // 能从 key 本身推出目录的（其余外部�
   if (key.indexOf('file:') === 0) return key.slice(5).split('/').slice(0, -1).join('/');
   var km = key.match(/^url:https:\/\/docs\.mathkangaroo\.ca\/samples\/(\d{4})\//);
   if (km) return 'k:' + km[1];
-  if (key.indexOf('url:https://eduscol.education.gouv.fr/') === 0) return 'textbooks';
   return '';
 }
 function recordLastDoc(dirId, key) {
@@ -188,8 +185,7 @@ function prepareLocate() {
     loadMath('k:' + km[1]);
     return;
   }
-  if (url.indexOf('https://eduscol.education.gouv.fr/') === 0) return; // CE1 行常驻显示，无需展开
-  /* 其余外部文档（AQJM/DOCM/CAP/教材）在静态索引里找它属于哪个文件夹，
+  /* 其余外部文档（AQJM/DOCM/CAP）在静态索引里找它属于哪个文件夹，
      找到就展开那条链；索引顺带加载好，文件夹行上的文件数也直接显示 */
   fetch('math-links.json', { cache: 'no-cache' })
     .then(function (r) { return r.json(); })
@@ -223,19 +219,6 @@ function prepareLocate() {
         });
       });
       renderPhysics();
-    }).catch(function () {});
-  fetch('textbooks-links.json', { cache: 'no-cache' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      TB = j;
-      ['cycle4', 'cahier4e', 'cahier3e'].forEach(function (g) {
-        (j[g] || []).forEach(function (ch) {
-          ch.items.forEach(function (it) {
-            if (it.url === url) { TB_OPEN[g] = true; TB_OPEN[g + ':' + ch.title] = true; migrateFound(g + ':' + ch.title, LOCATE_KEY); }
-          });
-        });
-      });
-      renderTextbooks();
     }).catch(function () {});
 }
 /* 点击文档时把同级列表（同一文件夹/年份/章节的直接子行）存入 sessionStorage，
@@ -303,10 +286,8 @@ function render() {
   document.getElementById('boardBtn').textContent = d.board;
   document.getElementById('mathLinksHead').textContent = d.mathLinks;
   document.getElementById('physicsLinksHead').textContent = d.physicsLinks;
-  document.getElementById('textbooksHead').textContent = d.textbooks;
   renderMath();
   renderPhysics();
-  renderTextbooks();
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
   var el = document.getElementById('tree');
@@ -450,52 +431,6 @@ function renderPhysics() {
   scheduleLocate();
 }
 
-/* 教材：Sésamath（GNU FDL / CC BY-SA）分章小 PDF 用静态索引 textbooks-links.json，
-   经 sport-proxy 转发（无 CORS）；OpenStax 整本 PDF 57MB+ 不适合整文件打开，只放原站外链；
-   魁省 PFEQ 进度表为家长参考外链。 */
-var TB_OPEN = {}, TB = null;
-function renderTextbooks() {
-  var d = I18N[LANG], html = '';
-  [['cycle4', d.cycle4], ['cahier4e', d.cahier4e], ['cahier3e', d.cahier3e]].forEach(function (g) {
-    var key = g[0], list = TB ? TB[key] : null;
-    html += folderRow(key, g[1], list ? list.length + ' ' + d.files : '', TB_OPEN);
-    if (TB_OPEN[key]) {
-      html += '<div class="kids">';
-      if (!TB) html += '<div class="empty">' + d.loading + '</div>';
-      else list.forEach(function (ch) {
-        html += folderRow(key + ':' + ch.title, ch.title, ch.items.length + ' ' + d.files, TB_OPEN);
-        if (TB_OPEN[key + ':' + ch.title]) {
-          html += '<div class="kids">';
-          ch.items.forEach(function (it) { html += pdfRow(it.url, ch.title + ' · ' + it.label, key + ':' + ch.title); });
-          html += '</div>';
-        }
-      });
-      html += '</div>';
-    }
-  });
-  html += pdfRow('https://eduscol.education.gouv.fr/sites/default/files/document/ev22-ce1-maths-nombres-calculs-mentalementpdf-95469.pdf', d.ce1, 'textbooks');
-  html += '<a class="row" href="https://openstax.org/details/books/elementary-algebra-2e" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ OpenStax Elementary Algebra 2e (EN)</span></a>';
-  html += '<a class="row" href="https://openstax.org/details/books/physics" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ OpenStax High School Physics (EN)</span></a>';
-  html += '<a class="row" href="https://cemc.uwaterloo.ca/resources/courseware/grade-7-8-mathematics" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ CEMC Waterloo 7/8 年级数学课程 (EN)</span></a>';
-  html += '<a class="row" href="https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/primaire/progressions-apprentissages/PFEQ-progression-apprentissages-mathematique-primaire.pdf" target="_blank" rel="noopener"><span class="arrow"></span><span class="nm">↗ 魁省小学数学进度表 PFEQ（家长参考）</span></a>';
-  var el = document.getElementById('textbooks');
-  el.innerHTML = html;
-  el.querySelectorAll('[data-math]').forEach(function (row) {
-    row.onclick = function () {
-      var k = row.getAttribute('data-math');
-      TB_OPEN[k] = !TB_OPEN[k];
-      if (TB_OPEN[k] && !TB) {
-        fetch('textbooks-links.json', { cache: 'no-cache' })
-          .then(function (r) { return r.json(); })
-          .then(function (j) { TB = j; renderTextbooks(); })
-          .catch(function () { TB = { cycle4: [], cahier4e: [], cahier3e: [] }; renderTextbooks(); });
-      }
-      renderTextbooks();
-    };
-  });
-  bindDocLinks(el);
-  scheduleLocate();
-}
 function loadMath(key) {
   if (key === 'kangaroo' && K_YEARS === null) {
     fetch(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource-groups'))
