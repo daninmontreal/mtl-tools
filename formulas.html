@@ -35,19 +35,50 @@
   h2 { font-size: 17px; color: #fff; margin: 24px 0 10px; }
   .f { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.28); border-radius: 15px;
     padding: 10px 13px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); min-width:0; }
-  .fname { font-size: 15px; font-weight: 700; color: #fff; }
+  .fname { font-size: 15px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
   .fname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
-  .formula { font-size: 19px; color: #5eead4; margin: 5px 0 3px; line-height: 1.55;
+  .formula { font-size: clamp(16px, 2.6vw, 19px); color: #5eead4; margin: 5px 0 3px; line-height: 1.55;
     font-family: "Times New Roman", "STIX Two Math", Georgia, serif; word-break: break-word; }
-  .note { font-size: 13px; color: rgba(230,244,255,.65); line-height: 1.5; }
+  .note { font-size: 13px; color: rgba(230,244,255,.65); line-height: 1.5; overflow-wrap: anywhere; }
   .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 .12em; }
   .frac > span { display: block; padding: 0 .3em; line-height: 1.25; font-size: .82em; }
   .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
   .empty { padding: 28px; text-align: center; color: rgba(230,244,255,.65); }
   sup, sub { font-size: .68em; }
-  .formula { overflow-x: auto; overflow-y: hidden; padding: 4px 0 6px; scrollbar-width: thin; }
+  .formula { overflow: hidden; padding: 4px 0 6px; }
   .formula .katex { color: #5eead4; font-size: 1.12em; }
   .formula .katex-display { margin: 0; text-align: left; }
+  .formula .katex-display > .katex { text-align: left; }
+  .scratchbtn { margin-top: 8px; cursor: pointer; border: 1px solid rgba(45,212,191,.5);
+    background: rgba(45,212,191,.12); color: #5eead4; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
+  .scratchbtn:active { background: rgba(45,212,191,.3); }
+  .scratchbtn .dot { color: #2dd4bf; }
+  /* ---- 草纸白板 ---- */
+  #scratch { position: fixed; inset: 0; z-index: 100; display: none; background: #f8fafc;
+    touch-action: none; overscroll-behavior: none; }
+  #scratch.open { display: block; }
+  #scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #shead { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: rgba(8,12,32,.92); color: #e6f4ff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(45,212,191,.4); }
+  #sname { font-size: 15px; font-weight: 700; color: #fff; }
+  #sname .en { color: rgba(230,244,255,.55); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  #sformula { color: #5eead4; font-size: clamp(16px, 4.5vw, 19px); overflow: hidden; padding: 2px 0; }
+  #sformula .katex { color: #5eead4; font-size: 1.1em; }
+  #sformula .katex-display { margin: 0; text-align: left; }
+  #stools { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3;
+    bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px;
+    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(8,12,32,.9); border: 1px solid rgba(45,212,191,.4); border-radius: 999px;
+    padding: 7px 10px; box-shadow: 0 10px 36px rgba(0,0,0,.4); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #stools::-webkit-scrollbar { display: none; }
+  .stool { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.07); color: #fff; font-size: 17px; cursor: pointer; padding: 0; line-height: 1; }
+  .stool.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  .stool.danger { background: #dc2626; color: #fff; width: auto; border-radius: 999px; padding: 0 12px; font-size: 13px; }
+  .scolor { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+  .scolor.on { border-color: #2dd4bf; box-shadow: 0 0 0 2px rgba(45,212,191,.5); }
+  .ssep { flex: none; width: 1px; height: 24px; background: rgba(255,255,255,.22); }
 </style>
 </head>
 <body>
@@ -63,6 +94,27 @@
   </div>
   <div id="list"></div>
 </main>
+<div id="scratch" aria-hidden="true">
+  <canvas id="sgrid"></canvas>
+  <canvas id="sink"></canvas>
+  <div id="shead"><div id="sname"></div><div id="sformula"></div></div>
+  <div id="stools">
+    <button class="stool" id="spen" title="笔 / Pen">✏️</button>
+    <button class="stool" id="seraser" title="橡皮 / Eraser">🧽</button>
+    <button class="stool" id="smove" title="移动 / Move">✋</button>
+    <span class="ssep"></span>
+    <button class="scolor" data-color="#1d4ed8" style="background:#1d4ed8" title="蓝 / Blue"></button>
+    <button class="scolor" data-color="#dc2626" style="background:#dc2626" title="红 / Red"></button>
+    <button class="scolor" data-color="#059669" style="background:#059669" title="绿 / Green"></button>
+    <button class="scolor" data-color="#111827" style="background:#111827" title="黑 / Black"></button>
+    <span class="ssep"></span>
+    <button class="stool" id="sundo" title="撤销 / Undo">↩</button>
+    <button class="stool" id="sclear" title="清空 / Clear">🗑</button>
+    <button class="stool" id="shome" title="回到原点 / Reset view">⌂</button>
+    <span class="ssep"></span>
+    <button class="stool" id="sclose" title="关闭 / Close">✕</button>
+  </div>
+</div>
 <script>
 /* 数学公式速查：数据内嵌，搜索按中/英文名、关键词、公式符号实时过滤。 */
 var CATS = [
@@ -100,7 +152,7 @@ var F = [
 ['alg','立方和','Sum of cubes','a³ + b³ = (a + b)(a² − ab + b²)','','','identity cube'],
 ['alg','立方差','Difference of cubes','a³ − b³ = (a − b)(a² + ab + b²)','','','identity cube'],
 ['alg','二次方程求根公式','Quadratic formula','x = [ −b ± √(b² − 4ac) ] / 2a','ax²+bx+c=0（a≠0）','For ax²+bx+c=0','quadratic root erci'],
-['alg','判别式','Discriminant','Δ = b² − 4ac','Δ&gt;0 两实根；Δ=0 一根；Δ&lt;0 无实根','&gt;0 two roots, =0 one, &lt;0 none','discriminant delta'],
+['alg','判别式','Discriminant','Δ = b² − 4ac','Δ>0 两实根；Δ=0 一根；Δ<0 无实根','>0 two roots, =0 one, <0 none','discriminant delta'],
 ['alg','韦达定理','Vieta\'s formulas','x₁+x₂ = −b/a；x₁x₂ = c/a','两根之和与积','Sum and product of roots','vieta roots'],
 ['alg','抛物线顶点','Parabola vertex','y = a(x − h)² + k，顶点 (h, k)','或 x = −b/2a 处取极值','Vertex at (h,k)','parabola vertex paowuxian'],
 ['alg','配方法','Completing the square','x² + bx = (x + b/2)² − (b/2)²','补上一次项系数一半的平方','Add (b/2)²','completing square'],
@@ -183,7 +235,7 @@ var F = [
 ['coord','向量点积','Dot product','a·b = x₁x₂ + y₁y₂ = |a||b|cosθ','点积为 0 ⟺ 垂直','Zero means perpendicular','dot product vector'],
 ['coord','两直线垂直/平行','Parallel & perpendicular','平行：m₁=m₂；垂直：m₁·m₂=−1','斜率关系','Slope relations','parallel perpendicular'],
 ['coord','点到直线距离','Point-line distance','d = |Ax₀+By₀+C| / √(A²+B²)','直线 Ax+By+C=0','Line Ax+By+C=0','distance line'],
-['coord','抛物线','Parabola','y = ax²+bx+c；焦点/准线 y=x²/4p','a&gt;0 开口向上','Opens up if a&gt;0','parabola conic'],
+['coord','抛物线','Parabola','y = ax²+bx+c；焦点/准线 y=x²/4p','a>0 开口向上','Opens up if a>0','parabola conic'],
 ['coord','椭圆与双曲线','Ellipse & hyperbola','椭圆 x²/a²+y²/b²=1；双曲线 x²/a²−y²/b²=1','注意中间符号','Watch the sign','ellipse hyperbola conic'],
 /* ---- 微积分 ---- */
 ['calc','导数定义','Derivative definition','f′(x) = lim<sub>h→0</sub> [f(x+h)−f(x)]/h','瞬时变化率','Instantaneous rate of change','derivative limit daoshu'],
@@ -230,7 +282,7 @@ String.raw`(a^m)^n=a^{mn},\quad (ab)^n=a^nb^n`,
 String.raw`a^0=1\ (a\ne0),\quad a^{-n}=\frac{1}{a^n}`,
 String.raw`a^{1/n}=\sqrt[n]{a},\quad a^{m/n}=\sqrt[n]{a^m}`,
 String.raw`\log_a b=x\iff a^x=b`,
-String.raw`\log(xy)=\log x+\log y,\quad \log\frac{x}{y}=\log x-\log y,\quad \log x^n=n\log x`,
+String.raw`\begin{aligned}\log(xy)&=\log x+\log y\\ \log\frac{x}{y}&=\log x-\log y,\quad \log x^n=n\log x\end{aligned}`,
 String.raw`\log_a b=\frac{\ln b}{\ln a}`,
 String.raw`m=\frac{y_2-y_1}{x_2-x_1}`,
 String.raw`y=mx+b`,
@@ -259,16 +311,16 @@ String.raw`V=\frac{1}{3}\pi r^2h,\quad S_{\text{侧}}=\pi rl`,
 String.raw`V=\frac{4}{3}\pi r^3,\quad S=4\pi r^2`,
 String.raw`G=\left(\frac{x_1+x_2+x_3}{3},\ \frac{y_1+y_2+y_3}{3}\right)`,
 String.raw`(x-h)^2+(y-k)^2=r^2`,
-String.raw`\sin\theta=\frac{\text{对边}}{\text{斜边}},\quad \cos\theta=\frac{\text{邻边}}{\text{斜边}},\quad \tan\theta=\frac{\text{对边}}{\text{邻边}}`,
+String.raw`\begin{aligned}\sin\theta&=\frac{\text{对边}}{\text{斜边}},\quad \cos\theta=\frac{\text{邻边}}{\text{斜边}}\\ \tan\theta&=\frac{\text{对边}}{\text{邻边}}\end{aligned}`,
 String.raw`\csc\theta=\frac{1}{\sin\theta},\quad \sec\theta=\frac{1}{\cos\theta},\quad \cot\theta=\frac{1}{\tan\theta}`,
 String.raw`\sin^2\theta+\cos^2\theta=1`,
 String.raw`1+\tan^2\theta=\sec^2\theta,\quad 1+\cot^2\theta=\csc^2\theta`,
 String.raw`\tan\theta=\frac{\sin\theta}{\cos\theta}`,
 String.raw`\sin(90^\circ-\theta)=\cos\theta,\quad \cos(90^\circ-\theta)=\sin\theta`,
-String.raw`\sin30^\circ=\frac{1}{2},\ \cos30^\circ=\frac{\sqrt{3}}{2};\quad \sin45^\circ=\cos45^\circ=\frac{\sqrt{2}}{2};\quad \sin60^\circ=\frac{\sqrt{3}}{2},\ \cos60^\circ=\frac{1}{2}`,
+String.raw`\begin{aligned}\sin30^\circ&=\tfrac12,\quad \cos30^\circ=\tfrac{\sqrt3}{2}\\ \sin45^\circ&=\cos45^\circ=\tfrac{\sqrt2}{2}\\ \sin60^\circ&=\tfrac{\sqrt3}{2},\quad \cos60^\circ=\tfrac12\end{aligned}`,
 String.raw`\sin(A+B)=\sin A\cos B+\cos A\sin B`,
 String.raw`\cos(A+B)=\cos A\cos B-\sin A\sin B`,
-String.raw`\sin2\theta=2\sin\theta\cos\theta,\quad \cos2\theta=\cos^2\theta-\sin^2\theta=2\cos^2\theta-1=1-2\sin^2\theta`,
+String.raw`\begin{aligned}\sin2\theta&=2\sin\theta\cos\theta\\ \cos2\theta&=\cos^2\theta-\sin^2\theta\\ &=2\cos^2\theta-1=1-2\sin^2\theta\end{aligned}`,
 String.raw`\frac{a}{\sin A}=\frac{b}{\sin B}=\frac{c}{\sin C}=2R`,
 String.raw`c^2=a^2+b^2-2ab\cos C`,
 String.raw`S=\frac{1}{2}ab\sin C`,
@@ -296,7 +348,7 @@ String.raw`\sigma^2=\frac{\sum(x-\mu)^2}{n},\quad \sigma=\sqrt{\sigma^2}`,
 String.raw`\text{排序后正中间的数}`,
 String.raw`|\mathbf{v}|=\sqrt{x^2+y^2}`,
 String.raw`\mathbf{a}\cdot\mathbf{b}=x_1x_2+y_1y_2=|\mathbf{a}||\mathbf{b}|\cos\theta`,
-String.raw`m_1=m_2\ (\text{平行}),\quad m_1m_2=-1\ (\text{垂直})`,
+String.raw`\begin{aligned}m_1&=m_2\quad(\text{平行})\\ m_1m_2&=-1\quad(\text{垂直})\end{aligned}`,
 String.raw`d=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}`,
 String.raw`y=ax^2+bx+c,\quad y=\frac{x^2}{4p}`,
 String.raw`\frac{x^2}{a^2}+\frac{y^2}{b^2}=1,\quad \frac{x^2}{a^2}-\frac{y^2}{b^2}=1`,
@@ -305,7 +357,7 @@ String.raw`(x^n)'=nx^{n-1}`,
 String.raw`(uv)'=u'v+uv'`,
 String.raw`\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2}`,
 String.raw`[f(g(x))]'=f'(g(x))\cdot g'(x)`,
-String.raw`(\sin x)'=\cos x,\quad (\cos x)'=-\sin x,\quad (e^x)'=e^x,\quad (\ln x)'=\frac{1}{x}`,
+String.raw`\begin{aligned}(\sin x)'&=\cos x,\quad (\cos x)'=-\sin x\\ (e^x)'&=e^x,\quad (\ln x)'=\tfrac1x\end{aligned}`,
 String.raw`\int x^n\,dx=\frac{x^{n+1}}{n+1}+C\quad(n\ne-1)`,
 String.raw`\int_a^b f(x)\,dx=F(b)-F(a)`,
 String.raw`y-f(x_0)=f'(x_0)(x-x_0)`,
@@ -316,14 +368,31 @@ var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var I18N = {
   zh: { back: '‹ 返回学习', title: '📐 数学公式速查', ph: '🔍 搜索公式：勾股 / sin / 面积 / quadratic…',
     count: function (n, t) { return '共 ' + t + ' 条' + (n !== t ? '，匹配 ' + n + ' 条' : ''); },
-    none: '没有匹配的公式，换个关键词试试' },
+    none: '没有匹配的公式，换个关键词试试', scratch: '✏️ 草纸', clearAsk: '确认清空？' },
   en: { back: '‹ Back to Learning', title: '📐 Math Formulas', ph: '🔍 Search: pythagoras / sin / area / 勾股…',
     count: function (n, t) { return t + ' formulas' + (n !== t ? ', ' + n + ' matching' : ''); },
-    none: 'No matching formula — try another keyword' }
+    none: 'No matching formula — try another keyword', scratch: '✏️ Scratch', clearAsk: 'Clear all?' }
 };
-function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
-  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function esc(s) { /* 先把数据里可能混入的实体还原，再统一转义，避免 &gt; 被二次转义显示成字面量 */
+  return String(s).replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function stripTags(s) { return s.replace(/<[^>]*>/g, ' '); }
+/* 长公式等比缩小字号塞进卡片（KaTeX 不能换行），不用横向滚动条 */
+function fitFormula(el) {
+  if (!el) return;
+  el.style.fontSize = '';
+  var avail = el.clientWidth, need = el.scrollWidth;
+  if (avail > 0 && need > avail + 1) {
+    var base = parseFloat(getComputedStyle(el).fontSize) || 19;
+    el.style.fontSize = Math.max(10.5, base * avail / need * 0.99) + 'px';
+    if (el.scrollWidth > el.clientWidth + 1) /* 舍入误差再缩一次 */
+      el.style.fontSize = Math.max(10.5, parseFloat(el.style.fontSize) * el.clientWidth / el.scrollWidth * 0.99) + 'px';
+  }
+}
+function fitAllFormulas() { document.querySelectorAll('.formula[data-idx]').forEach(fitFormula); }
+var fitTimer = 0;
+window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAllFormulas, 120); });
 function render() {
   var d = I18N[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
@@ -362,13 +431,16 @@ function render() {
         var note = LANG === 'zh' ? f[4] : f[5];
         html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
           '<div class="formula" data-idx="' + it.idx + '">' + f[3] + '</div>' +
-          (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div>';
+          (note ? '<div class="note">' + esc(note) + '</div>' : '') +
+          '<button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
+          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button></div>';
       });
       html += '</div>';
     }
   });
   document.getElementById('list').innerHTML = html || '<div class="empty">' + d.none + '</div>';
   document.querySelectorAll('.sechead').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-sec'); openCats[c]=!openCats[c]; render();};});
+  document.querySelectorAll('[data-scratch]').forEach(function(b){b.onclick=function(){openScratch(+b.getAttribute('data-scratch'));};});
   document.getElementById('count').textContent = d.count(shown, F.length);
   if (window.katex) {
     document.querySelectorAll('.formula[data-idx]').forEach(function (el) {
@@ -376,11 +448,229 @@ function render() {
       catch (e) { /* keep plain-text fallback */ }
     });
   }
+  fitAllFormulas();
 }
 document.getElementById('q').addEventListener('input', render);
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
 document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
+
+/* ================= 草纸白板：无限画布，笔迹按公式存 localStorage =================
+   输入分工（study.html 的教训）：手指走原生 TouchEvents（preventDefault 防滚动，
+   不会吞掉笔的 PointerEvents），Apple Pencil / 鼠标走 PointerEvents 并忽略
+   pointerType==='touch'，两条路不重复。笔落下或抬起 800ms 内手指一律忽略（防手掌）。 */
+function scratchKey(f) { return 'formulaScratch:' + f[1]; }
+function hasScratch(f) {
+  try { var s = localStorage.getItem(scratchKey(f)); if (!s) return false;
+    var d = JSON.parse(s); return !!(d && d.strokes && d.strokes.length); } catch (e) { return false; }
+}
+var S = { idx: -1, strokes: [], view: { s: 1, tx: 0, ty: 0 }, mode: 'pen', color: '#1d4ed8',
+          pointers: {}, gesture: null, drawing: null, penUntil: 0, raf: 0, clearArm: 0 };
+var scratchEl = document.getElementById('scratch');
+var gridCv = document.getElementById('sgrid'), inkCv = document.getElementById('sink');
+
+function openScratch(idx) {
+  S.idx = idx; var f = F[idx];
+  S.strokes = []; S.view = { s: 1, tx: 0, ty: 0 };
+  try { var d = JSON.parse(localStorage.getItem(scratchKey(f)) || 'null');
+    if (d) { S.strokes = d.strokes || []; if (d.view) S.view = d.view; } } catch (e) {}
+  var name = LANG === 'zh' ? f[1] : f[2], other = LANG === 'zh' ? f[2] : f[1];
+  document.getElementById('sname').innerHTML = esc(name) + '<span class="en">' + esc(other) + '</span>';
+  var fe = document.getElementById('sformula'); fe.innerHTML = f[3];
+  if (window.katex) { try { katex.render(LATEX[idx], fe, { throwOnError: false, displayMode: true }); } catch (e) {} }
+  scratchEl.classList.add('open'); scratchEl.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  setMode('pen'); setColor(S.color); resizeScratch(); fitFormula(fe);
+}
+function closeScratch() {
+  saveScratch();
+  scratchEl.classList.remove('open'); scratchEl.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = ''; S.idx = -1; S.pointers = {}; S.gesture = null; S.drawing = null;
+  render(); /* 更新卡片上的 ● 标记 */
+}
+function saveScratch() {
+  if (S.idx < 0) return;
+  try {
+    if (S.strokes.length) localStorage.setItem(scratchKey(F[S.idx]),
+      JSON.stringify({ strokes: S.strokes, view: S.view }));
+    else localStorage.removeItem(scratchKey(F[S.idx]));
+  } catch (e) {}
+}
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('spen').className = 'stool' + (m === 'pen' ? ' on' : '');
+  document.getElementById('seraser').className = 'stool' + (m === 'eraser' ? ' on' : '');
+  document.getElementById('smove').className = 'stool' + (m === 'move' ? ' on' : '');
+}
+function setColor(c) {
+  S.color = c; if (S.mode === 'eraser') setMode('pen');
+  document.querySelectorAll('.scolor').forEach(function (b) {
+    b.className = 'scolor' + (b.getAttribute('data-color') === c ? ' on' : ''); });
+}
+document.getElementById('spen').onclick = function () { setMode('pen'); };
+document.getElementById('seraser').onclick = function () { setMode('eraser'); };
+document.getElementById('smove').onclick = function () { setMode('move'); };
+document.querySelectorAll('.scolor').forEach(function (b) {
+  b.onclick = function () { setColor(b.getAttribute('data-color')); }; });
+document.getElementById('sundo').onclick = function () { S.strokes.pop(); saveScratch(); drawScratch(); };
+document.getElementById('shome').onclick = function () { S.view = { s: 1, tx: 0, ty: 0 }; saveScratch(); drawScratch(); };
+document.getElementById('sclose').onclick = closeScratch;
+document.getElementById('sclear').onclick = function () {
+  var b = this, now = Date.now();
+  if (now - S.clearArm < 2500) { S.strokes = []; S.clearArm = 0;
+    b.className = 'stool'; b.textContent = '🗑'; saveScratch(); drawScratch(); }
+  else { S.clearArm = now; b.className = 'stool danger'; b.textContent = I18N[LANG].clearAsk;
+    setTimeout(function () { if (Date.now() - S.clearArm >= 2500) { b.className = 'stool'; b.textContent = '🗑'; } }, 2600); }
+};
+document.addEventListener('keydown', function (e) {
+  if (S.idx >= 0 && e.key === 'Escape') closeScratch(); });
+
+function resizeScratch() {
+  if (S.idx < 0) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [gridCv, inkCv].forEach(function (cv) {
+    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+    cv._dpr = dpr; });
+  drawScratch();
+}
+window.addEventListener('resize', resizeScratch);
+function toWorld(x, y) { return [(x - S.view.tx) / S.view.s, (y - S.view.ty) / S.view.s]; }
+function drawScratch() {
+  if (S.raf) return;
+  S.raf = requestAnimationFrame(function () {
+    S.raf = 0; if (S.idx < 0) return;
+    var v = S.view, dpr = inkCv._dpr || 1;
+    /* 点阵背景（世界坐标，缩放太小时跳过防摩尔纹） */
+    var g = gridCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 0, innerWidth, innerHeight);
+    var step = 40 * v.s;
+    if (step >= 14) {
+      g.fillStyle = 'rgba(100,116,139,.35)';
+      var ox = ((v.tx % step) + step) % step, oy = ((v.ty % step) + step) % step;
+      for (var x = ox; x < innerWidth; x += step)
+        for (var y = oy; y < innerHeight; y += step) { g.beginPath(); g.arc(x, y, 1.3, 0, 6.2832); g.fill(); }
+    }
+    /* 笔迹层：橡皮用 destination-out，只擦笔迹不擦点阵 */
+    var c = inkCv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    c.translate(v.tx, v.ty); c.scale(v.s, v.s);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    S.strokes.forEach(function (st) {
+      if (!st.pts.length) return;
+      c.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+      c.strokeStyle = st.color; c.lineWidth = st.width;
+      c.beginPath(); c.moveTo(st.pts[0][0], st.pts[0][1]);
+      if (st.pts.length === 1) c.lineTo(st.pts[0][0] + 0.01, st.pts[0][1]);
+      for (var i = 1; i < st.pts.length; i++) c.lineTo(st.pts[i][0], st.pts[i][1]);
+      c.stroke();
+    });
+    c.globalCompositeOperation = 'source-over';
+  });
+}
+/* ---- 输入：统一 down/move/up，id 区分来源 ---- */
+function sDown(id, x, y) {
+  S.pointers[id] = { x: x, y: y };
+  var ids = Object.keys(S.pointers);
+  if (ids.length === 2) { /* 第二指落下：取消刚起的笔划，转双指平移/缩放 */
+    if (S.drawing) { S.strokes.pop(); S.drawing = null; }
+    var a = S.pointers[ids[0]], b = S.pointers[ids[1]];
+    S.gesture = { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
+                  d: Math.hypot(a.x - b.x, a.y - b.y), view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } };
+    drawScratch(); return;
+  }
+  if (ids.length > 2 || S.gesture) return;
+  if (S.mode === 'move') { S.gesture = { pan: true, mx: x, my: y,
+    view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } }; return; }
+  var w = toWorld(x, y);
+  S.drawing = { color: S.color, erase: S.mode === 'eraser',
+                width: (S.mode === 'eraser' ? 36 : 3.2) / S.view.s, pts: [[+w[0].toFixed(1), +w[1].toFixed(1)]] };
+  S.strokes.push(S.drawing); drawScratch();
+}
+function sMove(id, x, y) {
+  if (!S.pointers[id]) return;
+  S.pointers[id] = { x: x, y: y };
+  if (S.gesture && S.gesture.pan) {
+    S.view.tx = S.gesture.view.tx + (x - S.gesture.mx);
+    S.view.ty = S.gesture.view.ty + (y - S.gesture.my);
+    drawScratch(); return;
+  }
+  if (S.gesture) {
+    var ids = Object.keys(S.pointers); if (ids.length < 2) return;
+    var a = S.pointers[ids[0]], b = S.pointers[ids[1]];
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(a.x - b.x, a.y - b.y);
+    var gv = S.gesture.view;
+    var s = Math.max(0.15, Math.min(6, gv.s * (S.gesture.d ? d / S.gesture.d : 1)));
+    /* 手势起点世界点钉在当前中点下：平移+缩放一体 */
+    var wx = (S.gesture.mx - gv.tx) / gv.s, wy = (S.gesture.my - gv.ty) / gv.s;
+    S.view = { s: s, tx: mx - wx * s, ty: my - wy * s };
+    drawScratch(); return;
+  }
+  if (S.drawing) {
+    var w = toWorld(x, y), last = S.drawing.pts[S.drawing.pts.length - 1];
+    if (Math.hypot(w[0] - last[0], w[1] - last[1]) * S.view.s >= 1.2) {
+      S.drawing.pts.push([+w[0].toFixed(1), +w[1].toFixed(1)]); drawScratch(); }
+  }
+}
+function sUp(id) {
+  delete S.pointers[id];
+  if (Object.keys(S.pointers).length === 0) {
+    if (S.drawing) { S.drawing = null; saveScratch(); }
+    if (S.gesture) { S.gesture = null; saveScratch(); }
+  } else if (S.gesture && !S.gesture.pan) { S.gesture = null; saveScratch(); }
+}
+/* 手指：原生 TouchEvents */
+['touchstart', 'touchmove'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    e.preventDefault();
+    if (Date.now() < S.penUntil) return; /* 笔在写：手指=手掌，忽略 */
+    for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i];
+      if (type === 'touchstart') sDown('t' + t.identifier, t.clientX, t.clientY);
+      else sMove('t' + t.identifier, t.clientX, t.clientY); }
+  }, { passive: false });
+});
+['touchend', 'touchcancel'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) sUp('t' + e.changedTouches[i].identifier);
+  }, { passive: false });
+});
+/* Apple Pencil / 鼠标：PointerEvents（忽略 touch 型，避免与上面重复） */
+inkCv.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'touch') return;
+  e.preventDefault();
+  if (e.pointerType === 'pen') { S.penUntil = Date.now() + 60000;
+    /* 手掌先落：删掉进行中的手指笔划，笔接管 */
+    Object.keys(S.pointers).forEach(function (id) { if (id[0] === 't') sUp(id); });
+    if (S.drawing) { S.strokes.pop(); S.drawing = null; } }
+  try { inkCv.setPointerCapture(e.pointerId); } catch (err) {}
+  sDown('p' + e.pointerId, e.clientX, e.clientY);
+});
+inkCv.addEventListener('pointermove', function (e) {
+  if (e.pointerType === 'touch') return;
+  var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if (!evs.length) evs = [e];
+  evs.forEach(function (ev) { sMove('p' + e.pointerId, ev.clientX, ev.clientY); });
+});
+['pointerup', 'pointercancel'].forEach(function (type) {
+  inkCv.addEventListener(type, function (e) {
+    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'pen') S.penUntil = Date.now() + 800;
+    sUp('p' + e.pointerId);
+  });
+});
+inkCv.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var s = Math.max(0.15, Math.min(6, S.view.s * Math.exp(-e.deltaY * 0.0015)));
+  var w = toWorld(e.clientX, e.clientY);
+  S.view = { s: s, tx: e.clientX - w[0] * s, ty: e.clientY - w[1] * s };
+  drawScratch(); saveScratch();
+}, { passive: false });
+scratchEl.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+scratchEl.addEventListener('dblclick', function (e) { e.preventDefault(); });
+
 render();
+
 </script>
 </body>
 </html>
