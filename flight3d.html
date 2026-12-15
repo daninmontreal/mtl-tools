@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>战斗机 3D / Fighter 3D</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #e6f4ff; background: #0b1026; }
+  #game { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; }
+  .hud { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; }
+  .panel { background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); border-radius: 14px;
+    padding: 8px 14px; backdrop-filter: blur(8px); font-size: 15px; line-height: 1.5; }
+  .panel b { color: #2dd4bf; font-size: 18px; }
+  .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+  .btn { background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); color: #e6f4ff;
+    border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; backdrop-filter: blur(8px); }
+  .btn:active { transform: scale(.96); }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { padding: 6px 11px; cursor: pointer; color: rgba(255,255,255,.75); background: rgba(10,16,40,.72); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  #cross { position: fixed; left: 50%; top: 46%; transform: translate(-50%,-50%); z-index: 4;
+    color: rgba(45,212,191,.85); font-size: 26px; pointer-events: none; text-shadow: 0 0 6px rgba(0,0,0,.6); }
+  #fire { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom));
+    width: 84px; height: 84px; border-radius: 50%; z-index: 6; border: 2px solid rgba(45,212,191,.6);
+    background: radial-gradient(circle at 35% 30%, rgba(56,189,248,.55), rgba(10,16,40,.8));
+    color: #fff; font-size: 30px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #fire:active { transform: scale(.94); }
+  #hint { position: fixed; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5;
+    font-size: 12px; color: rgba(230,244,255,.75); background: rgba(10,16,40,.55); padding: 6px 10px; border-radius: 10px; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 14px;
+    align-items: center; justify-content: center; background: rgba(5,8,24,.55); backdrop-filter: blur(3px); text-align: center; padding: 20px; }
+  #overlay h1 { margin: 0; font-size: 34px; color: #fff; text-shadow: 0 2px 18px rgba(45,212,191,.6); }
+  #overlay p { margin: 0; color: rgba(230,244,255,.9); font-size: 15px; line-height: 1.7; max-width: 520px; }
+  #startBtn { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 800; font-size: 19px;
+    border: none; border-radius: 999px; padding: 14px 44px; cursor: pointer; box-shadow: 0 8px 30px rgba(45,212,191,.4); }
+  #startBtn:active { transform: scale(.97); }
+  .hidden { display: none !important; }
+  #flash { position: fixed; inset: 0; background: radial-gradient(circle, transparent 40%, rgba(255,60,60,.55)); z-index: 7; pointer-events: none; opacity: 0; transition: opacity .12s; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="cross">＋</div>
+<div id="flash"></div>
+<div class="hud">
+  <div class="panel"><span id="scoreLabel"></span> <b id="score">0</b><br>
+    <span id="livesLabel"></span> <span id="lives">❤️❤️❤️</span> · <span id="speedLabel"></span> <b id="speed">0</b></div>
+  <div class="right">
+    <a class="btn" id="backBtn" href="games.html" style="text-decoration:none"></a>
+    <button class="btn" id="pauseBtn">⏸</button>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+</div>
+<div id="hint"></div>
+<button id="fire">🔥</button>
+<div id="overlay">
+  <h1 id="ovTitle"></h1>
+  <p id="ovText"></p>
+  <button id="startBtn"></button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+/* ---------- i18n ---------- */
+var lang = localStorage.getItem('mtlToolsLang') || 'zh';
+var T = {
+  zh: { title: '✈️ 战斗机 3D', back: '‹ 游戏', score: '分数', lives: '生命', speed: '速度',
+    hint: '方向键/WASD 或拖动转向 · 空格/🔥 射击 · 手柄左摇杆 + A',
+    start: '开始飞行', resume: '继续', restart: '再来一局', paused: '⏸ 已暂停',
+    over: '💥 任务结束', finalScore: '最终分数',
+    intro: '驾驶战斗机穿越峡谷：穿过金色圆环得分，击落无人机，躲开高塔和山壁！速度会越来越快。' },
+  en: { title: '✈️ Fighter 3D', back: '‹ Games', score: 'Score', lives: 'Lives', speed: 'Speed',
+    hint: 'Arrows/WASD or drag to steer · Space/🔥 to shoot · Gamepad stick + A',
+    start: 'Take Off', resume: 'Resume', restart: 'Fly Again', paused: '⏸ Paused',
+    over: '💥 Mission Over', finalScore: 'Final score',
+    intro: 'Fly your fighter through the canyon: thread the gold rings, shoot down drones, dodge towers and canyon walls! Speed keeps rising.' }
+};
+function t(k) { return T[lang][k]; }
+function applyLang() {
+  document.getElementById('backBtn').textContent = t('back');
+  document.getElementById('scoreLabel').textContent = t('score');
+  document.getElementById('livesLabel').textContent = t('lives');
+  document.getElementById('speedLabel').textContent = t('speed');
+  document.getElementById('hint').textContent = t('hint');
+  document.getElementById('langZh').className = lang === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = lang === 'en' ? 'on' : '';
+  if (state === 'menu') showOverlay(t('title'), t('intro'), t('start'));
+  else if (state === 'paused') showOverlay(t('paused'), '', t('resume'));
+  else if (state === 'over') showOverlay(t('over'), t('finalScore') + '：' + score, t('restart'));
+}
+document.getElementById('langZh').onclick = function () { lang = 'zh'; localStorage.setItem('mtlToolsLang', lang); applyLang(); };
+document.getElementById('langEn').onclick = function () { lang = 'en'; localStorage.setItem('mtlToolsLang', lang); applyLang(); };
+
+/* ---------- seeded noise ---------- */
+var seed = 1234567;
+function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+function hash2(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+function noise2(x, y) {
+  var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return hash2(xi, yi) * (1 - u) * (1 - v) + hash2(xi + 1, yi) * u * (1 - v) +
+         hash2(xi, yi + 1) * (1 - u) * v + hash2(xi + 1, yi + 1) * u * v;
+}
+function channelX(wz) { return Math.sin(wz * 0.008) * 26 + Math.sin(wz * 0.021) * 8; }
+function terrainH(x, wz) {
+  var d = Math.abs(x - channelX(wz));
+  var wall = Math.pow(Math.max(0, d - 20) / 60, 2) * 58;
+  var rough = noise2(x * 0.045, wz * 0.045) * 14 + noise2(x * 0.16, wz * 0.16) * 3.5;
+  return -6 + wall + rough * Math.min(1, d / 30 + 0.15);
+}
+
+/* ---------- three setup ---------- */
+var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.getElementById('game').appendChild(renderer.domElement);
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87b5d9);
+scene.fog = new THREE.Fog(0x9fc3dd, 140, 420);
+var camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 600);
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x5a4a38, 0.72));
+var sun = new THREE.DirectionalLight(0xfff2d8, 0.85);
+sun.position.set(60, 120, 40); scene.add(sun);
+window.addEventListener('resize', function () {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* clouds */
+var clouds = [];
+(function () {
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+  for (var i = 0; i < 26; i++) {
+    var g = new THREE.Group();
+    for (var j = 0; j < 4; j++) {
+      var s = new THREE.Mesh(new THREE.SphereGeometry(4 + rnd() * 6, 8, 6), mat);
+      s.position.set(j * 6 - 9 + rnd() * 3, rnd() * 2.5, rnd() * 4);
+      s.scale.y = 0.45; g.add(s);
+    }
+    g.position.set((rnd() - 0.5) * 320, 55 + rnd() * 45, -rnd() * 380);
+    scene.add(g); clouds.push(g);
+  }
+})();
+
+/* terrain chunks */
+var CHUNK = 60, chunks = [];
+function buildChunk(z0) {
+  var geo = new THREE.PlaneGeometry(300, CHUNK, 60, 12);
+  geo.rotateX(-Math.PI / 2);
+  var pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+  var cLow = new THREE.Color(0x3d6b40), cMid = new THREE.Color(0x77653f),
+      cHigh = new THREE.Color(0x7d6f5e), cSnow = new THREE.Color(0xf4f7fa), c = new THREE.Color();
+  for (var i = 0; i < pos.count; i++) {
+    var x = pos.getX(i), wz = z0 + pos.getZ(i);
+    var h = terrainH(x, wz);
+    pos.setY(i, h);
+    if (h < 4) c.copy(cLow).lerp(cMid, Math.max(0, (h + 6) / 10));
+    else if (h < 46) c.copy(cMid).lerp(cHigh, (h - 4) / 42);
+    else c.copy(cHigh).lerp(cSnow, Math.min(1, (h - 46) / 40));
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.position.z = z0;
+  mesh.userData.z0 = z0;
+  scene.add(mesh);
+  return mesh;
+}
+for (var ci = 0; ci < 8; ci++) chunks.push(buildChunk(-ci * CHUNK));
+
+/* ---------- jet (primitives) ---------- */
+function buildJet() {
+  var g = new THREE.Group();
+  var body = new THREE.MeshLambertMaterial({ color: 0xb8c4ce });
+  var dark = new THREE.MeshLambertMaterial({ color: 0x3d4a56 });
+  var accent = new THREE.MeshLambertMaterial({ color: 0xe23b3b });
+  var fus = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 7.5, 10), body);
+  fus.rotation.x = Math.PI / 2; g.add(fus);
+  var nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 10), dark);
+  nose.rotation.x = -Math.PI / 2; nose.position.z = -5.3; g.add(nose);
+  var canopy = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 8),
+    new THREE.MeshPhongMaterial({ color: 0x1c4d6e, shininess: 90 }));
+  canopy.scale.set(0.9, 0.75, 2.4); canopy.position.set(0, 0.55, -2.2); g.add(canopy);
+  [-1, 1].forEach(function (s) {
+    var wing = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 1.9), body);
+    wing.position.set(s * 2.7, -0.15, 1.5); wing.rotation.y = -s * 0.42; g.add(wing);
+    var tip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 1.1), accent);
+    tip.position.set(s * 4.85, -0.15, 2.45); tip.rotation.y = -s * 0.42; g.add(tip);
+    var tail = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 1.1), body);
+    tail.position.set(s * 1.25, 0.1, 3.6); tail.rotation.y = -s * 0.35; g.add(tail);
+    var fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.4), accent);
+    fin.position.set(s * 0.55, 0.85, 3.5); fin.rotation.z = -s * 0.22; g.add(fin);
+    var intake = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 3.4), dark);
+    intake.position.set(s * 0.95, -0.45, 0.6); g.add(intake);
+  });
+  var glowMat = new THREE.MeshBasicMaterial({ color: 0xffa63d });
+  [-0.45, 0.45].forEach(function (x) {
+    var glow = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.4, 8), glowMat);
+    glow.rotation.x = Math.PI / 2; glow.position.set(x, -0.1, 4.9); glow.name = 'flame'; g.add(glow);
+  });
+  return g;
+}
+var jet = buildJet(); jet.scale.setScalar(0.72);
+scene.add(jet);
+
+/* ---------- obstacles / pickups ---------- */
+var obstacles = []; // {mesh, kind:'tower'|'ring'|'drone', r, hp, phase, scored}
+function makeTower() {
+  var g = new THREE.Group();
+  var h = 16 + rnd() * 22;
+  var shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.8, h, 8),
+    new THREE.MeshLambertMaterial({ color: 0x6b7280 }));
+  shaft.position.y = h / 2; g.add(shaft);
+  var top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.2, 4.4),
+    new THREE.MeshLambertMaterial({ color: 0x374151 }));
+  top.position.y = h + 1.1; g.add(top);
+  var beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+  beacon.position.y = h + 2.7; beacon.name = 'beacon'; g.add(beacon);
+  g.userData.h = h + 2.2;
+  return g;
+}
+function makeRing() {
+  var m = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.45, 10, 28),
+    new THREE.MeshPhongMaterial({ color: 0xffc93d, emissive: 0x8a5a00, shininess: 80 }));
+  return m;
+}
+function makeDrone() {
+  var g = new THREE.Group();
+  var body = new THREE.Mesh(new THREE.SphereGeometry(1.15, 10, 8),
+    new THREE.MeshLambertMaterial({ color: 0x8b1e1e }));
+  body.scale.set(1.25, 0.7, 1.25); g.add(body);
+  var eye = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffdd33 }));
+  eye.position.set(0, 0.1, 1.05); g.add(eye);
+  [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sz) {
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.3),
+      new THREE.MeshLambertMaterial({ color: 0x2b2b2b }));
+    arm.position.set(sx * 1.5, 0.35, sz * 1.5); arm.rotation.y = sx * sz * Math.PI / 4; g.add(arm);
+    var rotor = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.06, 14),
+      new THREE.MeshBasicMaterial({ color: 0xcccccc, transparent: true, opacity: 0.4 }));
+    rotor.position.set(sx * 2.35, 0.55, sz * 2.35); rotor.name = 'rotor'; g.add(rotor);
+  }); });
+  return g;
+}
+var spawnTimer = 0;
+function spawnObstacle(z) {
+  var roll = rnd();
+  var cx = channelX(worldZ - z); // channel center at that depth (approx)
+  if (roll < 0.34) {
+    var ring = makeRing();
+    ring.position.set(cx + (rnd() - 0.5) * 26, 9 + rnd() * 20, z);
+    scene.add(ring);
+    obstacles.push({ mesh: ring, kind: 'ring', r: 5.2, scored: false });
+  } else if (roll < 0.67) {
+    var drone = makeDrone();
+    drone.position.set(cx + (rnd() - 0.5) * 34, 8 + rnd() * 22, z);
+    scene.add(drone);
+    obstacles.push({ mesh: drone, kind: 'drone', r: 2.4, hp: 1, phase: rnd() * 6.28, baseX: drone.position.x });
+  } else {
+    var tower = makeTower();
+    var tx = cx + (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 26);
+    tower.position.set(tx, terrainH(tx, worldZ - z) - 1, z);
+    scene.add(tower);
+    obstacles.push({ mesh: tower, kind: 'tower', r: 2.6, h: tower.userData.h });
+  }
+}
+
+/* bullets + particles */
+var bullets = [], particles = [];
+var bulletGeo = new THREE.SphereGeometry(0.32, 6, 6);
+var bulletMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+function fire() {
+  if (fireCooldown > 0) return;
+  fireCooldown = 0.14;
+  [-2.2, 2.2].forEach(function (off) {
+    var b = new THREE.Mesh(bulletGeo, bulletMat);
+    b.position.set(jet.position.x + off, jet.position.y - 0.2, jet.position.z - 3);
+    b.scale.set(1, 1, 5);
+    scene.add(b); bullets.push(b);
+  });
+}
+function explode(p, color) {
+  for (var i = 0; i < 22; i++) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42),
+      new THREE.MeshBasicMaterial({ color: color }));
+    m.position.copy(p);
+    m.userData.v = new THREE.Vector3((rnd() - 0.5) * 26, (rnd() - 0.5) * 26, (rnd() - 0.5) * 26);
+    m.userData.life = 0.7 + rnd() * 0.5;
+    scene.add(m); particles.push(m);
+  }
+}
+
+/* ---------- game state ---------- */
+var state = 'menu'; // menu | playing | paused | over
+var score = 0, lives = 3, speed = 0, worldZ = 0, invuln = 0, fireCooldown = 0, elapsed = 0;
+var jetX = 0, jetY = 16, velX = 0, velY = 0;
+var keys = {}, firing = false, touchVec = { x: 0, y: 0 }, dragId = null, dragStart = null;
+
+function showOverlay(title, text, btn) {
+  document.getElementById('ovTitle').textContent = title;
+  document.getElementById('ovText').textContent = text;
+  document.getElementById('startBtn').textContent = btn;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function hideOverlay() { document.getElementById('overlay').classList.add('hidden'); }
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, lives)) || '—';
+  document.getElementById('speed').textContent = Math.round(speed * 9) + ' km/h';
+}
+function reset() {
+  score = 0; lives = 3; speed = 46; worldZ = 0; invuln = 0; elapsed = 0;
+  jetX = channelX(0); jetY = 16; velX = velY = 0; spawnTimer = 0.6;
+  obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles = [];
+  bullets.forEach(function (b) { scene.remove(b); }); bullets = [];
+  particles.forEach(function (p) { scene.remove(p); }); particles = [];
+  chunks.forEach(function (c, i) { scene.remove(c); chunks[i] = buildChunk(-i * CHUNK); });
+  for (var i = 0; i < 7; i++) spawnObstacle(-70 - i * 38);
+  updateHUD();
+}
+function startGame() { reset(); state = 'playing'; hideOverlay(); }
+function pauseGame() {
+  if (state === 'playing') { state = 'paused'; showOverlay(t('paused'), '', t('resume')); }
+  else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+}
+function gameOver() {
+  state = 'over';
+  explode(jet.position, 0xff7733);
+  showOverlay(t('over'), t('finalScore') + '：' + score, t('restart'));
+}
+function hit() {
+  if (invuln > 0 || state !== 'playing') return;
+  lives--; invuln = 1.6; updateHUD();
+  var f = document.getElementById('flash');
+  f.style.opacity = 1; setTimeout(function () { f.style.opacity = 0; }, 140);
+  if (navigator.vibrate) navigator.vibrate(120);
+  if (lives <= 0) gameOver();
+}
+document.getElementById('startBtn').onclick = function () {
+  if (state === 'paused') pauseGame(); else startGame();
+};
+document.getElementById('pauseBtn').onclick = pauseGame;
+
+/* ---------- input ---------- */
+window.addEventListener('keydown', function (e) {
+  keys[e.code] = true;
+  if (e.code === 'Space') { firing = true; e.preventDefault(); }
+  if (e.code === 'KeyP' || e.code === 'Escape') pauseGame();
+  if (e.code === 'Enter' && state !== 'playing') document.getElementById('startBtn').click();
+});
+window.addEventListener('keyup', function (e) {
+  keys[e.code] = false;
+  if (e.code === 'Space') firing = false;
+});
+var gameEl = document.getElementById('game');
+gameEl.addEventListener('pointerdown', function (e) {
+  if (dragId !== null) return;
+  dragId = e.pointerId; dragStart = { x: e.clientX, y: e.clientY };
+  touchVec.x = touchVec.y = 0;
+});
+gameEl.addEventListener('pointermove', function (e) {
+  if (e.pointerId !== dragId || !dragStart) return;
+  touchVec.x = Math.max(-1, Math.min(1, (e.clientX - dragStart.x) / 70));
+  touchVec.y = Math.max(-1, Math.min(1, (e.clientY - dragStart.y) / 70));
+});
+function endDrag(e) {
+  if (e.pointerId !== dragId) return;
+  dragId = null; dragStart = null; touchVec.x = touchVec.y = 0;
+}
+gameEl.addEventListener('pointerup', endDrag);
+gameEl.addEventListener('pointercancel', endDrag);
+var fireBtn = document.getElementById('fire');
+fireBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); firing = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+  fireBtn.addEventListener(ev, function () { firing = false; });
+});
+var padPrev = {};
+function pollGamepad() {
+  var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (var i = 0; i < pads.length; i++) {
+    var gp = pads[i]; if (!gp) continue;
+    var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (Math.abs(ax) < 0.14) ax = 0;
+    if (Math.abs(ay) < 0.14) ay = 0;
+    var aBtn = gp.buttons[0] && gp.buttons[0].pressed;
+    var startBtn = gp.buttons[9] && gp.buttons[9].pressed;
+    if (aBtn) firing = true; else if (!keys['Space'] && dragId === null) firing = firing && fireHeldTouch;
+    if (startBtn && !padPrev.start) pauseGame();
+    padPrev.start = startBtn;
+    return { x: ax, y: ay };
+  }
+  return { x: 0, y: 0 };
+}
+var fireHeldTouch = false;
+fireBtn.addEventListener('pointerdown', function () { fireHeldTouch = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+  fireBtn.addEventListener(ev, function () { fireHeldTouch = false; });
+});
+
+/* ---------- main loop ---------- */
+var clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  var pad = pollGamepad();
+
+  if (state === 'playing') {
+    elapsed += dt;
+    speed = Math.min(105, 46 + elapsed * 0.55);
+    worldZ += speed * dt;
+    invuln = Math.max(0, invuln - dt);
+    fireCooldown = Math.max(0, fireCooldown - dt);
+    if (firing) fire();
+    score += Math.round(speed * dt * 0.6);
+
+    /* steering */
+    var ix = touchVec.x + pad.x, iy = touchVec.y + pad.y;
+    if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
+    ix = Math.max(-1, Math.min(1, ix)); iy = Math.max(-1, Math.min(1, iy));
+    velX += (ix * 34 - velX) * Math.min(1, dt * 5);
+    velY += (-iy * 26 - velY) * Math.min(1, dt * 5);
+    jetX += velX * dt; jetY += velY * dt;
+    jetY = Math.max(3.5, Math.min(46, jetY));
+    jetX = Math.max(-85, Math.min(85, jetX));
+
+    /* terrain collision */
+    if (jetY < terrainH(jetX, worldZ) + 1.6) { hit(); jetY = terrainH(jetX, worldZ) + 6; velY = Math.abs(velY) * 0.4 + 6; }
+
+    /* move world */
+    var dz = speed * dt;
+    chunks.forEach(function (c) { c.position.z += dz; });
+    var far = chunks.reduce(function (a, c) { return c.position.z < a ? c.position.z : a; }, 1e9);
+    chunks.forEach(function (c, i) {
+      if (c.position.z - CHUNK / 2 > 40) {
+        scene.remove(c);
+        chunks[i] = buildChunk(far - CHUNK);
+      }
+    });
+    clouds.forEach(function (c) {
+      c.position.z += dz * 0.92;
+      if (c.position.z > 50) { c.position.z = -380; c.position.x = (rnd() - 0.5) * 320; }
+    });
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { spawnObstacle(-300); spawnTimer = Math.max(0.55, 1.5 - elapsed * 0.008); }
+
+    /* obstacles */
+    for (var i = obstacles.length - 1; i >= 0; i--) {
+      var o = obstacles[i], m = o.mesh;
+      m.position.z += dz;
+      if (o.kind === 'drone') {
+        o.phase += dt * 2.2;
+        m.position.x = o.baseX + Math.sin(o.phase) * 4;
+        m.position.y += Math.sin(o.phase * 1.7) * dt * 3;
+        m.rotation.y = Math.sin(o.phase) * 0.4;
+        m.traverse(function (n) { if (n.name === 'rotor') n.rotation.y += dt * 30; });
+      } else if (o.kind === 'ring') {
+        m.rotation.z += dt * 0.8;
+      } else if (o.kind === 'tower') {
+        m.traverse(function (n) { if (n.name === 'beacon') n.material.color.setHex(Math.sin(elapsed * 6) > 0 ? 0xff2222 : 0x660000); });
+      }
+      var ddx = m.position.x - jetX, ddy = m.position.y - jetY;
+      if (o.kind === 'ring' && !o.scored && Math.abs(m.position.z) < 3) {
+        o.scored = true;
+        if (Math.hypot(ddx, ddy) < o.r) { score += 500; explode(m.position, 0xffc93d); }
+      }
+      if (o.kind !== 'ring' && Math.abs(m.position.z) < 3.2) {
+        var hitIt = o.kind === 'drone'
+          ? Math.hypot(ddx, ddy) < o.r + 1.4
+          : (Math.hypot(ddx, 0) < o.r + 1.2 && jetY < m.position.y + o.h);
+        if (hitIt) {
+          explode(m.position, 0xff5533);
+          scene.remove(m); obstacles.splice(i, 1);
+          hit();
+          continue;
+        }
+      }
+      if (m.position.z > 26) { scene.remove(m); obstacles.splice(i, 1); }
+    }
+
+    /* bullets */
+    for (var bi = bullets.length - 1; bi >= 0; bi--) {
+      var b = bullets[bi];
+      b.position.z -= 230 * dt;
+      var dead = b.position.z < -320;
+      if (!dead) {
+        for (var oi = obstacles.length - 1; oi >= 0; oi--) {
+          var ob = obstacles[oi];
+          if (ob.kind === 'ring') continue;
+          var om = ob.mesh;
+          var inZ = Math.abs(om.position.z - b.position.z) < 4;
+          var inXY = ob.kind === 'drone'
+            ? Math.hypot(om.position.x - b.position.x, om.position.y - b.position.y) < 3.4
+            : (Math.abs(om.position.x - b.position.x) < 2.8 && b.position.y < om.position.y + ob.h);
+          if (inZ && inXY) {
+            dead = true;
+            if (ob.kind === 'drone') {
+              explode(om.position, 0xffaa33);
+              scene.remove(om); obstacles.splice(oi, 1);
+              score += 300;
+            } else {
+              explode(b.position, 0xffdd88);
+            }
+            break;
+          }
+        }
+      }
+      if (dead) { scene.remove(b); bullets.splice(bi, 1); }
+    }
+    updateHUD();
+  }
+
+  /* particles always animate */
+  for (var pi = particles.length - 1; pi >= 0; pi--) {
+    var p = particles[pi];
+    p.userData.life -= dt;
+    p.position.addScaledVector(p.userData.v, dt);
+    p.userData.v.y -= 22 * dt;
+    p.rotation.x += dt * 7; p.rotation.y += dt * 5;
+    if (state === 'playing') p.position.z += speed * dt;
+    if (p.userData.life <= 0) { scene.remove(p); particles.splice(pi, 1); }
+  }
+
+  /* jet pose + camera */
+  var menuBob = state === 'menu' ? Math.sin(performance.now() * 0.0012) * 1.2 : 0;
+  jet.position.set(jetX, jetY + menuBob, 0);
+  jet.rotation.z += ((-velX * 0.028) - jet.rotation.z) * Math.min(1, dt * 6);
+  jet.rotation.x += ((velY * 0.016) - jet.rotation.x) * Math.min(1, dt * 6);
+  jet.rotation.y = -velX * 0.006;
+  jet.visible = !(invuln > 0 && Math.sin(performance.now() * 0.03) > 0.2);
+  jet.traverse(function (n) {
+    if (n.name === 'flame') n.scale.set(1, 1, 0.8 + Math.random() * 0.5 + speed / 160);
+  });
+  var camX = jetX * 0.82, camY = jetY + 6.4;
+  camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 4);
+  camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 4);
+  camera.position.z = 25;
+  camera.lookAt(jetX * 0.95, jetY + 0.4, -40);
+
+  renderer.render(scene, camera);
+}
+applyLang();
+updateHUD();
+if (/autostart/.test(location.search)) startGame();
+animate();
+})();
+</script>
+</body>
+</html>
