@@ -39,6 +39,25 @@
     border: none; border-radius: 999px; padding: 14px 44px; cursor: pointer; box-shadow: 0 8px 30px rgba(45,212,191,.4); }
   #startBtn:active { transform: scale(.97); }
   .hidden { display: none !important; }
+  #quiz { position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6;
+    background: linear-gradient(90deg, rgba(45,212,191,.92), rgba(56,189,248,.92)); color: #06202b; font-weight: 800;
+    font-size: 20px; padding: 10px 22px; border-radius: 999px; pointer-events: none; text-align: center; max-width: 92vw; }
+  #toast { position: fixed; top: 30%; left: 50%; transform: translate(-50%,-50%); z-index: 8; font-size: 30px; font-weight: 900;
+    color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.65); pointer-events: none; opacity: 0; transition: opacity .25s; text-align:center; }
+  #warn { position: fixed; bottom: calc(120px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 6;
+    color: #ffd166; font-weight: 800; font-size: 17px; text-shadow: 0 1px 8px #000; pointer-events: none; }
+  #cockpit { position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; z-index: 5; pointer-events: none;
+    background: linear-gradient(180deg, transparent 0, rgba(8,12,28,.55) 26%, rgba(8,12,28,.94) 55%);
+    border-top: 3px solid rgba(45,212,191,.35); display: flex; align-items: flex-end; justify-content: center; }
+  #dash { width: min(860px, 96vw); height: 100%; }
+  #bossBar { position: fixed; top: calc(76px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    width: min(560px, 86vw); z-index: 6; pointer-events: none; text-align: center; }
+  #bossName { color: #ff8a8a; font-weight: 900; font-size: 16px; text-shadow: 0 1px 8px #000; margin-bottom: 4px; }
+  #bossTrack { height: 16px; border-radius: 999px; background: rgba(10,16,40,.75);
+    border: 1px solid rgba(255,107,107,.7); overflow: hidden; }
+  #bossFill { height: 100%; width: 100%; border-radius: 999px;
+    background: linear-gradient(90deg,#ff3b3b,#ff8a3d); transition: width .15s; }
+  #weapon { color: #ffd166; font-weight: 800; }
   #flash { position: fixed; inset: 0; background: radial-gradient(circle, transparent 40%, rgba(255,60,60,.55)); z-index: 7; pointer-events: none; opacity: 0; transition: opacity .12s; }
 </style>
 </head>
@@ -47,14 +66,22 @@
 <div id="cross">＋</div>
 <div id="flash"></div>
 <div class="hud">
-  <div class="panel"><span id="scoreLabel"></span> <b id="score">0</b><br>
+  <div class="panel"><span id="scoreLabel"></span> <b id="score">0</b> · <span id="weapon">🔫 Lv.1</span><br>
+    <span id="levelLabel"></span> <b id="level">1/20</b> · ⏱ <b id="timer">3:00</b><br>
     <span id="livesLabel"></span> <span id="lives">❤️❤️❤️</span> · <span id="speedLabel"></span> <b id="speed">0</b></div>
   <div class="right">
     <a class="btn" id="backBtn" href="games.html" style="text-decoration:none"></a>
+    <button class="btn" id="weatherBtn" title="Weather">☀️</button>
+    <button class="btn" id="viewBtn" title="Cockpit (C)">🕹️</button>
     <button class="btn" id="pauseBtn">⏸</button>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
 </div>
+<div id="bossBar" class="hidden"><div id="bossName"></div><div id="bossTrack"><div id="bossFill"></div></div></div>
+<div id="quiz" class="hidden"></div>
+<div id="toast"></div>
+<div id="warn" class="hidden"></div>
+<div id="cockpit" class="hidden"><canvas id="dash" width="860" height="300"></canvas></div>
 <div id="hint"></div>
 <button id="fire">🔥</button>
 <div id="overlay">
@@ -71,15 +98,31 @@
 var lang = localStorage.getItem('mtlToolsLang') || 'zh';
 var T = {
   zh: { title: '✈️ 战斗机 3D', back: '‹ 游戏', score: '分数', lives: '生命', speed: '速度',
-    hint: '方向键/WASD 或拖动转向 · 空格/🔥 射击 · 手柄左摇杆 + A',
+    hint: '方向键/WASD 或拖动转向 · 空格/🔥 射击 · C 座舱视角 · 手柄左摇杆 + A',
     start: '开始飞行', resume: '继续', restart: '再来一局', paused: '⏸ 已暂停',
     over: '💥 任务结束', finalScore: '最终分数',
-    intro: '驾驶战斗机穿越峡谷：穿过金色圆环得分，击落无人机，躲开高塔和山壁！速度会越来越快。' },
+    intro: '共 20 关：每关飞 3 分钟后大 Boss 出现，90 秒内击落它就过关！分数越高子弹越强（单发→双发→散射→大威力）。穿金环、打无人机、答法语/数学小题都能得分。按 C 切换座舱视角。',
+    warn: '⚠️ 拉起！前方地形', correct: '🎉 太棒了！+800', wrong: '💪 差一点，正确答案是 ', quizFr: '法语小题：', quizMath: '数学小题：',
+    flyTo: '飞进正确答案的泡泡！', view: '座舱', chase: '跟随',
+    level: '关卡', bossIn: 'Boss 出现还有', bossName: '👹 大 Boss', bossWarn: '⚠️ 大 Boss 出现了！90 秒内击落它！',
+    weaponUp: '🔫 武器升级！Lv.', clear: '🎉 过关！', nextLevel: '下一关 ▶', retry: '重试本关',
+    victory: '🏆 全部 20 关通关！', playAgain: '从第 1 关再玩', bossEscaped: '👹 Boss 逃走了…',
+    levelOf: function (n) { return '第 ' + n + ' / 20 关'; },
+    continueAt: function (n) { return '继续第 ' + n + ' 关'; },
+    clearText: function (n, sc) { return '第 ' + n + ' 关完成！分数 ' + sc; } },
   en: { title: '✈️ Fighter 3D', back: '‹ Games', score: 'Score', lives: 'Lives', speed: 'Speed',
-    hint: 'Arrows/WASD or drag to steer · Space/🔥 to shoot · Gamepad stick + A',
+    hint: 'Arrows/WASD or drag to steer · Space/🔥 shoot · C cockpit · Gamepad stick + A',
     start: 'Take Off', resume: 'Resume', restart: 'Fly Again', paused: '⏸ Paused',
     over: '💥 Mission Over', finalScore: 'Final score',
-    intro: 'Fly your fighter through the canyon: thread the gold rings, shoot down drones, dodge towers and canyon walls! Speed keeps rising.' }
+    intro: '20 levels: after 3 minutes a BOSS appears — shoot it down within 90 seconds to clear the level! Higher score = stronger bullets (single → double → spread → heavy). Rings, drones and French/math quizzes all score. Press C for cockpit view.',
+    warn: '⚠️ Pull up! Terrain ahead', correct: '🎉 Great job! +800', wrong: '💪 Almost! Answer: ', quizFr: 'French quiz: ', quizMath: 'Math quiz: ',
+    flyTo: 'Fly into the correct bubble!', view: 'Cockpit', chase: 'Chase',
+    level: 'Level', bossIn: 'Boss in', bossName: '👹 BOSS', bossWarn: '⚠️ BOSS incoming! Shoot it down in 90s!',
+    weaponUp: '🔫 Weapon up! Lv.', clear: '🎉 Level Clear!', nextLevel: 'Next Level ▶', retry: 'Retry Level',
+    victory: '🏆 All 20 levels cleared!', playAgain: 'Play from Level 1', bossEscaped: '👹 The boss escaped…',
+    levelOf: function (n) { return 'Level ' + n + ' / 20'; },
+    continueAt: function (n) { return 'Continue Level ' + n; },
+    clearText: function (n, sc) { return 'Level ' + n + ' complete! Score ' + sc; } }
 };
 function t(k) { return T[lang][k]; }
 function applyLang() {
@@ -87,12 +130,16 @@ function applyLang() {
   document.getElementById('scoreLabel').textContent = t('score');
   document.getElementById('livesLabel').textContent = t('lives');
   document.getElementById('speedLabel').textContent = t('speed');
+  document.getElementById('levelLabel').textContent = t('level');
+  document.getElementById('bossName').textContent = t('bossName');
   document.getElementById('hint').textContent = t('hint');
   document.getElementById('langZh').className = lang === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = lang === 'en' ? 'on' : '';
-  if (state === 'menu') showOverlay(t('title'), t('intro'), t('start'));
+  if (state === 'menu') showOverlay(t('title'), t('intro'), highestLevel > 1 ? t('continueAt')(highestLevel) : t('start'));
   else if (state === 'paused') showOverlay(t('paused'), '', t('resume'));
-  else if (state === 'over') showOverlay(t('over'), t('finalScore') + '：' + score, t('restart'));
+  else if (state === 'clear') showOverlay(t('clear'), t('clearText')(level, score), t('nextLevel'));
+  else if (state === 'victory') showOverlay(t('victory'), t('finalScore') + '：' + score, t('playAgain'));
+  else if (state === 'over') showOverlay(overTitle, t('finalScore') + '：' + score, t('retry'));
 }
 document.getElementById('langZh').onclick = function () { lang = 'zh'; localStorage.setItem('mtlToolsLang', lang); applyLang(); };
 document.getElementById('langEn').onclick = function () { lang = 'en'; localStorage.setItem('mtlToolsLang', lang); applyLang(); };
@@ -124,7 +171,7 @@ var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87b5d9);
 scene.fog = new THREE.Fog(0x9fc3dd, 140, 420);
 var camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 600);
-scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x5a4a38, 0.72));
+var hemi = new THREE.HemisphereLight(0xcfe8ff, 0x5a4a38, 0.72); scene.add(hemi);
 var sun = new THREE.DirectionalLight(0xfff2d8, 0.85);
 sun.position.set(60, 120, 40); scene.add(sun);
 window.addEventListener('resize', function () {
@@ -255,16 +302,17 @@ var spawnTimer = 0;
 function spawnObstacle(z) {
   var roll = rnd();
   var cx = channelX(worldZ - z); // channel center at that depth (approx)
-  if (roll < 0.34) {
+  var ringP = 0.30, droneP = Math.min(0.46, 0.32 + level * 0.008);
+  if (roll < ringP) {
     var ring = makeRing();
     ring.position.set(cx + (rnd() - 0.5) * 26, 9 + rnd() * 20, z);
     scene.add(ring);
     obstacles.push({ mesh: ring, kind: 'ring', r: 5.2, scored: false });
-  } else if (roll < 0.67) {
+  } else if (roll < ringP + droneP) {
     var drone = makeDrone();
     drone.position.set(cx + (rnd() - 0.5) * 34, 8 + rnd() * 22, z);
     scene.add(drone);
-    obstacles.push({ mesh: drone, kind: 'drone', r: 2.4, hp: 1, phase: rnd() * 6.28, baseX: drone.position.x });
+    obstacles.push({ mesh: drone, kind: 'drone', r: 2.4, hp: 1 + Math.floor((level - 1) / 4), phase: rnd() * 6.28, baseX: drone.position.x });
   } else {
     var tower = makeTower();
     var tx = cx + (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 26);
@@ -274,17 +322,33 @@ function spawnObstacle(z) {
   }
 }
 
-/* bullets + particles */
-var bullets = [], particles = [];
+/* bullets + particles — weapon power scales with score */
+var bullets = [], particles = [], enemyBullets = [];
 var bulletGeo = new THREE.SphereGeometry(0.32, 6, 6);
-var bulletMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+var WEAPONS = [
+  { need: 0,     shots: [0],                    dmg: 1, cd: 0.16, size: 1.0, color: 0xffe066 },
+  { need: 3000,  shots: [-2.2, 2.2],            dmg: 1, cd: 0.15, size: 1.1, color: 0xffd23d },
+  { need: 10000, shots: [-2.2, 0, 2.2],         dmg: 1, cd: 0.14, size: 1.2, color: 0x7CFC9B },
+  { need: 25000, shots: [-2.2, 0, 2.2],         dmg: 2, cd: 0.11, size: 1.7, color: 0x38bdf8 },
+  { need: 50000, shots: [-3.2, -1.6, 0, 1.6, 3.2], dmg: 3, cd: 0.09, size: 2.1, color: 0xff6bd5 }
+];
+var prevWeapon = 1;
+function weaponLevel() {
+  var lv = 1;
+  for (var i = 0; i < WEAPONS.length; i++) if (score >= WEAPONS[i].need) lv = i + 1;
+  return lv;
+}
 function fire() {
   if (fireCooldown > 0) return;
-  fireCooldown = 0.14;
-  [-2.2, 2.2].forEach(function (off) {
-    var b = new THREE.Mesh(bulletGeo, bulletMat);
+  var w = WEAPONS[weaponLevel() - 1];
+  fireCooldown = w.cd;
+  var mat = new THREE.MeshBasicMaterial({ color: w.color });
+  w.shots.forEach(function (off) {
+    var b = new THREE.Mesh(bulletGeo, mat);
     b.position.set(jet.position.x + off, jet.position.y - 0.2, jet.position.z - 3);
-    b.scale.set(1, 1, 5);
+    b.scale.set(w.size, w.size, 5 * w.size);
+    b.userData.vx = off * 7;
+    b.userData.dmg = w.dmg;
     scene.add(b); bullets.push(b);
   });
 }
@@ -299,9 +363,304 @@ function explode(p, color) {
   }
 }
 
+
+/* ---------- boss ---------- */
+var boss = null;
+function buildBoss() {
+  var g = new THREE.Group();
+  var hull = new THREE.MeshLambertMaterial({ color: 0x4a2430 });
+  var dark = new THREE.MeshLambertMaterial({ color: 0x241a20 });
+  var red = new THREE.MeshLambertMaterial({ color: 0xc22424 });
+  var fus = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 26, 12), hull);
+  fus.rotation.x = Math.PI / 2; g.add(fus);
+  var nose = new THREE.Mesh(new THREE.ConeGeometry(2.2, 7, 12), red);
+  nose.rotation.x = Math.PI / 2; nose.position.z = 16.5; g.add(nose);
+  var wing = new THREE.Mesh(new THREE.BoxGeometry(38, 0.7, 6.5), dark);
+  wing.position.set(0, 0.6, 1); wing.rotation.y = 0.10; g.add(wing);
+  [-15, -6.5, 6.5, 15].forEach(function (x) {
+    var eng = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 6, 10), dark);
+    eng.rotation.x = Math.PI / 2; eng.position.set(x, -0.7, 2.5); g.add(eng);
+    var glow = new THREE.Mesh(new THREE.SphereGeometry(1.05, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff5533 }));
+    glow.position.set(x, -0.7, 5.8); glow.name = 'bossGlow'; g.add(glow);
+  });
+  var tail = new THREE.Mesh(new THREE.BoxGeometry(15, 0.6, 4), dark);
+  tail.position.set(0, 1.2, -12); g.add(tail);
+  var fin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6.5, 5), red);
+  fin.position.set(0, 4.2, -12); g.add(fin);
+  var eye = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffdd33 }));
+  eye.position.set(0, 2.3, 11.5); eye.name = 'bossEye'; g.add(eye);
+  [-1, 1].forEach(function (s) {
+    var gun = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 5, 8), dark);
+    gun.rotation.x = Math.PI / 2; gun.position.set(s * 5.5, -1.8, 9); g.add(gun);
+  });
+  return g;
+}
+function spawnBoss() {
+  bossPhase = true; bossTimer = 90;
+  if (quiz) endQuiz(null);
+  var hp = 130 + (level - 1) * 48;
+  var mesh = buildBoss();
+  mesh.position.set(jetX, 24, -68);
+  scene.add(mesh);
+  boss = { mesh: mesh, hp: hp, maxHp: hp, t: 0, atk: 1.6, flash: 0 };
+  document.getElementById('bossBar').classList.remove('hidden');
+  document.getElementById('bossFill').style.width = '100%';
+  toast(t('bossWarn'), '#ff8a8a');
+  updateHUD();
+}
+function removeBoss() {
+  if (boss) { scene.remove(boss.mesh); boss = null; }
+  bossPhase = false;
+  enemyBullets.forEach(function (b) { scene.remove(b); }); enemyBullets = [];
+  document.getElementById('bossBar').classList.add('hidden');
+}
+function bossShoot() {
+  var burst = 1 + Math.floor(level / 6);
+  for (var i = 0; i < burst; i++) {
+    var b = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff4444 }));
+    b.position.set(boss.mesh.position.x + (i - (burst - 1) / 2) * 7, boss.mesh.position.y - 2, boss.mesh.position.z + 12);
+    var flight = 1.9;
+    b.userData.vx = (jetX + (Math.random() - 0.5) * 9 - b.position.x) / flight;
+    b.userData.vy = (jetY + (Math.random() - 0.5) * 7 - b.position.y) / flight;
+    b.userData.vz = 72 / flight;
+    scene.add(b); enemyBullets.push(b);
+  }
+}
+function updateBoss(dt) {
+  if (!boss) return;
+  boss.t += dt;
+  bossTimer -= dt;
+  var m = boss.mesh;
+  m.position.x = jetX * 0.55 + channelX(worldZ + 70) * 0.45 + Math.sin(boss.t * 0.55) * 13;
+  m.position.y = 24 + Math.sin(boss.t * 0.9) * 7.5;
+  m.rotation.z = Math.cos(boss.t * 0.55) * 0.14;
+  m.rotation.y = Math.cos(boss.t * 0.55) * 0.10;
+  boss.flash = Math.max(0, boss.flash - dt * 6);
+  m.traverse(function (n) {
+    if (n.name === 'bossEye') n.material.color.setHex(boss.flash > 0.3 ? 0xffffff : 0xffdd33);
+    if (n.name === 'bossGlow') n.scale.setScalar(1 + Math.sin(boss.t * 9) * 0.18);
+  });
+  boss.atk -= dt;
+  if (boss.atk <= 0) { bossShoot(); boss.atk = Math.max(0.6, 1.55 - level * 0.045); }
+  if (bossTimer <= 0) { removeBoss(); gameOver(t('bossEscaped')); }
+}
+function damageBoss(dmg, at) {
+  if (!boss) return;
+  boss.hp -= dmg; boss.flash = 1;
+  explode(at, 0xffaa33);
+  document.getElementById('bossFill').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
+  if (boss.hp <= 0) {
+    explode(boss.mesh.position, 0xff7733);
+    explode(boss.mesh.position, 0xffd23d);
+    score += 2000 + level * 500;
+    removeBoss();
+    levelClear();
+  }
+}
+
+/* ---------- weather ---------- */
+var WEATHERS = [
+  { id:'clear', icon:'☀️', bg:0x87b5d9, fog:0x9fc3dd, near:140, far:420, sun:0.85, hemi:0.72, sunCol:0xfff2d8, precip:null },
+  { id:'rain', icon:'🌧️', bg:0x5b6b7d, fog:0x6b7c8e, near:70, far:260, sun:0.35, hemi:0.5, sunCol:0xcfd8e3, precip:'rain' },
+  { id:'snow', icon:'❄️', bg:0xb9c9d9, fog:0xc7d5e4, near:60, far:240, sun:0.5, hemi:0.85, sunCol:0xffffff, precip:'snow' },
+  { id:'fog', icon:'🌫️', bg:0xaebfc9, fog:0xb4c4cf, near:18, far:130, sun:0.4, hemi:0.65, sunCol:0xe8eef2, precip:null },
+  { id:'sunset', icon:'🌇', bg:0xf2a56b, fog:0xe8a06e, near:110, far:380, sun:0.95, hemi:0.55, sunCol:0xff9a3d, precip:null }
+];
+var weatherIdx = 0, weatherTimer = 45, precipPts = null, precipVel = null;
+function buildPrecip(kind) {
+  if (precipPts) { scene.remove(precipPts); precipPts.geometry.dispose(); precipPts = null; }
+  if (!kind) return;
+  var N = kind === 'rain' ? 900 : 700, posArr = new Float32Array(N * 3);
+  precipVel = new Float32Array(N);
+  for (var i = 0; i < N; i++) {
+    posArr[i*3] = (Math.random()-0.5) * 160; posArr[i*3+1] = Math.random() * 70; posArr[i*3+2] = -Math.random() * 180 + 20;
+    precipVel[i] = kind === 'rain' ? 55 + Math.random()*25 : 6 + Math.random()*5;
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  precipPts = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: kind === 'rain' ? 0xaecfe8 : 0xffffff, size: kind === 'rain' ? 0.55 : 0.9,
+    transparent: true, opacity: kind === 'rain' ? 0.65 : 0.9 }));
+  scene.add(precipPts);
+}
+function setWeather(idx) {
+  weatherIdx = ((idx % WEATHERS.length) + WEATHERS.length) % WEATHERS.length;
+  var w = WEATHERS[weatherIdx];
+  scene.background.setHex(w.bg); scene.fog.color.setHex(w.fog);
+  scene.fog.near = w.near; scene.fog.far = w.far;
+  sun.intensity = w.sun; sun.color.setHex(w.sunCol); hemi.intensity = w.hemi;
+  buildPrecip(w.precip);
+  document.getElementById('weatherBtn').textContent = w.icon;
+  weatherTimer = 45;
+}
+document.getElementById('weatherBtn').onclick = function () { setWeather(weatherIdx + 1); };
+function updateWeather(dt) {
+  weatherTimer -= dt;
+  if (weatherTimer <= 0) setWeather(weatherIdx + 1);
+  if (!precipPts) return;
+  var w = WEATHERS[weatherIdx], pos = precipPts.geometry.attributes.position;
+  for (var i = 0; i < pos.count; i++) {
+    var y = pos.getY(i) - precipVel[i] * dt;
+    var x = pos.getX(i) + (w.precip === 'snow' ? Math.sin(elapsed * 2 + i) * dt * 3 : dt * 6);
+    if (y < 0) { y = 65; x = jetX + (Math.random()-0.5) * 160; }
+    pos.setY(i, y); pos.setX(i, x);
+    if (state === 'playing') { var z = pos.getZ(i) + speed * dt * 0.85; if (z > 25) z = -170; pos.setZ(i, z); }
+  }
+  pos.needsUpdate = true;
+}
+
+/* ---------- learning quiz orbs ---------- */
+var VOCAB = [
+  ['le chat','猫','cat'],['le chien','狗','dog'],['la pomme','苹果','apple'],['le soleil','太阳','sun'],
+  ['la lune','月亮','moon'],['le livre','书','book'],['la maison','房子','house'],['le poisson','鱼','fish'],
+  ['la fleur','花','flower'],['le pain','面包','bread'],['rouge','红色','red'],['bleu','蓝色','blue'],
+  ['un','一','one'],['deux','二','two'],['trois','三','three'],['merci','谢谢','thank you'],
+  ['bonjour','你好','hello'],['le lait','牛奶','milk'],['la neige','雪','snow'],['le vélo','自行车','bicycle']
+];
+var quiz = null, quizTimer = 14; // {orbs:[mesh], answer, label, done}
+function textSprite(text, bg) {
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  var c = cv.getContext('2d');
+  c.fillStyle = bg; c.beginPath(); c.arc(128, 64, 58, 0, 6.29); c.fill();
+  c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke();
+  c.fillStyle = '#06202b'; c.font = 'bold ' + (text.length > 6 ? 34 : 44) + 'px sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 66);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+  sp.scale.set(11, 5.5, 1);
+  return sp;
+}
+function shuffle(a) { for (var i = a.length-1; i > 0; i--) { var j = Math.floor(Math.random()*(i+1)); var t2=a[i];a[i]=a[j];a[j]=t2; } return a; }
+function spawnQuiz() {
+  var qEl = document.getElementById('quiz'), options, answer, label;
+  if (Math.random() < 0.55) {
+    var v = VOCAB[Math.floor(Math.random() * VOCAB.length)];
+    var col = lang === 'zh' ? 1 : 2;
+    answer = v[col];
+    var others = shuffle(VOCAB.filter(function (x) { return x !== v; })).slice(0, 2).map(function (x) { return x[col]; });
+    options = shuffle([answer].concat(others));
+    qEl.textContent = '🇫🇷 ' + t('quizFr') + v[0] + ' = ?  ' + t('flyTo');
+  } else {
+    var a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8), op, ans;
+    var kind = Math.random();
+    if (kind < 0.4) { op = '+'; ans = a + b; }
+    else if (kind < 0.7) { op = '−'; if (b > a) { var tmp=a;a=b;b=tmp; } ans = a - b; }
+    else { op = '×'; a = 2 + Math.floor(Math.random()*7); b = 2 + Math.floor(Math.random()*7); ans = a * b; }
+    answer = String(ans);
+    var wrongs = shuffle([ans+1, ans-1, ans+2, ans+10, Math.max(0,ans-2)]).filter(function(x){return x!==ans;}).slice(0,2).map(String);
+    options = shuffle([answer].concat(wrongs));
+    qEl.textContent = '🔢 ' + t('quizMath') + a + ' ' + op + ' ' + b + ' = ?  ' + t('flyTo');
+  }
+  qEl.classList.remove('hidden');
+  var cx = channelX(worldZ + 260), orbs = [];
+  var cols = ['rgba(45,212,191,.92)','rgba(255,201,61,.95)','rgba(56,189,248,.92)'];
+  options.forEach(function (opt, i) {
+    var sp = textSprite(opt, cols[i]);
+    sp.position.set(cx + (i - 1) * 17, 17, -260);
+    sp.userData.opt = opt;
+    scene.add(sp); orbs.push(sp);
+  });
+  quiz = { orbs: orbs, answer: answer, done: false };
+}
+function toast(msg, color) {
+  var el = document.getElementById('toast');
+  el.textContent = msg; el.style.color = color || '#fff'; el.style.opacity = 1;
+  clearTimeout(toast._h); toast._h = setTimeout(function () { el.style.opacity = 0; }, 2200);
+}
+function endQuiz(chosen) {
+  if (!quiz || quiz.done) return;
+  quiz.done = true;
+  if (chosen === quiz.answer) { score += 800; toast(t('correct'), '#7CFC9B'); explode(jet.position, 0x2dd4bf); }
+  else if (chosen !== null) { score = Math.max(0, score - 200); toast(t('wrong') + quiz.answer, '#ffd166'); }
+  quiz.orbs.forEach(function (o) { scene.remove(o); });
+  quiz = null; quizTimer = 20;
+  document.getElementById('quiz').classList.add('hidden');
+  updateHUD();
+}
+function updateQuiz(dt) {
+  if (!quiz) { quizTimer -= dt; if (quizTimer <= 0 && state === 'playing') spawnQuiz(); return; }
+  var dz2 = speed * dt, passed = false, chosen = null, best = 1e9;
+  quiz.orbs.forEach(function (o) {
+    o.position.z += dz2;
+    o.position.y = 17 + Math.sin(elapsed * 2.4 + o.position.x) * 1.1;
+    if (Math.abs(o.position.z) < 4) {
+      var d = Math.hypot(o.position.x - jetX, o.position.y - jetY);
+      if (d < 9 && d < best) { best = d; chosen = o.userData.opt; }
+    }
+    if (o.position.z > 8) passed = true;
+  });
+  if (chosen !== null) endQuiz(chosen);
+  else if (passed) endQuiz(null);
+}
+
+/* ---------- cockpit dashboard ---------- */
+var cockpit = false;
+function setCockpit(on) {
+  cockpit = on;
+  document.getElementById('cockpit').classList.toggle('hidden', !on);
+  document.getElementById('viewBtn').textContent = on ? '✈️' : '🕹️';
+  document.getElementById('cross').style.top = on ? '38%' : '46%';
+}
+document.getElementById('viewBtn').onclick = function () { setCockpit(!cockpit); };
+function drawDash() {
+  if (!cockpit) return;
+  var cv = document.getElementById('dash'), c = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  c.clearRect(0, 0, W, H);
+  /* nose */
+  c.fillStyle = '#2b3542';
+  c.beginPath(); c.moveTo(W/2 - 90, H); c.quadraticCurveTo(W/2, H - 150, W/2 + 90, H); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(45,212,191,.5)'; c.fillRect(W/2 - 3, H - 128, 6, 40);
+  /* artificial horizon */
+  var hx = W/2 - 250, hy = H - 122, hr = 72, pitch = Math.max(-0.5, Math.min(0.5, velY * 0.012)), roll = Math.max(-0.9, Math.min(0.9, -velX * 0.028));
+  c.save(); c.beginPath(); c.arc(hx, hy, hr, 0, 6.29); c.clip();
+  c.translate(hx, hy); c.rotate(roll); c.translate(0, pitch * hr * 1.6);
+  c.fillStyle = '#3d8bc2'; c.fillRect(-hr*1.6, -hr*1.6, hr*3.2, hr*1.6);
+  c.fillStyle = '#7a5c38'; c.fillRect(-hr*1.6, 0, hr*3.2, hr*1.6);
+  c.fillStyle = '#fff'; c.fillRect(-hr*1.6, -1.5, hr*3.2, 3);
+  c.restore();
+  c.strokeStyle = '#ffd166'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(hx - 34, hy); c.lineTo(hx - 10, hy); c.lineTo(hx, hy + 9); c.lineTo(hx + 10, hy); c.lineTo(hx + 34, hy); c.stroke();
+  c.strokeStyle = 'rgba(45,212,191,.8)'; c.lineWidth = 3;
+  c.beginPath(); c.arc(hx, hy, hr, 0, 6.29); c.stroke();
+  /* compass */
+  var heading = ((Math.atan2(velX, Math.max(20, speed)) * 180 / Math.PI) + 360) % 360;
+  var cx2 = W/2 + 250, cy2 = H - 122;
+  c.beginPath(); c.arc(cx2, cy2, hr, 0, 6.29); c.fillStyle = 'rgba(10,16,40,.9)'; c.fill(); c.stroke();
+  c.save(); c.translate(cx2, cy2); c.rotate(-heading * Math.PI / 180);
+  c.fillStyle = '#e6f4ff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center';
+  [['N',0,'#ff6b6b'],['E',90,'#e6f4ff'],['S',180,'#e6f4ff'],['W',270,'#e6f4ff']].forEach(function (d) {
+    var a2 = d[1] * Math.PI / 180; c.fillStyle = d[2];
+    c.fillText(d[0], Math.sin(a2) * 50, -Math.cos(a2) * 50 + 8);
+  });
+  c.restore();
+  c.fillStyle = '#ffd166'; c.beginPath();
+  c.moveTo(cx2, cy2 - hr - 2); c.lineTo(cx2 - 8, cy2 - hr + 14); c.lineTo(cx2 + 8, cy2 - hr + 14); c.closePath(); c.fill();
+  /* readouts */
+  c.font = 'bold 25px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#2dd4bf';
+  c.fillText(Math.round(speed * 9) + ' km/h', W/2 - 250, H - 16);
+  c.fillText('ALT ' + Math.max(0, Math.round((jetY - terrainH(jetX, worldZ)) * 30)) + ' m', W/2 + 250, H - 16);
+  c.fillStyle = '#e6f4ff'; c.font = 'bold 22px sans-serif';
+  c.fillText('HDG ' + String(Math.round(heading)).padStart(3, '0') + '°   ' + '❤️'.repeat(Math.max(0, lives)), W/2, H - 16);
+}
+
 /* ---------- game state ---------- */
-var state = 'menu'; // menu | playing | paused | over
+var state = 'menu'; // menu | playing | paused | over | clear | victory
 var score = 0, lives = 3, speed = 0, worldZ = 0, invuln = 0, fireCooldown = 0, elapsed = 0;
+var level = 1, levelTime = 180, bossPhase = false, bossTimer = 90, scoreAtLevelStart = 0;
+var overTitle = '';
+var highestLevel = Math.min(20, Math.max(1, parseInt(localStorage.getItem('flight3dHighestLevel') || '1', 10) || 1));
+function saveProgress() {
+  if (level > highestLevel) highestLevel = level;
+  try { localStorage.setItem('flight3dHighestLevel', String(highestLevel)); } catch (e) {}
+}
+level = highestLevel;
+function fmtTime(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
 var jetX = 0, jetY = 16, velX = 0, velY = 0;
 var keys = {}, firing = false, touchVec = { x: 0, y: 0 }, dragId = null, dragStart = null;
 
@@ -316,26 +675,57 @@ function updateHUD() {
   document.getElementById('score').textContent = score;
   document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, lives)) || '—';
   document.getElementById('speed').textContent = Math.round(speed * 9) + ' km/h';
+  document.getElementById('level').textContent = level + '/20';
+  var timerEl = document.getElementById('timer');
+  timerEl.textContent = bossPhase ? '👹 ' + fmtTime(bossTimer) : fmtTime(levelTime);
+  timerEl.style.color = (bossPhase && bossTimer < 20) || (!bossPhase && levelTime < 15) ? '#ff8a8a' : '';
+  var wl = weaponLevel();
+  document.getElementById('weapon').textContent = '🔫 Lv.' + wl + ' ' + '▮'.repeat(wl) + '▯'.repeat(5 - wl);
+  if (wl > prevWeapon && state === 'playing') toast(t('weaponUp') + wl, '#ffd166');
+  prevWeapon = wl;
 }
 function reset() {
-  score = 0; lives = 3; speed = 46; worldZ = 0; invuln = 0; elapsed = 0;
+  lives = 3; speed = 44 + (level - 1) * 2.2; worldZ = 0; invuln = 0; elapsed = 0;
+  levelTime = 180; bossTimer = 90; removeBoss();
   jetX = channelX(0); jetY = 16; velX = velY = 0; spawnTimer = 0.6;
   obstacles.forEach(function (o) { scene.remove(o.mesh); }); obstacles = [];
   bullets.forEach(function (b) { scene.remove(b); }); bullets = [];
   particles.forEach(function (p) { scene.remove(p); }); particles = [];
+  if (quiz) { quiz.orbs.forEach(function (o) { scene.remove(o); }); quiz = null; }
+  document.getElementById('quiz').classList.add('hidden'); quizTimer = 14;
   chunks.forEach(function (c, i) { scene.remove(c); chunks[i] = buildChunk(-i * CHUNK); });
   for (var i = 0; i < 7; i++) spawnObstacle(-70 - i * 38);
   updateHUD();
 }
-function startGame() { reset(); state = 'playing'; hideOverlay(); }
+function startLevel(lv, keepScore) {
+  level = Math.max(1, Math.min(20, lv));
+  if (!keepScore) score = (level - 1) * 9000;
+  scoreAtLevelStart = score;
+  prevWeapon = weaponLevel();
+  saveProgress();
+  reset(); state = 'playing'; hideOverlay(); updateHUD();
+}
+function startGame() { startLevel(highestLevel, false); }
+function levelClear() {
+  if (level >= 20) {
+    state = 'victory';
+    showOverlay(t('victory'), t('finalScore') + '：' + score, t('playAgain'));
+  } else {
+    highestLevel = Math.max(highestLevel, level + 1); saveProgress();
+    state = 'clear';
+    showOverlay(t('clear'), t('clearText')(level, score), t('nextLevel'));
+  }
+}
 function pauseGame() {
   if (state === 'playing') { state = 'paused'; showOverlay(t('paused'), '', t('resume')); }
   else if (state === 'paused') { state = 'playing'; hideOverlay(); }
 }
-function gameOver() {
+function gameOver(title) {
   state = 'over';
+  removeBoss();
+  overTitle = title || t('over');
   explode(jet.position, 0xff7733);
-  showOverlay(t('over'), t('finalScore') + '：' + score, t('restart'));
+  showOverlay(overTitle, t('levelOf')(level) + ' · ' + t('finalScore') + '：' + score, t('retry'));
 }
 function hit() {
   if (invuln > 0 || state !== 'playing') return;
@@ -346,7 +736,11 @@ function hit() {
   if (lives <= 0) gameOver();
 }
 document.getElementById('startBtn').onclick = function () {
-  if (state === 'paused') pauseGame(); else startGame();
+  if (state === 'paused') pauseGame();
+  else if (state === 'clear') startLevel(level + 1, true);
+  else if (state === 'victory') startLevel(1, false);
+  else if (state === 'over') { score = scoreAtLevelStart; startLevel(level, true); }
+  else startGame();
 };
 document.getElementById('pauseBtn').onclick = pauseGame;
 
@@ -355,6 +749,7 @@ window.addEventListener('keydown', function (e) {
   keys[e.code] = true;
   if (e.code === 'Space') { firing = true; e.preventDefault(); }
   if (e.code === 'KeyP' || e.code === 'Escape') pauseGame();
+  if (e.code === 'KeyC') setCockpit(!cockpit);
   if (e.code === 'Enter' && state !== 'playing') document.getElementById('startBtn').click();
 });
 window.addEventListener('keyup', function (e) {
@@ -365,6 +760,7 @@ var gameEl = document.getElementById('game');
 gameEl.addEventListener('pointerdown', function (e) {
   if (dragId !== null) return;
   dragId = e.pointerId; dragStart = { x: e.clientX, y: e.clientY };
+  try { gameEl.setPointerCapture(e.pointerId); } catch (err) {}
   touchVec.x = touchVec.y = 0;
 });
 gameEl.addEventListener('pointermove', function (e) {
@@ -396,11 +792,22 @@ function pollGamepad() {
     if (aBtn) firing = true; else if (!keys['Space'] && dragId === null) firing = firing && fireHeldTouch;
     if (startBtn && !padPrev.start) pauseGame();
     padPrev.start = startBtn;
+    var yBtn = gp.buttons[3] && gp.buttons[3].pressed;
+    if (yBtn && !padPrev.y) setCockpit(!cockpit);
+    padPrev.y = yBtn;
     return { x: ax, y: ay };
   }
   return { x: 0, y: 0 };
 }
 var fireHeldTouch = false;
+function clearInput() {
+  keys = {}; firing = false; fireHeldTouch = false;
+  dragId = null; dragStart = null; touchVec.x = touchVec.y = 0; padPrev = {};
+}
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', function () { if (document.hidden) clearInput(); });
+window.addEventListener('pointercancel', clearInput);
+window.addEventListener('gamepaddisconnected', clearInput);
 fireBtn.addEventListener('pointerdown', function () { fireHeldTouch = true; });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
   fireBtn.addEventListener(ev, function () { fireHeldTouch = false; });
@@ -415,7 +822,11 @@ function animate() {
 
   if (state === 'playing') {
     elapsed += dt;
-    speed = Math.min(105, 46 + elapsed * 0.55);
+    speed = Math.min(118, 44 + (level - 1) * 2.2 + elapsed * 0.35);
+    if (!bossPhase) {
+      levelTime -= dt;
+      if (levelTime <= 0) { levelTime = 0; spawnBoss(); }
+    } else updateBoss(dt);
     worldZ += speed * dt;
     invuln = Math.max(0, invuln - dt);
     fireCooldown = Math.max(0, fireCooldown - dt);
@@ -432,11 +843,26 @@ function animate() {
     velX += (ix * 34 - velX) * Math.min(1, dt * 5);
     velY += (-iy * 26 - velY) * Math.min(1, dt * 5);
     jetX += velX * dt; jetY += velY * dt;
-    jetY = Math.max(3.5, Math.min(46, jetY));
+    jetY = Math.max(3.5, Math.min(72, jetY));
     jetX = Math.max(-85, Math.min(85, jetX));
 
-    /* terrain collision */
-    if (jetY < terrainH(jetX, worldZ) + 1.6) { hit(); jetY = terrainH(jetX, worldZ) + 6; velY = Math.abs(velY) * 0.4 + 6; }
+    /* terrain prevention: sample here + ahead, soft floor pushes up (no clipping into mountains) */
+    var groundHere = terrainH(jetX, worldZ);
+    var groundAhead = Math.max(terrainH(jetX, worldZ + 18), terrainH(jetX, worldZ + 36),
+                               terrainH(jetX - 5, worldZ + 24), terrainH(jetX + 5, worldZ + 24));
+    var minAlt = Math.max(groundHere, groundAhead - 4) + 3.2;
+    var warnEl = document.getElementById('warn');
+    if (jetY < minAlt) {
+      jetY += (minAlt - jetY) * Math.min(1, dt * 7);
+      velY = Math.max(velY, 7);
+      warnEl.textContent = t('warn'); warnEl.classList.remove('hidden');
+    } else if (jetY < groundAhead + 7) {
+      warnEl.textContent = t('warn'); warnEl.classList.remove('hidden');
+    } else warnEl.classList.add('hidden');
+    if (jetY < groundHere + 1.2) jetY = groundHere + 1.2; // hard floor, never inside terrain
+    /* canyon wall soft assist: steer back toward channel when far out */
+    var offChannel = jetX - channelX(worldZ);
+    if (Math.abs(offChannel) > 36) velX -= Math.sign(offChannel) * dt * 26;
 
     /* move world */
     var dz = speed * dt;
@@ -454,7 +880,10 @@ function animate() {
     });
 
     spawnTimer -= dt;
-    if (spawnTimer <= 0) { spawnObstacle(-300); spawnTimer = Math.max(0.55, 1.5 - elapsed * 0.008); }
+    if (spawnTimer <= 0 && !bossPhase) {
+      spawnObstacle(-300);
+      spawnTimer = Math.max(0.38, 1.45 - level * 0.045 - elapsed * 0.004);
+    }
 
     /* obstacles */
     for (var i = obstacles.length - 1; i >= 0; i--) {
@@ -494,7 +923,14 @@ function animate() {
     for (var bi = bullets.length - 1; bi >= 0; bi--) {
       var b = bullets[bi];
       b.position.z -= 230 * dt;
+      b.position.x += (b.userData.vx || 0) * dt;
       var dead = b.position.z < -320;
+      if (!dead && boss && Math.abs(b.position.z - boss.mesh.position.z) < 7 &&
+          Math.abs(b.position.x - boss.mesh.position.x) < 20 &&
+          Math.abs(b.position.y - boss.mesh.position.y) < 7.5) {
+        dead = true;
+        damageBoss(b.userData.dmg || 1, b.position);
+      }
       if (!dead) {
         for (var oi = obstacles.length - 1; oi >= 0; oi--) {
           var ob = obstacles[oi];
@@ -507,9 +943,12 @@ function animate() {
           if (inZ && inXY) {
             dead = true;
             if (ob.kind === 'drone') {
-              explode(om.position, 0xffaa33);
-              scene.remove(om); obstacles.splice(oi, 1);
-              score += 300;
+              ob.hp -= (b.userData.dmg || 1);
+              if (ob.hp <= 0) {
+                explode(om.position, 0xffaa33);
+                scene.remove(om); obstacles.splice(oi, 1);
+                score += 300;
+              } else explode(b.position, 0xffdd88);
             } else {
               explode(b.position, 0xffdd88);
             }
@@ -519,8 +958,24 @@ function animate() {
       }
       if (dead) { scene.remove(b); bullets.splice(bi, 1); }
     }
+    for (var ei = enemyBullets.length - 1; ei >= 0; ei--) {
+      var eb = enemyBullets[ei];
+      eb.position.x += eb.userData.vx * dt;
+      eb.position.y += eb.userData.vy * dt;
+      eb.position.z += eb.userData.vz * dt;
+      if (Math.abs(eb.position.z) < 3.2 &&
+          Math.hypot(eb.position.x - jetX, eb.position.y - jetY) < 2.8) {
+        explode(eb.position, 0xff4444);
+        scene.remove(eb); enemyBullets.splice(ei, 1);
+        hit();
+        continue;
+      }
+      if (eb.position.z > 18) { scene.remove(eb); enemyBullets.splice(ei, 1); }
+    }
+    if (!bossPhase) updateQuiz(dt);
     updateHUD();
   }
+  updateWeather(dt);
 
   /* particles always animate */
   for (var pi = particles.length - 1; pi >= 0; pi--) {
@@ -539,21 +994,40 @@ function animate() {
   jet.rotation.z += ((-velX * 0.028) - jet.rotation.z) * Math.min(1, dt * 6);
   jet.rotation.x += ((velY * 0.016) - jet.rotation.x) * Math.min(1, dt * 6);
   jet.rotation.y = -velX * 0.006;
-  jet.visible = !(invuln > 0 && Math.sin(performance.now() * 0.03) > 0.2);
+  jet.visible = !cockpit && !(invuln > 0 && Math.sin(performance.now() * 0.03) > 0.2);
   jet.traverse(function (n) {
     if (n.name === 'flame') n.scale.set(1, 1, 0.8 + Math.random() * 0.5 + speed / 160);
   });
-  var camX = jetX * 0.82, camY = jetY + 6.4;
-  camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 4);
-  camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 4);
-  camera.position.z = 25;
-  camera.lookAt(jetX * 0.95, jetY + 0.4, -40);
+  if (cockpit) {
+    jet.visible = false;
+    camera.position.set(jetX, jetY + 1.1 + menuBob, -1.5);
+    camera.lookAt(jetX + velX * 0.35, jetY + 0.6 + velY * 0.22, -60);
+    camera.rotation.z += -velX * 0.012;
+  } else {
+    var camX = jetX * 0.82, camY = jetY + 6.4;
+    camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 4);
+    camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 4);
+    camera.position.z = 25;
+    camera.lookAt(jetX * 0.95, jetY + 0.4, -40);
+  }
+  drawDash();
 
   renderer.render(scene, camera);
 }
 applyLang();
+setWeather(0);
+var _q = new URLSearchParams(location.search);
+if (_q.has('weather')) { var _wi = WEATHERS.findIndex(function (w) { return w.id === _q.get('weather'); }); if (_wi >= 0) setWeather(_wi); }
+if (_q.has('cockpit')) setCockpit(true);
 updateHUD();
-if (/autostart/.test(location.search)) startGame();
+if (/autostart/.test(location.search)) {
+  if (_q.has('level')) highestLevel = Math.max(1, Math.min(20, parseInt(_q.get('level'), 10) || 1));
+  startGame();
+  if (_q.has('score')) { score = parseInt(_q.get('score'), 10) || 0; prevWeapon = weaponLevel(); updateHUD(); }
+  if (_q.has('quiz')) spawnQuiz();
+  if (_q.has('boss')) { spawnBoss(); if (_q.has('bosshp')) { boss.hp = boss.maxHp = parseInt(_q.get('bosshp'),10)||boss.hp; } }
+  if (_q.has('fire')) firing = true;
+}
 animate();
 })();
 </script>
