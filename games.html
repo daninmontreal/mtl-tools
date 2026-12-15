@@ -13,8 +13,8 @@
   .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
   .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
-  .lang span { padding: 5px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang { flex: 0 0 auto; display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { flex: 0 0 auto; white-space: nowrap; line-height: 1; padding: 6px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
   .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
   .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -22,7 +22,7 @@
     border: 1px solid rgba(45,212,191,.35); border-radius: 20px; color: #fff;
     box-shadow: 0 8px 32px rgba(0,0,0,.35); }
   .tile:active { transform: scale(.97); }
-  .ticon { font-size: 52px; line-height: 1; }
+  .ticon { flex: 0 0 auto; width: 64px; height: 64px; display: grid; place-items: center; font-size: 52px; line-height: 1; }
   .tname { font-size: 16px; font-weight: 700; }
 </style>
 </head>
