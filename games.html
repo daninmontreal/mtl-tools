@@ -36,15 +36,17 @@
   <div class="tiles">
     <a class="tile" href="2048.html"><span class="ticon">🔢</span><span class="tname">2048</span></a>
     <a class="tile" href="gomoku.html"><span class="ticon">⚫</span><span class="tname" id="gomokuName"></span></a>
+    <a class="tile" href="flight3d.html"><span class="ticon">✈️</span><span class="tname" id="flightName"></span></a>
   </div>
 </main>
 <script>
-var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku' } };
+var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋', flight: '战斗机' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku', flight: 'Fighter Jet' } };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
 function applyLang() {
   $('backLink').textContent = STR[LANG].back; $('ptitle').textContent = STR[LANG].title;
   $('gomokuName').textContent = STR[LANG].gomoku;
+  $('flightName').textContent = STR[LANG].flight;
   document.title = STR[LANG].title;
   $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
