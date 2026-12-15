@@ -77,6 +77,13 @@
   .bar i.r { background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 12px rgba(239,68,68,.8); }
   .hmeta { font-size: 12.5px; color: rgba(255,255,255,.68); }
   .sect { color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 1.5px; margin: 20px 0 9px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-block; text-decoration: none; color: #ccfbf1; font-size: 13.5px; font-weight: 600;
+    background: rgba(45,212,191,.14); border: 1px solid rgba(45,212,191,.45); border-radius: 999px; padding: 8px 14px;
+    backdrop-filter: blur(12px); animation: rise .45s ease both; }
+  .chip:active { transform: scale(.96); }
+  .chip.hit { color: #06202b; font-weight: 800; background: linear-gradient(90deg,#2dd4bf,#38bdf8);
+    border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94,234,212,.55), 0 0 18px rgba(45,212,191,.75); }
   .linkcard { display: block; text-decoration: none; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 15px; padding: 15px; margin-bottom: 10px; backdrop-filter: blur(12px); animation: rise .45s ease both; }
   .linkcard:active { transform: scale(.985); }
   .linkcard .t { font-size: 15px; font-weight: 600; }
@@ -154,6 +161,8 @@ var STR = {
     fBUnits: '整栋单元数', fLot: '占地面积', fMat: '地块号', fValL: '土地评估价', fValB: '建筑评估价',
     fValT: '总评估价', fValP: '上期总评估价',
     gmap: '📍 在 Google 地图打开',
+    citySect: '🏛️ 各城市官方评估卷查询（可查房主）',
+    cityNote: '上面的查询没有房主姓名；点对应城市的官方评估卷查询。蒙特利尔 Evalweb 显示业主姓名及邮寄地址，覆盖整个蒙特利尔市镇群（含 Dollard-des-Ormeaux 等西岛市镇）；Longueuil 覆盖 Brossard、Saint-Lambert、Boucherville、Saint-Bruno。其他城市显示内容以各自网站为准。',
     prSrc: '数据来源：魁省市政评估卷与 Registre québécois des adresses（公开数据），仅供参考，以市政厅记录为准。',
     svcChecking: '正在检查查询服务…', svcOk: '查询服务正常', svcDown: '查询服务暂时不可用，请稍后再试。'
   },
@@ -204,6 +213,8 @@ var STR = {
     fBUnits: 'Units in building', fLot: 'Lot area', fMat: 'Matricule', fValL: 'Land value', fValB: 'Building value',
     fValT: 'Total value', fValP: 'Previous total',
     gmap: '📍 Open in Google Maps',
+    citySect: '🏛️ OFFICIAL CITY ASSESSMENT ROLLS (OWNER INFO)',
+    cityNote: 'The lookup above has no owner name; use the official city roll instead. Montréal Evalweb shows the owner name and mailing address and covers the whole Montréal agglomeration (incl. Dollard-des-Ormeaux and other West Island municipalities); Longueuil covers Brossard, Saint-Lambert, Boucherville and Saint-Bruno. What other cities show varies by site.',
     prSrc: 'Source: Québec municipal assessment roll and Registre québécois des adresses (public data). For reference only; municipal records prevail.',
     svcChecking: 'Checking lookup service…', svcOk: 'Lookup service is up', svcDown: 'Lookup service is temporarily unavailable. Please try again later.'
   }
@@ -411,7 +422,24 @@ function viewProperty() {
     '<div class="row"><input id="prQ" type="text" placeholder="' + t('prPh') + '" autocomplete="off">' +
     '<button class="go" id="prGo" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('search') + '</button></div>' +
     '<div id="prSvc" class="note" style="margin-top:0;margin-bottom:6px">● ' + t('svcChecking') + '</div>' +
-    '<div id="prOut"><div class="msg">' + t('prHint') + '</div></div>';
+    '<div id="prOut"><div class="msg">' + t('prHint') + '</div></div>' +
+    '<div class="sect">' + t('citySect') + '</div><div class="chips">' +
+    [
+      ['montreal', 'Montréal (Evalweb)', 'https://montreal.ca/role-evaluation-fonciere'],
+      ['laval', 'Laval', 'https://www.laval.ca/taxes-evaluation-fonciere/consulter-role-evaluation-taxation/'],
+      ['longueuil', 'Longueuil / Brossard / Saint-Lambert', 'https://longueuil.quebec/evaluation'],
+      ['quebec', 'Québec', 'https://www.ville.quebec.qc.ca/citoyens/taxes_evaluation/evaluation_fonciere/role/index.aspx?mslink=5648'],
+      ['gatineau', 'Gatineau', 'https://www3.gatineau.ca/servicesenligne/evaluation/'],
+      ['sherbrooke', 'Sherbrooke', 'https://www.sherbrooke.ca/fr/services-a-la-population/taxes-et-evaluation/evaluation-fonciere/role-d-evaluation'],
+      ['levis', 'Lévis', 'https://levis.ca/fr/services/taxes-droits-de-mutation-et-evaluation/role-devaluation-fonciere/consulter-le-role-devaluation'],
+      ['saguenay', 'Saguenay', 'https://ville.saguenay.ca/services-aux-citoyens/taxes-et-evaluation/logiciel-de-consultation'],
+      ['troisrivieres', 'Trois-Rivières', 'https://www.v3r.net/services-a-la-population/taxes-et-evaluation/evaluation-fonciere?hl=fr-CA'],
+      ['terrebonne', 'Terrebonne', 'https://terrebonne.ca/role-d-evaluation-fonciere/']
+    ].map(function (c) {
+      return '<a class="chip" data-k="' + c[0] + '" data-label="' + c[1] + '" href="' + c[2] +
+        '" target="_blank" rel="noopener">' + c[1] + ' ↗</a>';
+    }).join('') +
+    '</div><div class="note">' + t('cityNote') + '</div>';
   (function checkSvc() {
     var el = document.getElementById('prSvc');
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -428,10 +456,36 @@ function viewProperty() {
       });
   })();
   var qEl = document.getElementById('prQ'), outEl = document.getElementById('prOut');
-  function busy() { outEl.innerHTML = '<div class="msg">' + t('prLoading') + '</div>'; }
+  /* 查出城市后给对应官方链接加 ➤ 高亮，一眼找到入口 */
+  function normCity(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z]+/g, ' ').trim();
+  }
+  var CITY_GROUPS = {
+    montreal: ['montreal', 'dollard des ormeaux', 'pointe claire', 'kirkland', 'beaconsfield', 'dorval',
+      'lachine', 'baie d urfe', 'sainte anne de bellevue', 'senneville', 'ile dorval', 'westmount',
+      'cote saint luc', 'hampstead', 'montreal est', 'montreal ouest', 'mont royal', 'saint laurent',
+      'outremont', 'pierrefonds', 'roxboro', 'ile bizard', 'sainte genevieve', 'anjou', 'verdun',
+      'lasalle', 'saint leonard', 'montreal nord'],
+    longueuil: ['longueuil', 'brossard', 'saint lambert', 'boucherville', 'saint bruno de montarville', 'saint bruno'],
+    laval: ['laval'], quebec: ['quebec'], gatineau: ['gatineau'], sherbrooke: ['sherbrooke'],
+    levis: ['levis'], saguenay: ['saguenay'], troisrivieres: ['trois rivieres'], terrebonne: ['terrebonne']
+  };
+  function markCity(name) {
+    var n = normCity(name), hit = null;
+    Object.keys(CITY_GROUPS).forEach(function (k) {
+      if (CITY_GROUPS[k].indexOf(n) >= 0) hit = k;
+    });
+    Array.prototype.forEach.call(viewEl.querySelectorAll('.chip[data-k]'), function (el) {
+      var on = el.getAttribute('data-k') === hit;
+      el.classList.toggle('hit', on);
+      el.textContent = (on ? '➤ ' : '') + el.getAttribute('data-label') + ' ↗';
+    });
+  }
+  function busy() { markCity(''); outEl.innerHTML = '<div class="msg">' + t('prLoading') + '</div>'; }
   function fail(m) { outEl.innerHTML = '<div class="msg">' + m + '</div>'; }
   function renderLookup(r) {
-    if (r.ok) { outEl.innerHTML = factsHtml(r.info, r.canonical) + '<div class="note">' + t('prSrc') + '</div>'; return; }
+    if (r.ok) { outEl.innerHTML = factsHtml(r.info, r.canonical) + '<div class="note">' + t('prSrc') + '</div>'; markCity(r.muni); return; }
     if (r.reason === 'candidates' && r.candidates) {
       outEl.innerHTML = '<div class="msg">' + t('prPick') + '</div>' + r.candidates.map(function (c, i) {
         return '<div class="linkcard" data-i="' + i + '" style="cursor:pointer"><div class="t">' + esc(c.canonical) + '</div>' +
@@ -442,6 +496,7 @@ function viewProperty() {
         el.onclick = function () {
           var c = r.candidates[Number(el.getAttribute('data-i'))];
           outEl.innerHTML = factsHtml(c.info, c.canonical) + '<div class="note">' + t('prSrc') + '</div>';
+          markCity(c.muni);
         };
       });
       return;
@@ -476,7 +531,7 @@ function viewProperty() {
             el.onclick = function () {
               var a = r.addresses[Number(el.getAttribute('data-i'))];
               var addr = a.civic + ' ' + a.street + (a.unit ? ' app. ' + a.unit : '') + ', ' + a.city;
-              qEl.value = addr; doLookup(addr, a.cityCode);
+              qEl.value = addr; doLookup(addr, a.cityCode); markCity(a.city);
             };
           });
         }).catch(function () { fail(t('prFail')); });
