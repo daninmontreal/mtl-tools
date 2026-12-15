@@ -153,6 +153,7 @@ var STR = {
     fAddr: '规范地址', fYear: '建造年份', fArea: '建筑面积', fFloors: '层数', fUnits: '户数',
     fBUnits: '整栋单元数', fLot: '占地面积', fMat: '地块号', fValL: '土地评估价', fValB: '建筑评估价',
     fValT: '总评估价', fValP: '上期总评估价',
+    gmap: '📍 在 Google 地图打开',
     prSrc: '数据来源：魁省市政评估卷与 Registre québécois des adresses（公开数据），仅供参考，以市政厅记录为准。',
     svcChecking: '正在检查查询服务…', svcOk: '查询服务正常', svcDown: '查询服务暂时不可用，请稍后再试。'
   },
@@ -202,6 +203,7 @@ var STR = {
     fAddr: 'Address', fYear: 'Year built', fArea: 'Building area', fFloors: 'Floors', fUnits: 'Units',
     fBUnits: 'Units in building', fLot: 'Lot area', fMat: 'Matricule', fValL: 'Land value', fValB: 'Building value',
     fValT: 'Total value', fValP: 'Previous total',
+    gmap: '📍 Open in Google Maps',
     prSrc: 'Source: Québec municipal assessment roll and Registre québécois des adresses (public data). For reference only; municipal records prevail.',
     svcChecking: 'Checking lookup service…', svcOk: 'Lookup service is up', svcDown: 'Lookup service is temporarily unavailable. Please try again later.'
   }
@@ -372,6 +374,19 @@ function viewBook() {
 /* ---------- property ---------- */
 var LOOKUP_API = 'https://qc-lookup.daninmontreal.workers.dev';
 function money(v) { var n = Number(v); return v && !isNaN(n) ? '$' + n.toLocaleString('en-CA') : ''; }
+function mapsUrl(addr) {
+  var q = String(addr || '').trim();
+  if (!/qu[ée]bec/i.test(q)) q += ', Québec';
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+}
+function mapsBtn(addr) {
+  return '<a class="btn teal" href="' + mapsUrl(addr) + '" target="_blank" rel="noopener">' + t('gmap') + '</a>';
+}
+function mapsSmall(addr) {
+  return '<div style="margin-top:6px"><a href="' + mapsUrl(addr) + '" target="_blank" rel="noopener" ' +
+    'onclick="event.stopPropagation()" style="color:#5eead4;font-size:12.5px;font-weight:600;text-decoration:none">' +
+    t('gmap') + ' →</a></div>';
+}
 function factsHtml(info, canonical) {
   var cells = '';
   function cell(k, v) { if (v !== '' && v != null) cells += '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
@@ -387,7 +402,8 @@ function factsHtml(info, canonical) {
   cell(t('fValP'), money(info.valPrev));
   cell(t('fMat'), esc(info.matricule));
   return '<div class="hcard" style="border-color:rgba(45,212,191,.4)">' +
-    '<div class="hname">' + esc(canonical) + '</div><div class="grid">' + cells + '</div></div>';
+    '<div class="hname">' + esc(canonical) + '</div><div class="grid">' + cells + '</div>' +
+    mapsBtn(canonical) + '</div>';
 }
 function viewProperty() {
   setTop(t('prTitle'), '#/insurance');
@@ -419,7 +435,8 @@ function viewProperty() {
     if (r.reason === 'candidates' && r.candidates) {
       outEl.innerHTML = '<div class="msg">' + t('prPick') + '</div>' + r.candidates.map(function (c, i) {
         return '<div class="linkcard" data-i="' + i + '" style="cursor:pointer"><div class="t">' + esc(c.canonical) + '</div>' +
-          '<div class="d">' + t('fYear') + ' ' + esc(c.info.year) + ' · ' + esc(c.info.area) + ' m² · ' + money(c.info.valTotal) + '</div></div>';
+          '<div class="d">' + t('fYear') + ' ' + esc(c.info.year) + ' · ' + esc(c.info.area) + ' m² · ' + money(c.info.valTotal) + '</div>' +
+          mapsSmall(c.canonical) + '</div>';
       }).join('');
       Array.prototype.forEach.call(outEl.querySelectorAll('[data-i]'), function (el) {
         el.onclick = function () {
@@ -451,7 +468,9 @@ function viewProperty() {
             r.addresses.map(function (a, i) {
               return '<div class="linkcard" data-i="' + i + '" style="cursor:pointer"><div class="t">' +
                 esc(a.civic) + ' ' + esc(a.street) + (a.unit ? ' app. ' + esc(a.unit) : '') +
-                '</div><div class="d">' + esc(a.city) + '</div></div>';
+                '</div><div class="d">' + esc(a.city) + '</div>' +
+                mapsSmall(a.civic + ' ' + a.street + (a.unit ? ' app. ' + a.unit : '') + ', ' + a.city +
+                  ' ' + pc.slice(0, 3) + ' ' + pc.slice(3)) + '</div>';
             }).join('');
           Array.prototype.forEach.call(outEl.querySelectorAll('[data-i]'), function (el) {
             el.onclick = function () {
