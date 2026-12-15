@@ -6,11 +6,16 @@
 <title>战斗机 3D / Fighter 3D</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+  body { position: fixed; inset: 0; width: 100%; }
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #e6f4ff; background: #0b1026; }
   #game { position: fixed; inset: 0; touch-action: none; }
-  canvas { display: block; }
-  .hud { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
+  canvas { display: block; touch-action: none; }
+  .hud, #hint, #fire, #overlay, #cockpit, #bossBar { touch-action: none; }
+  button, a, .lang span { touch-action: none; -webkit-user-select: none; user-select: none; }
+  .hud { position: fixed; top: calc(10px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right));
+    max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 5; }
   .panel { flex: 0 1 auto; min-width: 0; background: rgba(10,16,40,.72); border: 1px solid rgba(45,212,191,.4); border-radius: 14px;
     padding: 8px 14px; backdrop-filter: blur(8px); font-size: 15px; line-height: 1.5; }
@@ -31,7 +36,10 @@
     background: radial-gradient(circle at 35% 30%, rgba(56,189,248,.55), rgba(10,16,40,.8));
     color: #fff; font-size: 30px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
   #fire:active { transform: scale(.94); }
-  #hint { position: fixed; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5;
+  #hint { position: fixed; left: calc(12px + env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5;
+    max-width: min(560px, calc(100vw - 140px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    white-space: normal; overflow-wrap: break-word; line-height: 1.45;
     font-size: 12px; color: rgba(230,244,255,.75); background: rgba(10,16,40,.55); padding: 6px 10px; border-radius: 10px; pointer-events: none; }
   #overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 14px;
     align-items: center; justify-content: center; background: rgba(5,8,24,.55); backdrop-filter: blur(3px); text-align: center; padding: 20px; }
@@ -80,6 +88,7 @@
     .right { gap: 6px; }
     .hud { flex-wrap: wrap; }
     .right { margin-left: auto; }
+    #hint { font-size: 11px; max-width: calc(100vw - 128px); }
     #mathQ { font-size: 38px; padding: 12px 24px; }
     .mathOpt { min-width: 84px; font-size: 24px; padding: 12px 16px; }
   }
@@ -746,6 +755,25 @@ document.getElementById('startBtn').onclick = function () {
 };
 document.getElementById('pauseBtn').onclick = pauseGame;
 
+
+/* ---------- anti-zoom (iOS Safari ignores user-scalable=no) ---------- */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+});
+document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('touchstart', function (e) {
+  if (e.touches.length > 1) e.preventDefault(); /* pinch */
+}, { passive: false });
+document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+var lastTapEnd = 0;
+document.addEventListener('touchend', function (e) {
+  var now = Date.now();
+  var t = e.target;
+  var isControl = t && t.closest && t.closest('button, a, .lang span, .mathOpt');
+  if (!isControl && now - lastTapEnd < 350) e.preventDefault(); /* double-tap zoom */
+  lastTapEnd = now;
+}, { passive: false });
+
 /* ---------- input ---------- */
 window.addEventListener('keydown', function (e) {
   keys[e.code] = true;
@@ -760,6 +788,7 @@ window.addEventListener('keyup', function (e) {
 });
 var gameEl = document.getElementById('game');
 gameEl.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
   if (dragId !== null) return;
   dragId = e.pointerId; dragStart = { x: e.clientX, y: e.clientY };
   try { gameEl.setPointerCapture(e.pointerId); } catch (err) {}
