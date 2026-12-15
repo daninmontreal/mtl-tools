@@ -165,7 +165,7 @@
     text-align: center; min-height: 18px; white-space: nowrap;
     background: rgba(10,16,40,.72); padding: 2px 12px; border-radius: 999px; }
   #status:empty { background: none; padding: 0; }
-  /* 框选题全屏草纸：题目截图钉在顶部，下方无限画布；分屏白板原样保留 */
+  /* 框选题全屏草纸：题目贴进无限画布（可拖动/缩放），工具栏底部 dock；分屏白板原样保留 */
   body.board-only #cropBtn { display: none !important; }
   #cropSel { position: fixed; inset: 0; z-index: 40; touch-action: none; cursor: crosshair;
     background: rgba(5,10,30,.25); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -180,14 +180,17 @@
   #cropOverlay { position: fixed; inset: 0; z-index: 41; display: none; flex-direction: column;
     background: #0b1026; touch-action: none; overscroll-behavior: none; }
   #cropOverlay.on { display: flex; }
-  #cropHead { flex: 0 0 auto; padding: max(8px, env(safe-area-inset-top)) 10px 8px;
-    background: rgba(10,16,40,.92); border-bottom: 1px solid rgba(45,212,191,.35); }
-  #cropImgWrap { text-align: center; }
-  #cropImg { max-width: 100%; max-height: 26vh; max-height: 26dvh; background: #fff; border-radius: 8px;
-    box-shadow: 0 6px 24px rgba(0,0,0,.45); cursor: zoom-in; }
-  #cropOverlay.img-big #cropImg { max-height: 62vh; max-height: 62dvh; cursor: zoom-out; }
-  #cropBar { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: nowrap;
-    overflow-x: auto; scrollbar-width: none; }
+  #cropBar { position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 2px); z-index: 5;
+    display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;
+    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(10,16,40,.88); border: 1px solid rgba(45,212,191,.45);
+    border-radius: 999px; padding: 7px 10px; box-shadow: 0 12px 36px rgba(0,0,0,.55);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #cropSheets { flex: 0 0 auto; height: 38px; max-width: 132px; padding: 0 8px;
+    border: 1px solid rgba(45,212,191,.55); background: rgba(45,212,191,.14); color: #e6f4ff;
+    border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  #cropSheets option { color: #06202b; }
   #cropBar::-webkit-scrollbar { display: none; }
   #cropBar button { flex: 0 0 auto; height: 38px; min-width: 38px; padding: 0 10px;
     display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
@@ -197,7 +200,6 @@
   #cropBar .cdot { width: 24px; height: 24px; min-width: 24px; padding: 0; margin: 0 2px;
     border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
   #cropBar .cdot.on { box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
-  #cropSheets { display: flex; gap: 6px; align-items: center; }
   #cropBoardWrap { flex: 1 1 auto; position: relative; overflow: hidden; background: #fff;
     background-image: radial-gradient(circle, rgba(30,64,175,.14) 1.2px, transparent 1.3px);
     background-size: 26px 26px; }
@@ -271,26 +273,23 @@
     <div id="cropRect"></div>
   </div>
   <div id="cropOverlay">
-    <div id="cropHead">
-      <div id="cropImgWrap"><img id="cropImg" alt=""></div>
-      <div id="cropBar">
-        <span id="cropSheets"></span>
-        <button id="cropAddBtn">＋✂️</button>
-        <button id="cropDelBtn">🗑</button>
-        <button id="cropPenBtn" class="on">✏️</button>
-        <button id="cropEraserBtn">🧽</button>
-        <button id="cropMoveBtn">✋</button>
-        <button class="cdot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
-        <button class="cdot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
-        <button class="cdot" data-c="#059669" style="background:#059669" aria-label="green"></button>
-        <button id="cropUndoBtn">↩</button>
-        <button id="cropClearBtn">🧹</button>
-        <button id="cropBgBtn">🎨</button>
-        <button id="cropHomeBtn">⌂</button>
-        <button id="cropCloseBtn">✕</button>
-      </div>
-    </div>
     <div id="cropBoardWrap"><canvas id="cropCanvas"></canvas></div>
+    <div id="cropBar">
+      <select id="cropSheets" aria-label="Question"></select>
+      <button id="cropAddBtn">＋✂️</button>
+      <button id="cropDelBtn">🗑</button>
+      <button id="cropPenBtn" class="on">✏️</button>
+      <button id="cropEraserBtn">🧽</button>
+      <button id="cropMoveBtn">✋</button>
+      <button class="cdot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
+      <button class="cdot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
+      <button class="cdot" data-c="#059669" style="background:#059669" aria-label="green"></button>
+      <button id="cropUndoBtn">↩</button>
+      <button id="cropClearBtn">🧹</button>
+      <button id="cropBgBtn">🎨</button>
+      <button id="cropHomeBtn">⌂</button>
+      <button id="cropCloseBtn">✕</button>
+    </div>
   </div>
   <div id="status"></div>
   <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none">
@@ -301,11 +300,11 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', bgNames: ['点阵', '纯白', '横线', 'Séyès 三线格', '田字格', '米字格'], wbHome: '回到原点', wbPrint: '打印/导出草纸', wbEmpty: '草纸是空的，先写点东西再打印', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', cropObjHint: '✋ 拖动题目移动，拖右下角缩放', cropPick: '选择题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', bgNames: ['Dots', 'White', 'Lines', 'Séyès ruling', 'Tian grid', 'Mi grid'], wbHome: 'Reset view', wbPrint: 'Print / export sheet', wbEmpty: 'The sheet is empty — write something first', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', cropObjHint: '✋ Drag the question to move, corner to resize', cropPick: 'Choose question', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -467,6 +466,8 @@ function cancelTouchWork() {
       if (cropDrawing && cropStroke && cropSheet()) cropSheet().strokes.pop();
       cropDrawing = false; cropStroke = null; cropPress = null;
       cropPanning = false; cropPanLast = null; cropGesturing = false; cropG = null;
+      if (typeof cropObjDrag !== 'undefined') cropObjDrag = null;
+      if (typeof cropClearLong === 'function') cropClearLong();
       if (typeof redrawCrop === 'function') redrawCrop();
     }
   }
@@ -488,6 +489,8 @@ function resetInputState() {
   if (typeof wbDrawing !== 'undefined' && wbDrawing) { wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
   if (typeof cropPointers !== 'undefined') cropPointers = {};
   if (typeof cropGesturing !== 'undefined') { cropGesturing = false; cropG = null; cropPanning = false; cropPanLast = null; }
+  if (typeof cropObjDrag !== 'undefined') cropObjDrag = null;
+  if (typeof cropClearLong === 'function') cropClearLong();
   if (typeof cropDrawing !== 'undefined' && cropDrawing) { cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
 }
 function pruneStalePointers(map, maxAge) { // 返回是否清过；at 为落指/最近 move 时间
@@ -1670,17 +1673,22 @@ window.addEventListener('resize', function () {
 });
 
 /* 框选题全屏草纸（与分屏白板并存，分屏笔迹不动）：
-   dock ✂️ -> 在 PDF 页上拖框选一道题 -> 全屏草纸，题目截图钉顶部（点图放大/收起），
-   下方无限画布。同一页可多张：顶部 题1/题2… 切换，＋✂️ 再框一题，🗑 删当前张。
+   dock ✂️ -> 在 PDF 页上拖框选一道题 -> 全屏草纸，题目贴进无限画布成物件
+   （✋ 模式拖动、拖右下角缩放、笔模式长按选中后拖动；笔迹可写在题目上/周围）。
+   同一页可多张：底部 dock 下拉选 题N，＋✂️ 再框一题，🗑 删当前张。
    存储 storageKey()+'#crop'：{页码:{cur:sheetId, sheets:[{id,rect:{x,y,w,h}归一化,
-   strokes:[世界坐标笔迹，同白板格式], view:{s,tx,ty}}]}}。截图不存，打开时按 rect
-   从 PDF 重新渲染（省 localStorage）；笔迹/视图/框选范围都持久化 */
+   obj:{x,y,w,h}世界坐标物件位置/大小, strokes:[世界坐标笔迹], view:{s,tx,ty}}]}}。
+   截图字节不存（只存 rect+obj 几个数字），打开时按 rect 从 PDF 重新渲染贴回，
+   内存里临时成图；旧版（无 obj）迁移为贴在画布顶部 */
 var cropByPage = {}, cropOpen = false, cropPage = 1, cropSheetId = null;
 var cropMode = 'pen', cropColor = '#1e40af';
 var cropCssW = 0, cropCssH = 0, cropDpr = 1, cropBgKey = '';
 var cropPointers = {}, cropDrawing = false, cropStroke = null, cropPress = null;
 var cropPanning = false, cropPanLast = null, cropGesturing = false, cropG = null;
-var cropImgCache = {}; // sheetId -> dataURL（仅内存）
+var cropImgCache = {}; // sheetId -> dataURL（仅内存，不进 localStorage）
+var cropImgEl = null, cropImgFor = null; // 当前题目图（内存 Image）
+var cropObjSel = false, cropObjDrag = null, cropLongTimer = null, cropLongAt = null;
+var cropStrokeCv = null; // 笔迹离屏层：橡皮只擦笔迹，不擦题目图
 function cropStorageKey() { return storageKey() + '#crop'; }
 function loadCrop() {
   try { cropByPage = JSON.parse(localStorage.getItem(cropStorageKey()) || '{}') || {}; }
@@ -1703,6 +1711,25 @@ function cropSheet() {
 }
 function cropView() { var sh = cropSheet(); return sh ? (sh.view = wbNormView(sh.view)) : wbDefaultView(); }
 function cropK(view) { return (cropCssW / 1000) * (view || cropView()).s; }
+function cropObj(sh) { // 题目物件世界坐标；旧版无 obj -> 按框选比例贴在顶部（迁移）
+  sh = sh || cropSheet(); if (!sh) return null;
+  var o = sh.obj;
+  if (o && isFinite(o.x) && isFinite(o.y) && o.w > 20 && o.h > 10) return o;
+  var pg = pages[cropPage - 1], pa = (pg && pg.aspect) || 0.707;
+  var ia = Math.max(0.05, (sh.rect.w / Math.max(0.001, sh.rect.h)) * pa); // 图宽高比
+  var w = 760, h = w / ia;
+  if (h > 540) { h = 540; w = h * ia; }
+  sh.obj = { x: Math.round(500 - w / 2), y: 36, w: Math.round(w), h: Math.round(h) };
+  return sh.obj;
+}
+function cropObjHit(wp) { var o = cropObj(); return !!o && wp[0] >= o.x && wp[0] <= o.x + o.w && wp[1] >= o.y && wp[1] <= o.y + o.h; }
+function cropHandleHit(e) { // 右下角缩放把手（屏幕坐标，触摸友好 30px）
+  if (!cropObjSel) return false;
+  var o = cropObj(), v = cropView(), k = cropK(), p = cropLocal(e);
+  var hx = v.tx + (o.x + o.w) * k, hy = v.ty + (o.y + o.h) * k;
+  return Math.abs(p.x - hx) <= 30 && Math.abs(p.y - hy) <= 30;
+}
+function cropClearLong() { if (cropLongTimer) { clearTimeout(cropLongTimer); cropLongTimer = null; } cropLongAt = null; }
 
 /* ---- 框选 ---- */
 var cropSelPtr = null, cropSelPage = null, cropSelStart = null, cropReturn = null;
@@ -1782,6 +1809,7 @@ function cropSelEnd(e) {
   var d = cropPageData(pg.num);
   var sheet = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
                 rect: rect, strokes: [], view: wbDefaultView() };
+  var _savePg = cropPage; cropPage = pg.num; cropObj(sheet); cropPage = _savePg; // 贴顶部默认位置
   d.sheets.push(sheet); d.cur = sheet.id;
   cropReturn = null;
   endCropSelect(false);
@@ -1796,21 +1824,23 @@ $('cropSel').addEventListener('pointercancel', cropSelEnd);
 attachTouchFallback($('cropSel'), 'cropSel', cropSelDown, cropSelMove, cropSelEnd);
 
 /* ---- 全屏草纸 ---- */
-function renderCropSheets() {
-  var box = $('cropSheets'); box.innerHTML = '';
+function renderCropSheets() { // 底部下拉：题多也不占地方，● = 有笔迹
+  var sel = $('cropSheets'); sel.innerHTML = '';
+  sel.title = I18N[LANG].cropPick; sel.setAttribute('aria-label', I18N[LANG].cropPick);
   var d = cropByPage[cropPage]; if (!d) return;
   d.sheets.forEach(function (sh, i) {
-    var b = document.createElement('button');
-    b.textContent = I18N[LANG].cropQ + (i + 1) + (sh.strokes && sh.strokes.length ? ' ●' : '');
-    if (sh.id === cropSheetId) b.className = 'on';
-    b.onclick = function () { switchCropSheet(sh.id); };
-    box.appendChild(b);
+    var op = document.createElement('option');
+    op.value = sh.id;
+    op.textContent = I18N[LANG].cropQ + (i + 1) + (sh.strokes && sh.strokes.length ? ' ●' : '');
+    sel.appendChild(op);
   });
+  sel.value = cropSheetId;
 }
+$('cropSheets').onchange = function () { switchCropSheet(this.value); this.blur(); };
 function switchCropSheet(id) {
   var d = cropPageData(cropPage);
   cropSheetId = id; d.cur = id;
-  $('cropOverlay').classList.remove('img-big');
+  cropObjSel = false; cropObjDrag = null; cropClearLong();
   renderCropSheets(); loadCropImage(); sizeCrop(); redrawCrop(); saveCrop();
 }
 function openCropSheet(pg, id) {
@@ -1822,8 +1852,8 @@ function openCropSheet(pg, id) {
   cropOpen = true;
   cropColor = color; cropMode = erase ? 'erase' : (moveMode ? 'move' : 'pen');
   syncCropTools();
+  cropObjSel = false; cropObjDrag = null;
   $('cropOverlay').classList.add('on');
-  $('cropOverlay').classList.remove('img-big');
   renderCropSheets(); loadCropImage();
   requestAnimationFrame(function () { sizeCrop(); redrawCrop(); });
   setTimeout(function () { sizeCrop(); redrawCrop(); }, 350); // Safari 首帧布局未稳兜底
@@ -1831,7 +1861,7 @@ function openCropSheet(pg, id) {
 function closeCrop() {
   saveCrop();
   cropOpen = false;
-  $('cropOverlay').classList.remove('on', 'img-big');
+  $('cropOverlay').classList.remove('on');
   resetInputState();
 }
 $('cropBtn').onclick = function () {
@@ -1845,7 +1875,7 @@ $('cropAddBtn').onclick = function () {
   cropReturn = { page: cropPage, id: cropSheetId };
   saveCrop();
   cropOpen = false;
-  $('cropOverlay').classList.remove('on', 'img-big');
+  $('cropOverlay').classList.remove('on');
   startCropSelect();
 };
 $('cropDelBtn').onclick = function () {
@@ -1856,12 +1886,16 @@ $('cropDelBtn').onclick = function () {
   if (!d.sheets.length) { d.cur = null; saveCrop(); closeCrop(); return; }
   switchCropSheet(d.sheets[Math.min(i, d.sheets.length - 1)].id);
 };
-$('cropImg').onclick = function () { $('cropOverlay').classList.toggle('img-big');
-  requestAnimationFrame(function () { sizeCrop(); redrawCrop(); }); };
-function loadCropImage() { // 按 rect 从 PDF 渲染题目截图（不存图，省空间）
+function setCropImage(id, url) {
+  var img = new Image();
+  img.onload = function () { if (cropSheetId === id) { cropImgEl = img; cropImgFor = id; redrawCrop(); } };
+  img.src = url;
+}
+function loadCropImage() { // 按 rect 从 PDF 渲染题目图（只存坐标不存图，内存临时成图）
   var sh = cropSheet(); if (!sh || !pdfDoc) return;
-  if (cropImgCache[sh.id]) { $('cropImg').src = cropImgCache[sh.id]; return; }
-  $('cropImg').removeAttribute('src');
+  cropObj(sh); // 旧版迁移：贴顶部
+  if (cropImgFor !== sh.id) { cropImgEl = null; cropImgFor = null; }
+  if (cropImgCache[sh.id]) { if (cropImgFor !== sh.id) setCropImage(sh.id, cropImgCache[sh.id]); return; }
   var pgNum = cropPage, rect = sh.rect, id = sh.id;
   pdfDoc.getPage(pgNum).then(function (page) {
     var base = page.getViewport({ scale: 1 });
@@ -1877,8 +1911,8 @@ function loadCropImage() { // 按 rect 从 PDF 渲染题目截图（不存图，
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(full, rect.x * full.width, rect.y * full.height, cw, ch, 0, 0, cw, ch);
       var url = out.toDataURL('image/jpeg', 0.88);
-      cropImgCache[id] = url;
-      if (cropOpen && cropSheetId === id) $('cropImg').src = url;
+      cropImgCache[id] = url; // 仅内存
+      if (cropOpen && cropSheetId === id) setCropImage(id, url);
     });
   }).catch(function () {});
 }
@@ -1919,10 +1953,47 @@ function redrawCrop() {
   ctx.clearRect(0, 0, cropCssW, cropCssH);
   updateCropBg(v);
   ctx.translate(v.tx, v.ty); ctx.scale(k, k);
+  var o = sh ? cropObj(sh) : null;
+  if (o) { // 题目物件（图在内存，坐标持久化）
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 14 / k; ctx.shadowOffsetY = 4 / k;
+    ctx.fillStyle = '#fff'; ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.restore();
+    if (cropImgEl && cropImgFor === sh.id) ctx.drawImage(cropImgEl, o.x, o.y, o.w, o.h);
+    ctx.strokeStyle = cropObjSel ? '#0d9488' : 'rgba(13,148,136,.45)';
+    ctx.lineWidth = (cropObjSel ? 2.5 : 1.5) / k;
+    if (cropObjSel) ctx.setLineDash([8 / k, 6 / k]);
+    ctx.strokeRect(o.x, o.y, o.w, o.h);
+    ctx.setLineDash([]);
+  }
+  // 笔迹画离屏层再贴上：橡皮 destination-out 只擦笔迹，不擦题目
+  if (!cropStrokeCv) cropStrokeCv = document.createElement('canvas');
+  if (cropStrokeCv.width !== cv.width || cropStrokeCv.height !== cv.height) {
+    cropStrokeCv.width = cv.width; cropStrokeCv.height = cv.height;
+  }
+  var sctx = cropStrokeCv.getContext('2d');
+  sctx.setTransform(1, 0, 0, 1, 0, 0);
+  sctx.clearRect(0, 0, cropStrokeCv.width, cropStrokeCv.height);
+  sctx.setTransform(cropDpr, 0, 0, cropDpr, 0, 0);
+  sctx.translate(v.tx, v.ty); sctx.scale(k, k);
   (sh ? sh.strokes : []).forEach(function (st) {
-    drawStrokeSegs(ctx, st, st.w, 0.8 / k,
+    drawStrokeSegs(sctx, st, st.w, 0.8 / k,
       function (x) { return x; }, function (y) { return y; }, 0.1);
   });
+  sctx.globalCompositeOperation = 'source-over';
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(cropStrokeCv, 0, 0);
+  if (o && cropObjSel) { // 右下角缩放把手（屏幕恒定大小）
+    var hx = v.tx + (o.x + o.w) * k, hy = v.ty + (o.y + o.h) * k;
+    ctx.setTransform(cropDpr, 0, 0, cropDpr, 0, 0);
+    ctx.fillStyle = '#0d9488'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx - 5, hy + 5); ctx.lineTo(hx + 5, hy - 5);
+    ctx.moveTo(hx + 1, hy - 5); ctx.lineTo(hx + 5, hy - 5); ctx.lineTo(hx + 5, hy - 1);
+    ctx.stroke();
+  }
   ctx.globalCompositeOperation = 'source-over';
 }
 var cropRaf = false;
@@ -1980,6 +2051,7 @@ function cropPos(e) {
 }
 function cropPtrList() { return Object.keys(cropPointers).map(function (k) { return cropPointers[k]; }); }
 function cropSegment(st, p0, p1) {
+  if (st.e) { scheduleCrop(); return; } // 橡皮走离屏层全量重绘，不擦题目
   if (!cropCv.width) return;
   var ctx = cropCv.getContext('2d'), v = cropView(), k = cropK();
   ctx.setTransform(cropDpr, 0, 0, cropDpr, 0, 0);
@@ -2010,6 +2082,7 @@ function cropDown(e) {
   if (list.length === 2) {
     if (cropDrawing && cropStroke) cropSheet().strokes.pop();
     cropDrawing = false; cropStroke = null; cropPress = null; cropPanning = false; cropGesturing = true;
+    cropObjDrag = null; cropClearLong();
     var v = cropView();
     cropG = { mid: { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 },
               dist: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1,
@@ -2019,6 +2092,21 @@ function cropDown(e) {
     return;
   }
   if (list.length > 2 || cropGesturing) return;
+  var wp0 = cropPos(e), obj0 = cropObj();
+  if (!locked && cropHandleHit(e)) { // 已选中：拖把手缩放（任意模式）
+    cropObjDrag = { type: 'resize', id: e.pointerId, sx: wp0[0], sy: wp0[1],
+                    orig: { x: obj0.x, y: obj0.y, w: obj0.w, h: obj0.h } };
+    return;
+  }
+  if (!locked && cropMode === 'move' && !wbSpace && e.button !== 1 && cropObjHit(wp0)) {
+    cropObjSel = true;
+    $('status').textContent = I18N[LANG].cropObjHint;
+    cropObjDrag = { type: 'move', id: e.pointerId, sx: wp0[0], sy: wp0[1],
+                    orig: { x: obj0.x, y: obj0.y, w: obj0.w, h: obj0.h } };
+    redrawCrop();
+    return;
+  }
+  if (cropMode === 'move' && !cropObjHit(wp0) && cropObjSel) { cropObjSel = false; redrawCrop(); }
   if (!locked && (cropMode === 'move' || wbSpace || e.button === 1)) {
     cropPanning = true; cropPanLast = cropLocal(e); return;
   }
@@ -2030,6 +2118,23 @@ function cropDown(e) {
                  pts: [withPress(cropPos(e), cropPress)] };
   cropSheet().strokes.push(cropStroke);
   cropSegment(cropStroke, cropStroke.pts[0], cropStroke.pts[0]);
+  if (!locked && cropMode === 'pen' && cropObjHit(cropPos(e))) { // 长按题目：选中并拖动
+    cropClearLong();
+    cropLongAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    var pid = e.pointerId;
+    cropLongTimer = setTimeout(function () {
+      cropLongTimer = null;
+      if (!cropDrawing || !cropPointers[pid]) return;
+      cropSheet().strokes.pop(); // 长按不是书写，撤掉刚起的笔画
+      cropDrawing = false; cropStroke = null; cropPress = null;
+      cropObjSel = true;
+      $('status').textContent = I18N[LANG].cropObjHint;
+      var wp = cropPos({ clientX: cropLongAt.x, clientY: cropLongAt.y }), oo = cropObj();
+      cropObjDrag = { type: 'move', id: pid, sx: wp[0], sy: wp[1],
+                      orig: { x: oo.x, y: oo.y, w: oo.w, h: oo.h } };
+      redrawCrop();
+    }, 450);
+  }
 }
 function cropMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e);
@@ -2039,6 +2144,21 @@ function cropMove(e) {
   cropPointers[e.pointerId].t = e.pointerType;
   cropPointers[e.pointerId].at = performance.now();
   var v = cropView();
+  if (cropLongAt && e.pointerId === cropLongAt.id &&
+      Math.hypot(e.clientX - cropLongAt.x, e.clientY - cropLongAt.y) > 10) cropClearLong();
+  if (cropObjDrag && e.pointerId === cropObjDrag.id) {
+    var wp = cropPos(e), o = cropObj(), d = cropObjDrag;
+    if (d.type === 'move') {
+      o.x = Math.round((d.orig.x + wp[0] - d.sx) * 10) / 10;
+      o.y = Math.round((d.orig.y + wp[1] - d.sy) * 10) / 10;
+    } else {
+      var nw = Math.min(2400, Math.max(120, d.orig.w + (wp[0] - d.sx)));
+      o.w = Math.round(nw * 10) / 10;
+      o.h = Math.round(nw * d.orig.h / d.orig.w * 10) / 10; // 等比缩放
+    }
+    scheduleCrop();
+    return;
+  }
   if (cropGesturing) {
     var list = cropPtrList(); if (list.length < 2) return;
     var mid = { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
@@ -2085,6 +2205,10 @@ function cropEnd(e) {
     }
     e.preventDefault(); delete cropPointers[e.pointerId];
     try { cropCv.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  cropClearLong();
+  if (cropObjDrag && (!e || e.pointerId === cropObjDrag.id)) {
+    cropObjDrag = null; redrawCrop(); saveCrop(); return;
   }
   if (cropGesturing) {
     if (cropPtrList().length < 2) { cropGesturing = false; cropG = null; saveCrop(); }
