@@ -220,9 +220,9 @@
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
   <div class="bar" id="toolbar" style="display:none">
-    <button id="penBtn" class="on">✏️</button>
+    <button id="penBtn">✏️</button>
     <button id="eraserBtn">🧽</button>
-    <button id="moveBtn">✋</button>
+    <button id="moveBtn" class="on">✋</button>
     <span class="vsep"></span>
     <button class="dot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
     <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
@@ -826,6 +826,8 @@ function relayoutKeepPlace() { // 开关白板/换边/窗口变化：保持当�
 
 function openPdf(source, key, label) {
   fileKey = key; pageNum = 1; zoom = 1; pages = [];
+  boardOpenedOnce = boardOn; // 分屏白板随 PDF 一起打开算首次打开
+  setMode(locked ? 'pen' : 'move'); // 打开 PDF 默认移动，防误写；锁定则笔
   $('ptitle').textContent = label;
   $('emptyBox').style.display = 'none';
   $('status').textContent = I18N[LANG].loading;
@@ -1014,6 +1016,7 @@ $('stageWrap').addEventListener('wheel', function (e) {
 
 /* 白板分屏：宽屏默认开，窄屏默认关；用户点按钮后以用户选择为准（本次会话） */
 var boardOn = window.innerWidth >= 900;
+var boardOpenedOnce = false; // 分屏草纸首次打开默认移动，之后开关保留当前工具
 /* 无限画布变换：屏幕(css px) = 世界 * k + (tx,ty)，k = (白板宽/1000) * view.s
    默认视图 s=1,tx=ty=0 时世界宽 1000 单位正好铺满白板 */
 var wbCssW = 0, wbCssH = 0, wbDpr = 1;
@@ -1103,7 +1106,11 @@ function setBoard(on) {
   }
   requestAnimationFrame(positionDock);
 }
-$('boardBtn').onclick = function () { setBoard(!boardOn); };
+$('boardBtn').onclick = function () {
+  var opening = !boardOn;
+  setBoard(opening);
+  if (opening && !boardOpenedOnce) { boardOpenedOnce = true; setMode(locked ? 'pen' : 'move'); }
+};
 function setSwap(left) {
   document.body.classList.toggle('board-left', left);
   $('swapBtn').classList.toggle('on', left);
@@ -1656,6 +1663,7 @@ function setLock(on) {
   $('wbHomeBtn').disabled = on;
   moveLast = null; wbPanning = false; wbPanLast = null;
   if (on && moveMode) setMode('pen'); // 锁定时自动切回笔
+  if (on && typeof cropOpen !== 'undefined' && cropOpen && cropMode === 'move') { cropMode = 'pen'; syncCropTools(); }
   applyLang(); // 更新锁图标/标题
   if (pdfDoc) updatePageBar(); else $('pageInput').disabled = false; // 锁定只锁移动/缩放，翻页照常
 }
@@ -1681,7 +1689,7 @@ window.addEventListener('resize', function () {
    截图字节不存（只存 rect+obj 几个数字），打开时按 rect 从 PDF 重新渲染贴回，
    内存里临时成图；旧版（无 obj）迁移为贴在画布顶部 */
 var cropByPage = {}, cropOpen = false, cropPage = 1, cropSheetId = null;
-var cropMode = 'pen', cropColor = '#1e40af';
+var cropMode = 'move', cropColor = '#1e40af'; // 打开草纸默认移动
 var cropCssW = 0, cropCssH = 0, cropDpr = 1, cropBgKey = '';
 var cropPointers = {}, cropDrawing = false, cropStroke = null, cropPress = null;
 var cropPanning = false, cropPanLast = null, cropGesturing = false, cropG = null;
@@ -1850,7 +1858,7 @@ function openCropSheet(pg, id) {
   if (!cropSheet()) return;
   d.cur = cropSheetId;
   cropOpen = true;
-  cropColor = color; cropMode = erase ? 'erase' : (moveMode ? 'move' : 'pen');
+  cropColor = color; cropMode = locked ? 'pen' : 'move'; // 打开框选题草纸默认移动，锁定则笔
   syncCropTools();
   cropObjSel = false; cropObjDrag = null;
   $('cropOverlay').classList.add('on');
@@ -2247,6 +2255,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
   collapseSide = ''; document.body.classList.remove('collapse-pdf', 'collapse-board'); // 纯白板无折叠
   document.body.classList.add('board-only', 'board-on', 'has-pdf');
   loadWb(); applyLang();
+  setMode(locked ? 'pen' : 'move'); // 纯白板打开默认移动
   $('emptyBox').style.display = 'none';
   $('boardWrap').classList.add('on');
   applyDock();
