@@ -30,8 +30,16 @@
   #startBtn{width:100%;padding:14px 0;border:0;border-radius:14px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-size:18px;font-weight:800;cursor:pointer}
   #startBtn:active{transform:scale(.98)}
   .ctl{position:fixed;z-index:6;bottom:calc(52px + env(safe-area-inset-bottom))}
-  #joy{left:calc(18px + env(safe-area-inset-left));width:112px;height:112px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,16,40,.35);backdrop-filter:blur(4px)}
-  #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(45,212,191,.75);transform:translate(-50%,-50%)}
+  #wheel{left:calc(16px + env(safe-area-inset-left));width:152px;height:152px;border-radius:50%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 6px 16px rgba(0,0,0,.45))}
+  #wheel.held{cursor:grabbing}
+  #wheel svg{width:100%;height:100%;display:block;overflow:visible}
+  #wheel .rim{fill:rgba(10,16,40,.5);stroke:rgba(230,244,255,.85);stroke-width:13}
+  #wheel.held .rim{stroke:#2dd4bf}
+  #wheel .spoke{stroke:rgba(230,244,255,.85);stroke-width:11;stroke-linecap:round}
+  #wheel.held .spoke{stroke:#2dd4bf}
+  #wheel .hub{fill:rgba(10,16,40,.85);stroke:rgba(45,212,191,.8);stroke-width:3}
+  #wheel .mark{fill:#facc15}
+  #wheel .hubArrow{fill:#2dd4bf;font-size:17px;font-weight:800;text-anchor:middle}
   #btns{right:calc(16px + env(safe-area-inset-right));display:grid;grid-template-columns:56px 84px;grid-template-rows:56px 84px;gap:10px;align-items:end;justify-items:end}
   .hbtn{border-radius:50%;border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:800;cursor:pointer;backdrop-filter:blur(4px)}
   .hbtn:active{transform:scale(.93)}
@@ -47,7 +55,19 @@
 <div id="msg"></div>
 <div class="corner l"><a class="cbtn" href="games.html" title="Back">‹</a><button class="cbtn" id="pauseBtn" title="Pause">⏸</button></div>
 <div class="corner r"><button class="cbtn" id="muteBtn">🔊</button><button class="cbtn" id="langBtn" style="font-size:13px;font-weight:700">EN</button><button class="cbtn" id="fsBtn">⛶</button></div>
-<div class="ctl" id="joy"><div id="joyKnob"></div></div>
+<div class="ctl" id="wheel" role="slider" aria-label="Steering wheel" aria-valuemin="-135" aria-valuemax="135" aria-valuenow="0">
+  <svg viewBox="0 0 152 152" aria-hidden="true">
+    <g id="wheelRotor">
+      <circle class="rim" cx="76" cy="76" r="64"/>
+      <line class="spoke" x1="76" y1="76" x2="16" y2="70"/>
+      <line class="spoke" x1="76" y1="76" x2="136" y2="70"/>
+      <line class="spoke" x1="76" y1="76" x2="76" y2="138"/>
+      <path class="mark" d="M76 2 L86 20 L66 20 Z"/>
+    </g>
+    <circle class="hub" cx="76" cy="76" r="24"/>
+    <text class="hubArrow" x="76" y="83">▲</text>
+  </svg>
+</div>
 <div class="ctl" id="btns">
   <button class="hbtn" id="btnLob"></button>
   <button class="hbtn" id="btnSlice"></button>
@@ -72,9 +92,9 @@
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var STR = {
   zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，球到身边按键击球，方向键瞄准落点。',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
-    hint:'摇杆/方向键移动 · A/空格击球 · B挑高 · X切削 · 方向瞄准',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',paused:'已暂停'},
+    hint:'按住方向盘跑动，左右转方向 · A/空格击球 · B挑高 · X切削',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',paused:'已暂停'},
   en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Move into position, press hit as the ball arrives, aim with direction.',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
-    hint:'Stick/arrows move · A/Space hit · B lob · X slice · direction aims',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',paused:'Paused'}
+    hint:'Hold the wheel to run, turn to steer · A/Space hit · B lob · X slice',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',paused:'Paused'}
 };
 function t(k){return STR[LANG][k]}
 function $(id){return document.getElementById(id)}
@@ -85,6 +105,14 @@ function lerp(a,b,f){return a+(b-a)*f}
 var COURT={halfLen:11.885,singles:4.115,doubles:5.485,service:6.4,netH:0.95};
 var GRAV=16,DRAG_K=0.0085,MAGNUS_K=0.15;
 var SPIN_RATE={top:1.0,slice:-0.95,lob:0.35};
+/* Kid-friendly bounce: strong court friction cuts horizontal pace after the
+   first landing, while enough vertical rebound remains to react. The launch
+   solver still targets that first landing, so its accuracy is unchanged. */
+var BOUNCE={
+  top:{horizontal:0.70,vertical:0.60,spin:0.70},
+  slice:{horizontal:0.76,vertical:0.34,spin:0.25},
+  lob:{horizontal:0.66,vertical:0.74,spin:0.55}
+};
 var DIFF={
   easy:{aiSpeed:4.1,react:0.42,err:0.85,aimErr:0.8,serveSpeed:10.5,quality:0.48,posErr:1.05},
   normal:{aiSpeed:4.45,react:0.24,err:0.68,aimErr:0.6,serveSpeed:12,quality:0.62,posErr:0.8},
@@ -247,10 +275,12 @@ function tryHit(who,kind){
     aimY=-ss*rr(7.8,11.0)+gauss()*((1-q)*2.2+fatigue*1.3);
   }
   aimY=clamp(aimY,-11.2,11.2);if((aimY>0)===(ss>0))aimY=-ss*8.5;
-  var speed=kind==='lob'?9.2:kind==='slice'?9.6:13.5*(0.75+0.35*q); if(who==='ai'||S.bot)speed*=1.18;
-  if(who==='ai')speed*=0.92;
   var volley=Math.abs(p.y)<3.2;
-  if(volley)speed*=1.08;
+  // ball speeds aligned with 2D tennisgame.html doHit()
+  var speed=kind==='lob'?9.2:kind==='slice'?9.6:volley?(who==='ai'?13.2:13.5)
+    :who==='ai'?rr(11.8,13.5)+(S.diff==='hard'?1.1:0):13.5;
+  speed*=(0.90+0.20*q)*(stroke==='back'?0.94:1)
+        *(1+Math.min(Math.max(S.rallyHits-4,0),20)*0.045)*(0.74+0.34*bal);
   b.isServe=false;
   launch(who,aimX,aimY,speed,kind==='lob'?1.6:kind==='slice'?0.12:0.3,kind==='hit'?'top':kind);
   sfxHit(q,kind);
@@ -274,7 +304,7 @@ function strikeServe(who,q){
   var tx=(deuce?-1:1)*ss*rr(0.6,2.9)+gauss()*(1-q)*1.6;
   var ty=-ss*rr(3.4,5.9)+gauss()*(1-q)*1.8;
   if(who==='you'&&!S.bot)tx=clamp(tx+input.x*1.2,-4.6,4.6);
-  var speed=(who==='ai'?DIFF[S.diff].serveSpeed:14.5)*(S.serveNum===2?0.78:1)*(0.8+0.25*q);
+  var speed=(who==='ai'?DIFF[S.diff].serveSpeed*(S.serveNum===1?1:0.8):(S.serveNum===1?14.5:11.5))*(0.86+0.26*q); // aligned with 2D
   S.mode='rally';b.isServe=true;
   launch(who,tx,ty,speed,0.06,'top');
   sfxHit(q,'hit');
@@ -394,10 +424,11 @@ function updateBall(dt){
   }
 }
 function bounceBall(){
-  var b=S.ball;
-  if(b.spin==='slice'){b.vz=Math.abs(b.vz)*0.34;b.vx*=0.99;b.vy*=0.99;b.spinRate=0.25}
-  else if(b.spin==='lob'){b.vz=Math.abs(b.vz)*0.78;b.vx*=0.86;b.vy*=0.86;b.spinRate*=0.6}
-  else{b.vz=Math.abs(b.vz)*0.62;b.vx*=0.96;b.spinRate*=0.75}
+  var b=S.ball,cfg=BOUNCE[b.spin]||BOUNCE.top;
+  b.vz=Math.abs(b.vz)*cfg.vertical;
+  b.vx*=cfg.horizontal;b.vy*=cfg.horizontal;
+  b.sideSpin*=cfg.horizontal;
+  b.spinRate=b.spin==='slice'?cfg.spin:b.spinRate*cfg.spin;
 }
 
 /* ================= Three.js scene ================= */
@@ -560,6 +591,77 @@ function buildPlayer(p){
   p.parts={root:root,hips:hips,torso:torsoG,head:headG,armL:armL,armR:armR,legL:legL,legR:legR,racket:racket,blob:blob};
   return root;
 }
+
+/* ===== CMU mocap blend =====
+   Motion data derived from CMU Graphics Lab Motion Capture Database
+   (mocap.cs.cmu.edu, NSF EIA-0196217): subject 124 baseball swing/pitch
+   retargeted as forehand/backhand(mirrored)/serve. CMU has no tennis
+   trials; these are the closest real swing motions. */
+var MOCAP={"fore":[[-0.55,0.0,-1.0,0.0,0.0,-0.98,-0.02,-0.22,-0.07,0.8,0.6,-0.79,-0.53,-0.32,0.26,0.2,0.94,0.54,-0.32,0.78,-0.17,-0.96,0.24,-0.06,-0.86,0.51,-0.26,-0.9,-0.34,0.05,-0.79,0.61,-0.15,-0.91,-0.38],[-0.5,0.0,-1.0,0.0,0.03,-0.98,-0.03,-0.21,-0.05,0.77,0.63,-0.78,-0.56,-0.28,0.27,0.3,0.91,0.37,-0.35,0.84,-0.25,-0.95,0.19,-0.06,-0.86,0.51,-0.26,-0.92,-0.31,-0.07,-0.61,0.75,-0.29,-0.87,-0.38],[-0.45,0.01,-1.0,-0.0,0.05,-0.98,-0.03,-0.2,-0.04,0.75,0.66,-0.77,-0.59,-0.24,0.28,0.41,0.86,0.23,-0.38,0.88,-0.32,-0.93,0.14,-0.07,-0.86,0.51,-0.26,-0.93,-0.27,-0.14,-0.5,0.84,-0.38,-0.85,-0.36],[-0.4,0.01,-1.0,-0.01,0.07,-0.98,-0.03,-0.19,-0.02,0.74,0.67,-0.74,-0.64,-0.17,0.28,0.53,0.78,0.11,-0.41,0.9,-0.37,-0.92,0.1,-0.09,-0.87,0.49,-0.26,-0.94,-0.24,-0.1,-0.52,0.82,-0.39,-0.86,-0.32],[-0.35,0.02,-0.99,-0.0,0.1,-0.98,-0.04,-0.18,-0.01,0.74,0.67,-0.7,-0.69,-0.06,0.27,0.66,0.68,0.01,-0.41,0.91,-0.4,-0.91,0.09,-0.12,-0.88,0.46,-0.28,-0.94,-0.21,0.02,-0.65,0.71,-0.31,-0.9,-0.27],[-0.3,0.02,-0.98,0.01,0.18,-0.98,-0.08,-0.15,0.01,0.77,0.64,-0.62,-0.74,0.1,0.23,0.78,0.53,-0.06,-0.38,0.92,-0.4,-0.9,0.13,-0.15,-0.89,0.43,-0.33,-0.92,-0.19,0.17,-0.78,0.54,-0.17,-0.94,-0.23],[-0.25,0.01,-0.91,0.03,0.33,-0.96,-0.17,-0.06,0.04,0.81,0.58,-0.41,-0.75,0.32,0.11,0.89,0.35,-0.02,-0.3,0.92,-0.3,-0.88,0.24,-0.18,-0.9,0.39,-0.41,-0.88,-0.18,0.29,-0.85,0.4,-0.03,-0.97,-0.19],[-0.2,0.01,-0.77,0.04,0.55,-0.87,-0.31,0.15,0.07,0.86,0.49,-0.03,-0.71,0.46,-0.06,0.93,0.24,0.21,-0.15,0.79,-0.01,-0.79,0.31,-0.2,-0.92,0.34,-0.54,-0.8,-0.16,0.39,-0.86,0.3,0.05,-0.98,-0.16],[-0.15,0.0,-0.53,0.05,0.77,-0.66,-0.46,0.41,0.09,0.91,0.4,0.41,-0.61,0.37,-0.1,0.86,0.28,0.47,-0.01,0.38,0.37,-0.62,0.17,-0.21,-0.93,0.29,-0.68,-0.7,-0.11,0.48,-0.84,0.22,0.09,-0.98,-0.15],[-0.1,-0.0,-0.31,0.05,0.92,-0.37,-0.57,0.63,0.09,0.93,0.36,0.67,-0.54,0.09,0.15,0.64,0.33,0.48,-0.11,-0.17,0.54,-0.53,-0.17,-0.22,-0.95,0.22,-0.77,-0.62,-0.04,0.53,-0.84,0.13,0.1,-0.98,-0.16],[-0.05,-0.0,-0.17,0.04,0.98,-0.1,-0.62,0.73,0.1,0.92,0.37,0.69,-0.52,-0.04,0.53,0.24,0.18,0.27,-0.43,-0.53,0.51,-0.56,-0.42,-0.23,-0.96,0.16,-0.8,-0.59,-0.0,0.53,-0.84,0.08,0.08,-0.98,-0.18],[0.0,-0.01,-0.11,0.02,0.99,0.13,-0.63,0.74,0.15,0.89,0.41,0.68,-0.36,0.01,0.75,-0.08,-0.11,0.14,-0.65,-0.67,0.58,-0.44,-0.48,-0.28,-0.95,0.12,-0.79,-0.61,0.01,0.53,-0.85,0.06,0.04,-0.98,-0.2],[0.05,-0.01,-0.04,0.02,0.99,0.34,-0.6,0.68,0.23,0.87,0.41,0.76,0.0,-0.04,0.74,-0.08,-0.43,0.14,-0.65,-0.74,0.71,-0.05,-0.44,-0.34,-0.93,0.11,-0.76,-0.65,0.01,0.53,-0.85,0.04,-0.01,-0.97,-0.23],[0.1,-0.01,0.07,0.03,0.99,0.56,-0.53,0.59,0.3,0.88,0.35,0.71,0.34,-0.3,0.54,0.01,-0.7,0.1,-0.54,-0.81,0.68,0.41,-0.37,-0.4,-0.91,0.11,-0.7,-0.7,0.04,0.53,-0.85,-0.02,-0.06,-0.96,-0.26],[0.15,-0.0,0.21,0.05,0.96,0.74,-0.42,0.47,0.33,0.9,0.24,0.39,0.5,-0.55,0.16,-0.06,-0.83,-0.05,-0.45,-0.86,0.48,0.74,-0.24,-0.43,-0.9,0.12,-0.63,-0.77,0.08,0.52,-0.85,-0.09,-0.11,-0.95,-0.27],[0.2,-0.0,0.36,0.07,0.92,0.86,-0.3,0.36,0.3,0.94,0.12,-0.07,0.53,-0.68,-0.23,-0.3,-0.77,-0.26,-0.43,-0.83,0.3,0.92,-0.09,-0.42,-0.89,0.15,-0.54,-0.82,0.13,0.49,-0.85,-0.16,-0.16,-0.95,-0.26],[0.25,0.0,0.48,0.09,0.87,0.93,-0.17,0.27,0.24,0.96,0.02,-0.41,0.48,-0.72,-0.44,-0.57,-0.57,-0.44,-0.46,-0.74,0.22,0.97,0.02,-0.39,-0.9,0.17,-0.44,-0.88,0.17,0.47,-0.85,-0.22,-0.19,-0.95,-0.24],[0.3,0.0,0.57,0.1,0.81,0.97,-0.06,0.19,0.19,0.98,-0.07,-0.53,0.38,-0.74,-0.46,-0.77,-0.36,-0.53,-0.52,-0.65,0.21,0.97,0.07,-0.35,-0.92,0.18,-0.36,-0.91,0.18,0.44,-0.85,-0.27,-0.21,-0.95,-0.22],[0.35,0.01,0.63,0.11,0.77,0.99,0.01,0.15,0.15,0.98,-0.14,-0.47,0.3,-0.81,-0.42,-0.87,-0.22,-0.57,-0.58,-0.57,0.23,0.97,0.04,-0.32,-0.93,0.18,-0.32,-0.93,0.18,0.43,-0.85,-0.31,-0.22,-0.95,-0.22],[0.4,0.01,0.65,0.11,0.75,0.99,0.04,0.15,0.14,0.97,-0.19,-0.31,0.23,-0.9,-0.39,-0.9,-0.17,-0.6,-0.64,-0.48,0.26,0.95,-0.08,-0.31,-0.94,0.16,-0.31,-0.94,0.16,0.43,-0.83,-0.35,-0.21,-0.95,-0.23],[0.45,0.01,0.64,0.12,0.76,0.98,0.04,0.2,0.15,0.96,-0.24,-0.08,0.17,-0.94,-0.38,-0.9,-0.21,-0.6,-0.68,-0.41,0.27,0.91,-0.24,-0.33,-0.94,0.13,-0.34,-0.93,0.13,0.44,-0.81,-0.38,-0.19,-0.94,-0.27],[0.5,0.01,0.61,0.13,0.78,0.96,0.04,0.28,0.17,0.95,-0.27,0.23,0.1,-0.9,-0.33,-0.88,-0.31,-0.59,-0.71,-0.38,0.28,0.86,-0.41,-0.34,-0.94,0.09,-0.4,-0.91,0.1,0.46,-0.79,-0.4,-0.15,-0.93,-0.32],[0.55,0.01,0.57,0.14,0.81,0.93,0.03,0.37,0.2,0.93,-0.3,0.61,0.01,-0.79,-0.23,-0.87,-0.44,-0.57,-0.72,-0.4,0.28,0.78,-0.55,-0.34,-0.94,0.05,-0.5,-0.86,0.08,0.48,-0.78,-0.41,-0.12,-0.93,-0.36]],"serve":[[-0.7,0.0,-1.0,-0.03,0.0,-0.98,-0.15,0.09,-0.14,0.95,-0.28,0.35,-0.78,0.52,0.23,-0.0,0.97,0.86,-0.15,0.49,0.43,-0.12,0.9,0.18,-0.93,0.34,0.01,-0.79,-0.62,-0.09,0.46,0.88,-0.07,-0.27,0.96],[-0.65,-0.0,-1.0,-0.05,0.0,-0.98,-0.17,0.09,-0.16,0.95,-0.26,0.3,-0.63,0.67,0.18,-0.06,0.97,0.84,0.03,0.52,0.5,0.05,0.85,0.14,-0.93,0.35,-0.0,-0.79,-0.62,-0.04,0.45,0.89,-0.03,-0.12,0.98],[-0.6,-0.01,-1.0,-0.06,0.02,-0.98,-0.19,0.1,-0.18,0.95,-0.24,0.11,-0.47,0.75,0.0,-0.07,0.9,0.83,0.19,0.5,0.56,0.21,0.79,0.11,-0.93,0.35,-0.03,-0.78,-0.62,0.03,0.42,0.9,0.03,-0.04,0.99],[-0.55,-0.01,-1.0,-0.06,0.06,-0.97,-0.19,0.14,-0.18,0.96,-0.2,-0.19,-0.41,0.56,-0.3,-0.11,0.59,0.84,0.32,0.41,0.6,0.34,0.71,0.08,-0.93,0.35,-0.06,-0.78,-0.62,0.12,0.38,0.91,0.11,-0.03,0.99],[-0.5,-0.01,-0.99,-0.03,0.11,-0.97,-0.18,0.18,-0.16,0.97,-0.16,-0.32,-0.42,0.01,-0.47,-0.17,-0.02,0.85,0.42,0.27,0.65,0.43,0.6,0.05,-0.93,0.35,-0.12,-0.78,-0.61,0.22,0.3,0.92,0.2,-0.08,0.97],[-0.45,-0.01,-0.98,0.0,0.18,-0.96,-0.17,0.21,-0.12,0.98,-0.11,-0.12,-0.37,-0.57,-0.34,-0.12,-0.62,0.86,0.46,0.12,0.72,0.47,0.48,0.02,-0.93,0.35,-0.18,-0.78,-0.6,0.33,0.21,0.91,0.28,-0.17,0.94],[-0.4,-0.01,-0.96,0.04,0.26,-0.96,-0.15,0.24,-0.08,0.99,-0.06,0.14,-0.23,-0.88,-0.17,0.06,-0.91,0.88,0.44,-0.04,0.81,0.45,0.33,-0.02,-0.93,0.35,-0.24,-0.77,-0.59,0.42,0.11,0.89,0.34,-0.29,0.88],[-0.35,-0.01,-0.93,0.08,0.34,-0.95,-0.12,0.27,-0.02,1.0,-0.03,0.18,-0.13,-0.96,-0.18,0.23,-0.93,0.89,0.36,-0.21,0.89,0.37,0.16,-0.06,-0.93,0.35,-0.3,-0.76,-0.57,0.51,-0.01,0.84,0.38,-0.42,0.81],[-0.3,-0.01,-0.89,0.11,0.42,-0.95,-0.1,0.31,0.03,1.0,-0.01,0.01,-0.13,-0.95,-0.36,0.34,-0.81,0.87,0.23,-0.38,0.93,0.26,-0.03,-0.09,-0.94,0.34,-0.37,-0.75,-0.55,0.59,-0.14,0.78,0.4,-0.55,0.71],[-0.25,-0.02,-0.85,0.13,0.51,-0.93,-0.06,0.35,0.08,1.0,0.0,-0.28,-0.16,-0.88,-0.57,0.44,-0.6,0.8,0.07,-0.54,0.93,0.12,-0.23,-0.13,-0.94,0.31,-0.45,-0.72,-0.53,0.65,-0.26,0.69,0.39,-0.68,0.6],[-0.2,-0.02,-0.79,0.14,0.59,-0.91,-0.03,0.41,0.12,0.99,0.0,-0.57,-0.15,-0.74,-0.68,0.57,-0.32,0.67,-0.12,-0.68,0.86,-0.04,-0.42,-0.18,-0.94,0.29,-0.54,-0.67,-0.5,0.69,-0.37,0.6,0.35,-0.78,0.5],[-0.15,-0.03,-0.71,0.16,0.67,-0.87,-0.0,0.48,0.15,0.99,-0.01,-0.78,-0.11,-0.53,-0.67,0.69,-0.07,0.5,-0.32,-0.75,0.74,-0.2,-0.59,-0.24,-0.93,0.26,-0.64,-0.61,-0.45,0.72,-0.43,0.54,0.28,-0.84,0.45],[-0.1,-0.04,-0.6,0.2,0.75,-0.78,0.03,0.59,0.19,0.98,-0.04,-0.8,-0.04,-0.23,-0.57,0.79,0.05,0.31,-0.52,-0.75,0.58,-0.35,-0.7,-0.31,-0.92,0.22,-0.73,-0.54,-0.38,0.75,-0.43,0.49,0.2,-0.86,0.46],[-0.05,-0.06,-0.39,0.25,0.84,-0.58,0.08,0.73,0.25,0.95,-0.11,-0.49,0.05,0.1,-0.43,0.84,0.04,0.17,-0.69,-0.67,0.46,-0.45,-0.76,-0.38,-0.9,0.19,-0.82,-0.48,-0.26,0.8,-0.38,0.44,0.15,-0.86,0.47],[0.0,-0.07,-0.1,0.27,0.89,-0.25,0.14,0.86,0.33,0.9,-0.22,-0.19,0.01,0.37,-0.43,0.79,-0.03,0.12,-0.81,-0.55,0.4,-0.5,-0.76,-0.41,-0.9,0.15,-0.88,-0.43,-0.1,0.87,-0.33,0.32,0.15,-0.89,0.39],[0.05,-0.08,0.19,0.25,0.9,0.14,0.17,0.88,0.43,0.81,-0.35,-0.19,-0.19,0.52,-0.51,0.59,-0.09,0.12,-0.89,-0.39,0.39,-0.57,-0.7,-0.36,-0.92,0.11,-0.91,-0.35,0.08,0.9,-0.35,0.16,0.14,-0.94,0.24],[0.1,-0.07,0.39,0.2,0.88,0.46,0.16,0.82,0.52,0.7,-0.46,-0.06,-0.34,0.46,-0.32,0.23,-0.19,0.04,-0.94,-0.16,0.36,-0.68,-0.6,-0.26,-0.95,0.07,-0.92,-0.29,0.23,0.89,-0.43,0.05,0.12,-0.98,0.12],[0.15,-0.05,0.5,0.17,0.85,0.64,0.1,0.74,0.59,0.6,-0.53,0.38,-0.39,0.28,0.12,-0.23,-0.3,-0.12,-0.94,0.07,0.25,-0.78,-0.53,-0.17,-0.98,0.04,-0.91,-0.28,0.3,0.85,-0.51,-0.01,0.12,-0.99,0.1],[0.2,-0.01,0.57,0.16,0.8,0.73,0.03,0.67,0.62,0.5,-0.59,0.59,-0.45,0.27,0.26,-0.62,-0.19,-0.29,-0.91,0.23,0.07,-0.83,-0.51,-0.15,-0.98,0.06,-0.88,-0.32,0.33,0.8,-0.58,-0.06,0.12,-0.98,0.12],[0.25,0.01,0.66,0.16,0.72,0.78,-0.09,0.59,0.62,0.44,-0.65,0.42,-0.49,0.41,0.09,-0.79,0.11,-0.42,-0.85,0.28,-0.14,-0.82,-0.51,-0.2,-0.96,0.13,-0.85,-0.36,0.38,0.75,-0.64,-0.13,0.11,-0.99,0.11],[0.3,0.03,0.75,0.14,0.64,0.82,-0.2,0.52,0.59,0.4,-0.7,0.2,-0.38,0.32,-0.12,-0.76,0.23,-0.53,-0.79,0.27,-0.33,-0.75,-0.53,-0.26,-0.93,0.23,-0.8,-0.32,0.47,0.68,-0.7,-0.19,0.09,-0.99,0.09],[0.35,0.04,0.81,0.13,0.57,0.84,-0.27,0.46,0.55,0.39,-0.74,0.06,-0.09,0.15,-0.28,-0.63,0.25,-0.63,-0.73,0.23,-0.47,-0.64,-0.57,-0.31,-0.88,0.34,-0.74,-0.22,0.6,0.62,-0.74,-0.24,0.08,-0.99,0.06],[0.4,0.05,0.84,0.13,0.53,0.86,-0.29,0.42,0.51,0.41,-0.75,0.13,0.2,0.36,-0.3,-0.52,0.47,-0.71,-0.67,0.19,-0.56,-0.51,-0.63,-0.32,-0.83,0.45,-0.66,-0.09,0.72,0.57,-0.77,-0.28,0.06,-1.0,0.04],[0.45,0.06,0.84,0.14,0.52,0.88,-0.28,0.4,0.48,0.44,-0.76,0.48,0.32,0.82,-0.13,-0.56,0.82,-0.77,-0.61,0.16,-0.62,-0.37,-0.69,-0.28,-0.8,0.53,-0.58,0.04,0.82,0.53,-0.78,-0.33,0.06,-1.0,0.01]]};
+var _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_v3=new THREE.Vector3();
+var _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_m1=new THREE.Matrix4();
+var DOWN=new THREE.Vector3(0,-1,0);
+function mocapSample(clip,t,mirror){
+  var a=clip[0],b=clip[clip.length-1];
+  if(t<=a[0])b=a; else if(t>=b[0])a=b;
+  else for(var i=0;i<clip.length-1;i++){if(t>=clip[i][0]&&t<=clip[i+1][0]){a=clip[i];b=clip[i+1];break}}
+  var f=(b[0]-a[0])>1e-6?(t-a[0])/(b[0]-a[0]):0,out=[];
+  for(var j=0;j<a.length;j++)out.push(a[j]+(b[j]-a[j])*f);
+  if(mirror){
+    var swap=[[11,17],[14,20],[23,29],[26,32]];
+    swap.forEach(function(pr){for(var k=0;k<3;k++){var tmp=out[pr[0]+k];out[pr[0]+k]=out[pr[1]+k];out[pr[1]+k]=tmp}});
+  }
+  // model local +x is character's left (root rotated PI), mocap right maps to -x
+  for(var j2=2;j2<out.length;j2+=3)out[j2]=-out[j2];
+  return out;
+}
+function basisQuat(rx,ry,rz,ux,uy,uz,out){
+  _v1.set(rx,ry,rz).normalize();_v2.set(ux,uy,uz).normalize();
+  _v3.crossVectors(_v1,_v2).normalize();          // forward
+  _v1.crossVectors(_v2,_v3).normalize();          // right (orthonormal)
+  _m1.makeBasis(_v1,_v2,_v3);out.setFromRotationMatrix(_m1);return out;
+}
+function aimQuat(dx,dy,dz,out){
+  _v1.set(dx,dy,dz).normalize();out.setFromUnitVectors(DOWN,_v1);return out;
+}
+function blendTo(obj,target,w){obj.quaternion.slerp(target,w)}
+function applyMocap(p,s){
+  var kind=p.swingKind,mirror=false,clip;
+  if(kind==='serve')clip=MOCAP.serve;
+  else{clip=MOCAP.fore;mirror=(p.stroke==='back')}
+  var pre=-clip[0][0],post=clip[clip.length-1][0];
+  var t=s<0.38?-pre*(1-s/0.38):post*(s-0.38)/0.62;
+  var k=mocapSample(clip,t,mirror);
+  var w=0.88*Math.pow(Math.sin(Math.PI*clamp(s,0,1)),0.65);
+  if(kind==='slice'||kind==='lob')w*=0.55;
+  if(w<0.01)return;
+  var q=p.parts;
+  q.hips.position.y+=(0.98+k[1]-q.hips.position.y)*w;
+  // hips + torso basis
+  var hipQ=basisQuat(k[2],k[3],k[4],k[8],k[9],k[10],new THREE.Quaternion());
+  blendTo(q.hips,hipQ,w*0.8);
+  var torsoQ=basisQuat(k[5],k[6],k[7],k[8],k[9],k[10],new THREE.Quaternion());
+  _q1.copy(hipQ).invert().multiply(torsoQ);
+  blendTo(q.torso,_q1,w);
+  // arms: shoulder aim in root space, elbow relative to shoulder
+  [[q.armR,11,14],[q.armL,17,20]].forEach(function(cfg){
+    var uaQ=aimQuat(k[cfg[1]],k[cfg[1]+1],k[cfg[1]+2],new THREE.Quaternion());
+    _q1.copy(torsoQ).invert().multiply(uaQ);
+    blendTo(cfg[0].sh,_q1,w);
+    var faQ=aimQuat(k[cfg[2]],k[cfg[2]+1],k[cfg[2]+2],new THREE.Quaternion());
+    _q2.copy(uaQ).invert().multiply(faQ);
+    blendTo(cfg[0].el,_q2,w);
+  });
+  // legs: thigh relative hips, shin relative thigh; lower weight keeps run cycle
+  [[q.legR,23,26],[q.legL,29,32]].forEach(function(cfg){
+    var thQ=aimQuat(k[cfg[1]],k[cfg[1]+1],k[cfg[1]+2],new THREE.Quaternion());
+    _q1.copy(hipQ).invert().multiply(thQ);
+    blendTo(cfg[0].hip,_q1,w*0.65);
+    var shQ=aimQuat(k[cfg[2]],k[cfg[2]+1],k[cfg[2]+2],new THREE.Quaternion());
+    _q2.copy(thQ).invert().multiply(shQ);
+    blendTo(cfg[0].knee,_q2,w*0.65);
+  });
+}
 function easeOut(x){return 1-Math.pow(1-x,3)}
 function posePlayer(p,dt,faceSign){
   var q=p.parts,speed=Math.hypot(p.vx,p.vy);
@@ -636,6 +738,7 @@ function posePlayer(p,dt,faceSign){
       }
     }
   }
+  if(p.swing>=0)applyMocap(p,p.swing);
 }
 
 /* ================= input ================= */
@@ -675,18 +778,52 @@ function readInput(){
   var m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
   input.x=x;input.y=y;
 }
-// touch joystick
+// steering wheel (touch/mouse): hold to run forward, drag left/right to
+// turn the heading like a car. Heading 0 = up-court (toward the net);
+// +/-135deg lets you run sideways or back diagonally. Release: throttle
+// decays (player slows to a stop) and the wheel springs back to centre.
+var steer={angle:0,target:0,throttle:0,held:false,pointerId:null,startX:0,startTarget:0};
+var STEER_MAX=2.36; // 135 degrees
+function steerUpdate(dt){
+  if(!steer.held)steer.target=0;
+  var k=1-Math.pow(0.0001,dt); // fast, smooth follow
+  steer.angle+=(steer.target-steer.angle)*k;
+  if(Math.abs(steer.angle)<0.001&&!steer.held)steer.angle=0;
+  steer.throttle=clamp(steer.throttle+(steer.held?6:-4.5)*dt,0,1);
+  joyVec.x=Math.sin(steer.angle)*steer.throttle;
+  joyVec.y=-Math.cos(steer.angle)*steer.throttle;
+  var deg=steer.angle*180/Math.PI;
+  $('wheelRotor').setAttribute('transform','rotate('+deg.toFixed(1)+' 76 76)');
+  $('wheel').setAttribute('aria-valuenow',Math.round(deg));
+}
 (function(){
-  var joy=$('joy'),knob=$('joyKnob'),id=null;
-  function setKnob(dx,dy){knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))'}
-  joy.addEventListener('pointerdown',function(e){id=e.pointerId;joy.setPointerCapture(id);move(e);audioInit()});
-  joy.addEventListener('pointermove',function(e){if(e.pointerId===id)move(e)});
-  function end(e){if(e.pointerId===id){id=null;joyVec.x=joyVec.y=0;setKnob(0,0)}}
-  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
-  function move(e){var r=joy.getBoundingClientRect();
-    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-    var m=Math.hypot(dx,dy),max=42;if(m>max){dx*=max/m;dy*=max/m}
-    joyVec.x=dx/max;joyVec.y=dy/max;setKnob(dx,dy);}
+  var el=$('wheel');
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault();audioInit();
+    if(steer.held)return;
+    steer.held=true;steer.pointerId=e.pointerId;
+    try{el.setPointerCapture(e.pointerId)}catch(err){}
+    el.classList.add('held');
+    var r=el.getBoundingClientRect(),cx=r.left+r.width/2;
+    // grabbing the left/right side of the wheel steers that way at once;
+    // grabbing the middle/top goes straight. Then drag to adjust.
+    steer.startTarget=clamp((e.clientX-cx)/(r.width/2),-1,1)*1.9;
+    steer.startX=e.clientX;
+    steer.target=steer.startTarget;
+  });
+  el.addEventListener('pointermove',function(e){
+    if(!steer.held||e.pointerId!==steer.pointerId)return;
+    e.preventDefault();
+    steer.target=clamp(steer.startTarget+(e.clientX-steer.startX)*0.011,-STEER_MAX,STEER_MAX);
+  });
+  function release(e){
+    if(!steer.held||e.pointerId!==steer.pointerId)return;
+    steer.held=false;steer.pointerId=null;
+    el.classList.remove('held');
+  }
+  el.addEventListener('pointerup',release);
+  el.addEventListener('pointercancel',release);
+  el.addEventListener('contextmenu',function(e){e.preventDefault()});
   [['btnHit','hit'],['btnLob','lob'],['btnSlice','slice']].forEach(function(cfg){
     $(cfg[0]).addEventListener('pointerdown',function(e){e.preventDefault();pressHit(cfg[1])});
   });
@@ -780,6 +917,7 @@ function step(dt){
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min((now-lastT)/1000,0.05);lastT=now;
+  steerUpdate(dt);
   step(dt);
   renderer.render(scene,camera);
 }
@@ -788,9 +926,16 @@ applyLang();
 resetPositions();
 requestAnimationFrame(frame);
 /* test hook: ?test=1 auto-plays bot vs AI; __T3.sim(seconds) fast-forwards */
-window.__T3={S:S,step:step,startMatch:startMatch,
+window.__T3={S:S,step:step,startMatch:startMatch,steer:steer,steerUpdate:steerUpdate,
+  pose:function(kind,stroke,s){S.mode='rally';S.paused=true;var p=S.you;p.x=0;p.y=10.8;p.vx=p.vy=0;
+    p.swing=s;p.swingKind=kind;p.stroke=stroke;posePlayer(p,0,1);posePlayer(S.ai,0,-1);camera.position.set(0,6.3,19.8);camera.lookAt(0,0.9,-5.5);
+    renderer.render(scene,camera);return 'posed'},
   sim:function(seconds){var n=Math.round(seconds*60);for(var i=0;i<n;i++)step(1/60);
     return{mode:S.mode,pts:S.pts,games:S.games,points:S.pointsPlayed,stats:S.stats,server:S.server}}};
+var poseM=location.search.match(/pose=(fore|back|serve)/);
+if(poseM){$('menu').style.display='none';
+  if(poseM[1]==='serve')window.__T3.pose('serve','fore',0.38);
+  else window.__T3.pose('hit',poseM[1],0.38);}
 if(/[?&]test=1/.test(location.search)){S.bot=true;$('menu').style.display='none';startMatch();
   var simM=location.search.match(/sim=(\d+)/);
   if(simM){var res=window.__T3.sim(parseInt(simM[1],10));document.title='SIM '+JSON.stringify(res);
