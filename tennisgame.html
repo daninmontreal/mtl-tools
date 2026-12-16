@@ -76,6 +76,21 @@
     font-size: 19px; font-weight: 800; color: #06202b; touch-action: manipulation;
     background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 26px rgba(45,212,191,.4); }
   #startBtn:active { transform: scale(.97); }
+  .onlineBox { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(45,212,191,.3); }
+  .onlineTitle { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+  .onlineBtn { width: 100%; padding: 11px 0; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700;
+    border: 1px solid rgba(45,212,191,.55); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
+  .onlineBtn:active { transform: scale(.97); }
+  #roomCode { font-size: 40px; font-weight: 800; letter-spacing: 10px; color: #5eead4; min-height: 0; }
+  #roomCode:not(:empty) { margin: 8px 0 2px; }
+  .joinRow { display: flex; gap: 10px; margin-top: 10px; }
+  #joinCode { flex: 1; min-width: 0; padding: 11px 0; border-radius: 12px; text-align: center; font-size: 20px;
+    font-weight: 800; letter-spacing: 6px; color: #fff; background: rgba(10,16,40,.6);
+    border: 1px solid rgba(45,212,191,.55); outline: none; }
+  .joinRow .onlineBtn { flex: 1; width: auto; }
+  #onlineMsg { font-size: 13px; color: rgba(230,244,255,.85); margin-top: 10px; min-height: 18px; line-height: 1.5; }
+  #disconnectBtn { margin-top: 10px; }
+  #menuCard { max-height: 94vh; overflow-y: auto; }
   #fsToast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     z-index: 99; max-width: min(92vw,460px); background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.5);
     color: #e6f4ff; border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.5; text-align: center;
@@ -120,6 +135,17 @@
       <button class="diffBtn" data-diff="hard" type="button"></button>
     </div>
     <button id="startBtn" type="button"></button>
+    <div class="onlineBox" id="onlineBox">
+      <div class="onlineTitle" id="onlineTitle"></div>
+      <button class="onlineBtn" id="createBtn" type="button"></button>
+      <div id="roomCode"></div>
+      <div class="joinRow">
+        <input id="joinCode" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+        <button class="onlineBtn" id="joinBtn" type="button"></button>
+      </div>
+      <div id="onlineMsg"></div>
+      <button class="onlineBtn" id="disconnectBtn" type="button" style="display:none"></button>
+    </div>
   </div>
 </div>
 <div id="fsToast"></div>
@@ -135,7 +161,7 @@ var STR = {
     deuce:'平分', advYou:'你占先', advAi:'电脑占先', out:'出界!', net:'下网!', fault:'发球失误',
     dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
     gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
-    secondServe:'二发', paused:'已暂停', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
+    secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
   en: { back:'‹ Back', title:'🎾 Tennis vs AI', you:'You', ai:'AI', games:'Games',
     hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
     menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
@@ -143,7 +169,7 @@ var STR = {
     deuce:'Deuce', advYou:'Advantage You', advAi:'Advantage AI', out:'Out!', net:'Into the net!', fault:'Fault',
     dblFault:'Double fault!', ace:'ACE!', winner:'Winner!', yourPoint:'Your point', aiPoint:'AI point',
     gameYou:'You win the game!', gameAi:'AI wins the game', matchYou:'🏆 You win!', matchAi:'AI wins the match',
-    secondServe:'Second serve', paused:'Paused', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
+    secondServe:'Second serve', paused:'Paused', let:'Let! Replay serve', opponent:'Opponent', oppPoint:'Opponent point', gameOpp:'Opponent wins the game', matchOpp:'Opponent wins the match', advOpp:'Advantage Opponent', oppServe:'Opponent to serve', onlineTitle:'🌐 Online 2-Device', createRoom:'Create Room', joinRoom:'Join Room', codePh:'Code', connecting:'Connecting…', waitPeer:'Share the code, waiting for opponent…', connectedHost:'Connected! You are near court (blue)', connectedGuest:'Connected! You are near court (blue)', peerLeft:'Opponent disconnected', signalFail:'Signaling failed, try again', roomNotFound:'Room not found or expired', badCode:'Enter the 4-digit code', disconnect:'Disconnect', rematch:'Rematch', onlineHint:'Online: stick/arrows move · A hit · B lob · X slice', titleOnline:'🎾 Tennis Online', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
 };
 var LANG = 'zh';
 try { LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh'; } catch (e) {}
@@ -166,7 +192,7 @@ var DRAG_K = 0.0085, MAGNUS_K = 0.15;
 var SPIN_RATE = { top: 1.0, slice: -0.95, lob: 0.35 };
 var DIFF = {
   easy:   { aiSpeed: 5.6, react: 0.30, err: 1.05, aimErr: 1.0, serveSpeed: 13.5, volley: 0.1, quality: 0.50, posErr: 0.70 },
-  normal: { aiSpeed: 6.8, react: 0.18, err: 0.80, aimErr: 0.65, serveSpeed: 16, volley: 0.3, quality: 0.55, posErr: 0.45 },
+  normal: { aiSpeed: 6.6, react: 0.18, err: 0.95, aimErr: 0.75, serveSpeed: 16, volley: 0.3, quality: 0.55, posErr: 0.45 },
   hard:   { aiSpeed: 8.4, react: 0.10, err: 0.45, aimErr: 0.42, serveSpeed: 18.5, volley: 0.55, quality: 0.80, posErr: 0.22 }
 };
 
@@ -185,13 +211,22 @@ var S = {
 function other(w) { return w === 'you' ? 'ai' : 'you'; }
 function player(w) { return w === 'you' ? S.you : S.ai; }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+/* Online 2-device: host is authoritative (host = 'you' near court in the sim,
+   guest = 'ai' far court). Guest sends input, host broadcasts state ~30 Hz.
+   Guest renders mirrored (x,y)->(-x,-y) so they also see themselves near court. */
+var NET = { active: false, role: null, pc: null, dc: null, dcState: null, code: '',
+  state: 'idle', pollTimer: null, mirror: false, guestInput: { x: 0, y: 0 },
+  snaps: [], seq: 0, lastSend: 0, lastInputSend: 0, firstServer: 'you', guestSwing: -1 };
+function isOnlineGuest(who) { return NET.active && who === 'ai'; }
+function isHuman(who) { return who === 'you' || isOnlineGuest(who); }
 
 /* ================= scoring ================= */
 function pointLabel() {
-  var a = S.pts[0], b = S.pts[1], names = ['0', '15', '30', '40'];
+  var a = NET.mirror ? S.pts[1] : S.pts[0], b = NET.mirror ? S.pts[0] : S.pts[1];
+  var names = ['0', '15', '30', '40'];
   if (a >= 3 && b >= 3) {
     if (a === b) return t('deuce');
-    return a > b ? t('advYou') : t('advAi');
+    return a > b ? t('advYou') : t(NET.active ? 'advOpp' : 'advAi');
   }
   return names[a] + ' — ' + names[b];
 }
@@ -201,9 +236,9 @@ function gameWinner() {
   if (b >= 4 && b - a >= 2) return 'ai';
   return null;
 }
-function showMsg(m, dur) { S.msg = m; S.msgTimer = dur || 1.5; $('msg').textContent = m; }
+function showMsg(m, dur, key) { S.msg = m; S.msgKey = key || ''; S.msgTimer = dur || 1.5; $('msg').textContent = m; }
 
-function awardPoint(winner, reason) {
+function awardPoint(winner, reason, reasonKey) {
   S.pointsPlayed++;
   S.pts[winner === 'you' ? 0 : 1]++;
   S.ball.held = false;
@@ -214,24 +249,39 @@ function awardPoint(winner, reason) {
     S.server = other(S.server);           // serve alternates every game
     if (S.games[0] >= 3 || S.games[1] >= 3) {
       S.mode = 'matchEnd';
-      showMsg(S.games[0] > S.games[1] ? t('matchYou') : t('matchAi'), 999);
-      $('startBtn').textContent = t('again');
+      showMsg(S.games[0] > S.games[1] ? t('matchYou') : t(NET.active ? 'matchOpp' : 'matchAi'), 999, S.games[0] > S.games[1] ? 'matchYou' : 'matchAi');
+      $('startBtn').textContent = NET.active ? t('rematch') : t('again');
       $('menu').style.display = 'grid';
       updateHud(); return;
     }
-    showMsg(gw === 'you' ? t('gameYou') : t('gameAi'), 2.2);
+    showMsg(gw === 'you' ? t('gameYou') : t(NET.active ? 'gameOpp' : 'gameAi'), 2.2, gw === 'you' ? 'gameYou' : 'gameAi');
   } else {
-    showMsg(reason || (winner === 'you' ? t('yourPoint') : t('aiPoint')), 1.5);
+    showMsg(reason || (winner === 'you' ? t('yourPoint') : t(NET.active ? 'oppPoint' : 'aiPoint')), 1.5, reasonKey || (winner === 'you' ? 'yourPoint' : 'aiPoint'));
   }
   S.mode = 'point'; S.timer = 1.7;
   updateHud();
 }
+function serveNet() {
+  // let: serve clipped the net but would have landed in the box -> replay, same serve number
+  var b = S.ball, sgn = S.server === 'you' ? 1 : -1, side = serveSideSign();
+  if (b.z > 0.5) {
+    var land = predictLanding();
+    var inBox = sgn * land.y < 0 && Math.sign(land.x) === -sgn * side &&
+      Math.abs(land.x) <= COURT.singles && Math.abs(land.y) <= COURT.service;
+    if (inBox) {
+      showMsg(t('let'), 1.4, 'let');
+      S.mode = 'point'; S.timer = 1.4; S.nextServeOnly = true;
+      updateHud(); return;
+    }
+  }
+  fault();
+}
 function fault(isDoubleMsg) {
   if (S.serveNum === 1) {
-    S.serveNum = 2; showMsg(t('fault') + ' · ' + t('secondServe'), 1.4);
+    S.serveNum = 2; showMsg(t('fault') + ' · ' + t('secondServe'), 1.4, 'faultSecond');
     S.mode = 'point'; S.timer = 1.3; S.nextServeOnly = true;
   } else {
-    awardPoint(other(S.server), t('dblFault'));
+    awardPoint(other(S.server), t('dblFault'), 'dblFault');
   }
   updateHud();
 }
@@ -239,7 +289,7 @@ function fault(isDoubleMsg) {
 /* ================= serve setup ================= */
 function serveSideSign() { return ((S.pts[0] + S.pts[1]) % 2 === 0) ? 1 : -1; }
 function setupServe() {
-  S.mode = 'serve'; S.rallyHits = 0; S.pending = null;
+  S.mode = 'serve'; S.rallyHits = 0; S.pending = null; S.hitBuffer = null;
   var side = serveSideSign();               // deuce court = +x for human, mirrored for AI
   var srv = player(S.server), rcv = player(other(S.server));
   var sgn = S.server === 'you' ? 1 : -1;
@@ -251,17 +301,19 @@ function setupServe() {
   S.you.cool = 0; S.ai.cool = 0; S.you.swing = -1; S.ai.swing = -1;
   holdBall();
   S.timer = S.server === 'ai' ? rr(0.9, 1.4) : 0;
-  if (S.server === 'you' && !S.autoBot) showMsg(S.serveNum === 2 ? t('secondServe') : t('serveHint'), 1.2);
+  if (S.server === 'you' && !S.autoBot) showMsg(S.serveNum === 2 ? t('secondServe') : t('serveHint'), 1.2, S.serveNum === 2 ? 'secondServe' : 'serveHint');
+  else if (NET.active && S.server === 'ai') showMsg(t('oppServe'), 1.2, S.serveNum === 2 ? 'secondServe' : 'oppServe');
   updateHud();
 }
 function holdBall() {
   var srv = player(S.server), sgn = S.server === 'you' ? 1 : -1;
   S.ball.x = srv.x + 0.35; S.ball.y = srv.y - sgn * 0.4; S.ball.z = 1.05;
 }
-function startMatch(diff) {
+function startMatch(diff, firstServer) {
   if (diff) S.diff = diff;
-  S.pts = [0, 0]; S.games = [0, 0]; S.server = 'you'; S.serveNum = 1;
+  S.pts = [0, 0]; S.games = [0, 0]; S.server = firstServer || 'you'; S.serveNum = 1;
   S.hits = 0; S.pointsPlayed = 0; S.paused = false; S.nextServeOnly = false;
+  $('pauseBtn').textContent = '⏸';
   $('menu').style.display = 'none';
   setupServe();
 }
@@ -321,14 +373,14 @@ function launch(who, tx, ty, speed, minArc, spin) {
 function doServe(who, q) {
   q = (q === undefined ? 0.7 : q);
   var side = serveSideSign(), sgn = who === 'you' ? 1 : -1, D = DIFF[S.diff];
-  var aim = who === 'you' ? inputVec().x : gauss() * 0.8;
+  var aim = who === 'you' ? inputVec().x : isOnlineGuest(who) ? -NET.guestInput.x : gauss() * 0.8;
   var boxCx = -sgn * side * 2.05;                     // diagonal service box centre
   var tx = boxCx + clamp(aim, -1, 1) * 1.55;
   var ty = -sgn * rr(4.6, 5.9);
-  var err = (who === 'you' ? (S.serveNum === 1 ? 0.36 : 0.17) : D.aimErr * (S.serveNum === 1 ? 0.5 : 0.28));
+  var err = (isHuman(who) ? (S.serveNum === 1 ? 0.36 : 0.17) : D.aimErr * (S.serveNum === 1 ? 0.5 : 0.28));
   err *= (1.95 - 1.55 * q);                            // toss timing: perfect = fast + accurate
   tx += gauss() * err; ty += gauss() * err * 0.8;
-  var speed = (who === 'you' ? (S.serveNum === 1 ? 19 : 15) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.84 + 0.30 * q);
+  var speed = (isHuman(who) ? (S.serveNum === 1 ? 19 : 15) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.84 + 0.30 * q);
   S.ball.isServe = true;
   S.mode = 'rally'; S.servePhase = 'ready';
   launch(who, tx, ty, speed, 0.12, 'top');
@@ -341,12 +393,15 @@ function doHit(who, kind, q) {
   var stretch = clamp(Math.hypot(b.x - me.x, b.y - me.y) / 1.7, 0, 1);
   if (q === undefined) q = who === 'ai' ? clamp(D.quality + gauss() * 0.28 - stretch * 0.3, 0.05, 0.98) : 0.65;
   var back = me.stroke === 'back';
-  if (who === 'you') {
-    var iv = inputVec();
+  if (isHuman(who)) {
+    // aim in world coords; guest input is in their mirrored view, so flip both axes
+    var iv = who === 'you' ? inputVec() : { x: -NET.guestInput.x, y: -NET.guestInput.y };
+    var deep = who === 'you' ? iv.y < -0.35 : iv.y > 0.35;   // push toward net = deep
+    var short = who === 'you' ? iv.y > 0.45 : iv.y < -0.45;  // pull back = short
     tx = clamp(b.x * 0.25 + iv.x * 3.1, -4.0, 4.0);
     if (Math.abs(iv.x) < 0.15) tx = S.autoBot ? clamp((opp.x > 0 ? -1 : 1) * rr(2.7, 4.25), -4.35, 4.35)
                                               : clamp(-opp.x * 0.55 + gauss() * 0.8, -3.9, 3.9);
-    ty = -sgn * (iv.y < -0.35 ? rr(10.2, 11.2) : iv.y > 0.45 ? rr(4.8, 6.2) : rr(8.6, 10.0));
+    ty = -sgn * (deep ? rr(10.2, 11.2) : short ? rr(4.8, 6.2) : rr(8.6, 10.0));
     speed = kind === 'lob' ? 10.5 : kind === 'slice' ? 12 : kind === 'volley' ? 18 : 18;
     err = (0.18 + stretch * 0.35) * (1 + S.rallyHits * 0.20);
   } else {
@@ -409,15 +464,20 @@ function timingQuality(who) {  // 0..1 from contact distance + ball height at pr
   return clamp(q, 0.30, 1);
 }
 function qualityFeedback(who, kind, q) {
-  if (who !== 'you' || S.autoBot) return;
-  var b = S.ball, me = S.you, sgn = 1;
-  var label = q > 0.85 ? t('perfect') : q > 0.55 ? t('good')
-    : (sgn * (b.y - me.y) > 0.6 ? t('early') : t('late'));
-  var what = kind === 'volley' ? t('volley') : kind === 'slice' ? t('slice') : kind === 'lob' ? t('lob') : t(me.stroke === 'back' ? 'backhand' : 'forehand');
-  var el = $('quality');
-  el.textContent = label + ' · ' + what;
-  el.style.color = q > 0.85 ? '#a3e635' : q > 0.55 ? '#fde68a' : '#fca5a5';
+  if (S.autoBot || !isHuman(who)) return;
+  var b = S.ball, me = player(who), sgn = who === 'you' ? 1 : -1;
+  var labelKey = q > 0.85 ? 'perfect' : q > 0.55 ? 'good'
+    : (sgn * (b.y - me.y) > 0.6 ? 'early' : 'late');
+  S.quality = { who: who, labelKey: labelKey, kind: kind, stroke: me.stroke, q: q };
   S.qualityTimer = 0.9;
+  if (who === 'you') renderQuality(S.quality);
+}
+function renderQuality(qu) {
+  var what = qu.kind === 'serve' ? '' : qu.kind === 'volley' ? t('volley') : qu.kind === 'slice' ? t('slice')
+    : qu.kind === 'lob' ? t('lob') : t(qu.stroke === 'back' ? 'backhand' : 'forehand');
+  var el = $('quality');
+  el.textContent = t(qu.labelKey) + (what ? ' · ' + what : '');
+  el.style.color = qu.q > 0.85 ? '#a3e635' : qu.q > 0.55 ? '#fde68a' : '#fca5a5';
 }
 function tryHit(who, kind) {
   var me = player(who);
@@ -426,8 +486,9 @@ function tryHit(who, kind) {
     if (S.servePhase === 'ready') {                    // first press: toss
       S.servePhase = 'toss'; S.tossT = 0;
       me.swing = 0; me.swingKind = 'toss'; me.stroke = 'fore'; me.cool = 0.25;
-      S.aiStrikeAt = 0.72 + gauss() * (who === 'ai' ? (1.05 - DIFF[S.diff].quality) * 0.55 : 0);
-      if (who === 'you' && !S.autoBot) showMsg(t('tossHint'), 0.9);
+      S.aiStrikeAt = 0.72 + gauss() * (who === 'ai' && !NET.active ? (1.05 - DIFF[S.diff].quality) * 0.55 : 0);
+      if (who === 'you' && !S.autoBot) showMsg(t('tossHint'), 0.9, 'tossHint');
+      else if (isOnlineGuest(who)) showMsg('', 0.9, 'tossHint');
       return;
     }
     if (S.servePhase === 'toss') {                     // second press: strike, timing = quality
@@ -435,11 +496,11 @@ function tryHit(who, kind) {
       S.lastQuality = q; S.servePhase = 'struck';
       me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5;
       S.pending = { who: who, kind: 'serve', at: 0.10, q: q };
-      if (who === 'you' && !S.autoBot) {
-        var el = $('quality');
-        el.textContent = q > 0.85 ? t('perfect') : q > 0.55 ? t('good') : (S.tossT < 0.72 ? t('early') : t('late'));
-        el.style.color = q > 0.85 ? '#a3e635' : q > 0.55 ? '#fde68a' : '#fca5a5';
+      if (isHuman(who) && !S.autoBot) {
+        S.quality = { who: who, labelKey: q > 0.85 ? 'perfect' : q > 0.55 ? 'good' : (S.tossT < 0.72 ? 'early' : 'late'),
+                      kind: 'serve', stroke: 'fore', q: q };
         S.qualityTimer = 0.9;
+        if (who === 'you') renderQuality(S.quality);
       }
       return;
     }
@@ -449,18 +510,23 @@ function tryHit(who, kind) {
   var b = S.ball;
   if (Math.abs(me.y) < 3.4 && b.bounces === 0 && !b.isServe) kind = 'volley';  // auto-volley at net
   me.stroke = strokeOf(who);
-  var q2 = who === 'ai' ? clamp(DIFF[S.diff].quality + gauss() * 0.18, 0.15, 0.98) : timingQuality(who);
+  var q2 = isHuman(who) ? timingQuality(who) : clamp(DIFF[S.diff].quality + gauss() * 0.18, 0.15, 0.98);
   S.lastQuality = q2;
-  me.swing = 0; me.swingKind = kind; me.cool = kind === 'volley' ? 0.30 : 0.42;
+  me.swing = 0; me.swingKind = kind;
   if (canHit(who) || nearHit(who)) {
-    if (who === 'you') {  // lunge assist: step toward the ball so near misses connect
+    me.cool = kind === 'volley' ? 0.30 : 0.42;
+    if (isHuman(who)) {  // lunge assist: step toward the ball so near misses connect
       var dd = Math.hypot(b.x - me.x, b.y - me.y);
       if (dd > 1.3) { var stepIn = Math.min(0.7, dd - 1.1); me.x += (b.x - me.x) / dd * stepIn; me.y += (b.y - me.y) / dd * stepIn; }
     }
     S.pending = { who: who, kind: kind, at: kind === 'volley' ? 0.04 : 0.07, q: q2 };
     qualityFeedback(who, kind, q2);
+  } else {
+    // whiff: short cooldown; humans get a 200 ms input buffer so an early
+    // press (or online latency) still connects when the ball arrives
+    me.cool = 0.15;
+    if (isHuman(who) && !S.autoBot) S.hitBuffer = { who: who, kind: kind, t: 0.20 };
   }
-  // else: whiff — swing animation only
 }
 
 /* ================= input ================= */
@@ -505,6 +571,13 @@ function pollPadButtons() {
 }
 function pressHit(kind) {
   if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+  if (NET.role === 'guest') {
+    if (S.paused) { sendCtrl({ t: 'pause' }); return; }
+    sendCtrl({ t: 'hit', kind: kind });
+    // local swing prediction so it feels instant; snapshot confirms
+    S.ai.swing = 0; S.ai.swingKind = kind; S.ai.stroke = strokeOf('ai');
+    return;
+  }
   if (S.paused) { togglePause(); return; }
   tryHit('you', kind);
 }
@@ -516,11 +589,12 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyK' || e.code === 'ShiftLeft') pressHit('lob');
   if (e.code === 'KeyL') pressHit('slice');
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-  if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'matchEnd')) startMatch();
+  if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'matchEnd')) onStartBtn();
 });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 function togglePause() {
   if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+  if (NET.role === 'guest') { sendCtrl({ t: 'pause' }); return; }
   S.paused = !S.paused;
   $('pauseBtn').textContent = S.paused ? '▶' : '⏸';
   if (S.paused) showMsg(t('paused'), 999); else { S.msgTimer = 0; $('msg').textContent = ''; }
@@ -590,7 +664,9 @@ function updateAI(dt) {
       var tg = receiverTarget(-1);
       moveToward(ai, tg.x, tg.y, D.aiSpeed, dt);
     }
-    var volleyOk = b.bounces > 0 || rnd() < D.volley * dt * 8;
+    var landOut = b.bounces === 0 && !b.isServe && (function () { var l = predictLanding();
+      return Math.abs(l.x) > COURT.singles + 0.4 || Math.abs(l.y) > COURT.halfLen + 0.4; })();
+    var volleyOk = !landOut && (b.bounces > 0 || rnd() < D.volley * dt * 8);
     var aiDist = Math.hypot(b.x - ai.x, b.y - ai.y);
     if (volleyOk && aiDist < 1.95 && canHit('ai') && ai.cool <= 0) {
       var kind = (S.you.y < 4.5 && rnd() < 0.5) ? 'lob' : (rnd() < 0.18 ? 'slice' : 'hit');
@@ -599,6 +675,17 @@ function updateAI(dt) {
   } else {
     moveToward(ai, clamp(-S.you.x * 0.35, -2.5, 2.5), -10.7, D.aiSpeed * 0.75, dt);
   }
+}
+function updateGuest(dt) {  // host: drive the far player from guest input (mirrored view -> world)
+  var ai = S.ai, b = S.ball;
+  var wx = -NET.guestInput.x, wy = -NET.guestInput.y;
+  ai.vx = wx * 8.6; ai.vy = wy * 8.6;
+  ai.x = clamp(ai.x + ai.vx * dt, -6.8, 6.8);
+  ai.y = clamp(ai.y + ai.vy * dt, -13.6, -0.7);
+  // auto-volley for guest at net, same as host player
+  if (S.mode === 'rally' && Math.abs(ai.y) < 3.4 && b.bounces === 0 && !b.isServe &&
+      b.lastHitter === 'you' && ai.cool <= 0 && !S.pending && b.z > 0.35 && b.z < 1.9 &&
+      Math.hypot(b.x - ai.x, b.y - ai.y) < 1.05) tryHit('ai', 'volley');
 }
 function updateBot(dt) {  // test/demo auto-player for the human side
   var me = S.you, b = S.ball;
@@ -611,12 +698,15 @@ function updateBot(dt) {  // test/demo auto-player for the human side
   if (b.lastHitter === 'ai' && b.vy > 0) {
     var tg = receiverTarget(1);
     moveToward(me, tg.x, tg.y, 8.2, dt);
-    if (Math.hypot(b.x - me.x, b.y - me.y) < 2.2 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+    var botLandOut = b.bounces === 0 && !b.isServe && (function () { var l = predictLanding();
+      return Math.abs(l.x) > COURT.singles + 0.4 || Math.abs(l.y) > COURT.halfLen + 0.4; })();
+    if (!botLandOut && Math.hypot(b.x - me.x, b.y - me.y) < 2.2 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
   } else moveToward(me, clamp(-S.ai.x * 0.35, -2.5, 2.5), 10.7, 6, dt);
 }
 
 /* ================= physics step ================= */
 function step(dt) {
+  if (NET.role === 'guest') { guestStep(dt); return; }
   if (S.paused) return;
   if (S.msgTimer > 0 && S.msgTimer < 900) { S.msgTimer -= dt; if (S.msgTimer <= 0) $('msg').textContent = ''; }
   if (S.qualityTimer > 0) { S.qualityTimer -= dt; if (S.qualityTimer <= 0) $('quality').textContent = ''; }
@@ -642,7 +732,7 @@ function step(dt) {
     me.x = clamp(me.x + me.vx * dt, -6.8, 6.8);
     me.y = clamp(me.y + me.vy * dt, 0.7, 13.6);
   }
-  updateAI(dt);
+  if (NET.active) updateGuest(dt); else updateAI(dt);
   S.ai.x = clamp(S.ai.x, -6.8, 6.8); S.ai.y = clamp(S.ai.y, -13.6, -0.7);
 
   if (S.mode === 'serve') {
@@ -665,6 +755,14 @@ function step(dt) {
     if (Math.abs(mm.y) < 3.4 && bb.bounces === 0 && !bb.isServe && bb.lastHitter === 'ai' &&
         mm.cool <= 0 && !S.pending && bb.z > 0.35 && bb.z < 1.9 &&
         Math.hypot(bb.x - mm.x, bb.y - mm.y) < 1.05) tryHit('you', 'volley');
+  }
+  if (S.hitBuffer) {
+    S.hitBuffer.t -= dt;
+    var hb = S.hitBuffer;
+    if (hb.t <= 0 || S.mode !== 'rally') S.hitBuffer = null;
+    else if (player(hb.who).cool <= 0 && (canHit(hb.who) || nearHit(hb.who))) {
+      S.hitBuffer = null; tryHit(hb.who, hb.kind);
+    }
   }
   if (S.pending) {
     S.pending.at -= dt;
@@ -692,8 +790,9 @@ function stepBall(dt, dead) {
     }
     // net collision
     if ((prevY > 0) !== (b.y > 0) && Math.abs(b.x) < 6.4 && b.z < COURT.netH && b.lastHitter) {
+      if (b.isServe) serveNet();   // judge let/fault with pre-collision velocity
       b.y = prevY > 0 ? 0.12 : -0.12; b.vy = -b.vy * 0.15; b.vx *= 0.4; b.vz = Math.min(b.vz, 0);
-      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('net'));
+      if (!b.isServe) awardPoint(other(b.lastHitter), t('net'), 'net');
       break;
     }
     if (b.z <= 0 && b.vz < 0) {
@@ -710,7 +809,7 @@ function stepBall(dt, dead) {
     }
     if (S.mode === 'rally' && (Math.abs(b.y) > 17 || Math.abs(b.x) > 11)) {
       // flew out without bouncing in — hitter loses (or fault)
-      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'));
+      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'), 'out');
       break;
     }
     if (S.mode !== 'rally') break;
@@ -733,9 +832,9 @@ function onBounce() {
   if (b.bounces === 0) {
     var inCourt = onReceiverSide && Math.abs(b.x) <= COURT.singles && Math.abs(b.y) <= COURT.halfLen;
     if (inCourt) b.bounces = 1;
-    else awardPoint(other(hitter), t('out'));
+    else awardPoint(other(hitter), t('out'), 'out');
   } else {
-    awardPoint(hitter, S.rallyHits <= 1 ? t('ace') : t('winner'));
+    awardPoint(hitter, S.rallyHits <= 1 ? t('ace') : t('winner'), S.rallyHits <= 1 ? 'ace' : 'winner');
   }
 }
 
@@ -753,6 +852,7 @@ window.addEventListener('resize', resize); resize();
    World y: -17.5 (far fence) .. +17 (near fence); gameplay coords unchanged. */
 var VIEW = { yFar: -17.5, yNear: 17.0, top: 0.255, bottom: 0.99 };
 function project(x, y, z) {
+  if (NET.mirror) { x = -x; y = -y; }   // guest sees themselves at near court
   var t = clamp((y - VIEW.yFar) / (VIEW.yNear - VIEW.yFar), 0, 1);   // 0 far fence, 1 near fence
   var p = Math.pow(t, 1.35);
   var sy = H * (VIEW.top + (VIEW.bottom - VIEW.top) * p);
@@ -877,7 +977,7 @@ function drawPlayer(p, isYou) {
   ctx.closePath(); ctx.fill();
   // torso (shirt), slight lean into movement
   var lean = clamp(p.vx * 0.012, -0.1, 0.1) * h;
-  ctx.fillStyle = p.shirt;
+  ctx.fillStyle = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt;
   ctx.beginPath();
   ctx.moveTo(x - h * 0.20 + lean, shY); ctx.lineTo(x + h * 0.20 + lean, shY);
   ctx.lineTo(x + h * 0.16, hipY - h * 0.08); ctx.lineTo(x - h * 0.16, hipY - h * 0.08);
@@ -963,7 +1063,7 @@ function drawPlayer(p, isYou) {
   ctx.beginPath(); ctx.moveTo(handX - Math.cos(rAng) * h * 0.05, handY - Math.sin(rAng) * h * 0.05);
   ctx.lineTo(throatX, throatY); ctx.stroke();
   // racket arm over grip, hand wrapped on handle
-  ctx.strokeStyle = p.shirt; ctx.lineWidth = h * 0.095;
+  ctx.strokeStyle = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt; ctx.lineWidth = h * 0.095;
   ctx.beginPath(); ctx.moveTo(shX, shYY); ctx.lineTo(elbX, elbY); ctx.stroke();
   ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.072;
   ctx.beginPath(); ctx.moveTo(elbX, elbY); ctx.lineTo(handX, handY); ctx.stroke();
@@ -994,9 +1094,8 @@ function drawBall() {
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawCourt();
-  drawPlayer(S.ai, false);
-  drawNet();
-  drawPlayer(S.you, true);
+  if (NET.mirror) { drawPlayer(S.you, false); drawNet(); drawPlayer(S.ai, true); }
+  else { drawPlayer(S.ai, false); drawNet(); drawPlayer(S.you, true); }
   drawBall();
   if (S.mode === 'serve' && S.servePhase === 'toss') {   // timing ring shrinks to ball at peak
     var pr = project(S.ball.x, S.ball.y, S.ball.z);
@@ -1010,25 +1109,33 @@ function render() {
 /* ================= HUD / language ================= */
 function updateHud() {
   $('ptsTxt').textContent = pointLabel();
-  $('gamesTxt').textContent = t('games') + ' ' + S.games[0] + ':' + S.games[1] +
+  var g0 = NET.mirror ? S.games[1] : S.games[0], g1 = NET.mirror ? S.games[0] : S.games[1];
+  $('gamesTxt').textContent = t('games') + ' ' + g0 + ':' + g1 +
     (S.mode === 'serve' || S.mode === 'rally' ? (S.serveNum === 2 ? ' · ' + t('secondServe') : '') : '');
-  $('dotYou').className = 'serveDot' + (S.server === 'you' ? '' : ' off');
-  $('dotAi').className = 'serveDot' + (S.server === 'ai' ? '' : ' off');
+  var myServe = NET.mirror ? S.server === 'ai' : S.server === 'you';
+  $('dotYou').className = 'serveDot' + (myServe ? '' : ' off');
+  $('dotAi').className = 'serveDot' + (myServe ? ' off' : '');
 }
 function applyLang() {
   $('backLink').textContent = t('back');
-  $('titleTxt').textContent = t('title');
-  $('nmYou').textContent = t('you'); $('nmAi').textContent = t('ai');
-  $('hint').textContent = t('hint');
-  $('menuTitle').textContent = t('title');
+  $('titleTxt').textContent = NET.active ? t('titleOnline') : t('title');
+  $('nmYou').textContent = t('you'); $('nmAi').textContent = NET.active ? t('opponent') : t('ai');
+  $('hint').textContent = NET.active ? t('onlineHint') : t('hint');
+  $('menuTitle').textContent = NET.active ? t('titleOnline') : t('title');
+  $('onlineTitle').textContent = t('onlineTitle');
+  $('createBtn').textContent = t('createRoom');
+  $('joinBtn').textContent = t('joinRoom');
+  $('joinCode').placeholder = t('codePh');
+  $('disconnectBtn').textContent = t('disconnect');
+  document.querySelector('.diffRow').style.display = NET.active ? 'none' : 'flex';
   $('menuSub').textContent = t('menuSub');
   document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
-  $('startBtn').textContent = S.mode === 'matchEnd' ? t('again') : t('start');
+  $('startBtn').textContent = NET.active ? t('rematch') : S.mode === 'matchEnd' ? t('again') : t('start');
   $('hitBtn').textContent = t('hit');
   $('lobBtn').textContent = t('lob');
   $('sliceBtn').textContent = t('slice');
   $('langBtn').textContent = LANG === 'zh' ? 'EN' : '中文';
-  document.title = t('title');
+  document.title = NET.active ? t('titleOnline') : t('title');
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   updateHud();
 }
@@ -1043,7 +1150,7 @@ document.querySelectorAll('.diffBtn').forEach(function (b) {
     b.classList.add('on'); S.diff = b.dataset.diff;
   });
 });
-$('startBtn').addEventListener('click', function () { startMatch(); });
+$('startBtn').addEventListener('click', function () { onStartBtn(); });
 $('pauseBtn').addEventListener('click', togglePause);
 
 /* fullscreen + zoom lock */
@@ -1067,6 +1174,294 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('dblclick', function (e) { e.preventDefault(); });
 document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 
+
+/* ================= online two-device (WebRTC) =================
+   Signaling reuses game-signal (room code, offer/answer only). Game traffic is
+   peer-to-peer: 'ctrl' channel (reliable: hits/pause/rematch) + 'state'
+   channel (unordered, no retransmit: host state 30 Hz, guest input 30 Hz). */
+var SIGNAL = (new URLSearchParams(location.search).get('signal') ||
+  'https://game-signal.daninmontreal.workers.dev').replace(/\/$/, '');
+function onlineMsg(s) { $('onlineMsg').textContent = s || ''; }
+function sendCtrl(o) { if (NET.dc && NET.dc.readyState === 'open') NET.dc.send(JSON.stringify(o)); }
+function onStartBtn() {
+  if (NET.active) {
+    if (NET.role === 'guest') { sendCtrl({ t: 'rematch' }); onlineMsg(t('connecting')); }
+    else { NET.firstServer = other(NET.firstServer); startMatch(null, NET.firstServer); }
+    return;
+  }
+  startMatch();
+}
+function r2(v) { return Math.round(v * 100) / 100; }
+function packP(p) { return [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), p.swing, p.swingKind, p.stroke]; }
+function makeSnapshot() {
+  var b = S.ball;
+  return { t: 's', seq: ++NET.seq, mode: S.mode, paused: S.paused, pts: S.pts.slice(),
+    games: S.games.slice(), server: S.server, serveNum: S.serveNum, servePhase: S.servePhase,
+    tossT: r2(S.tossT), msgKey: S.msgKey || '', msg: S.msg || '', msgT: r2(S.msgTimer),
+    quality: S.quality || null, qualityT: r2(S.qualityTimer),
+    you: packP(S.you), ai: packP(S.ai),
+    ball: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz),
+           b.held ? 1 : 0, b.bounces, b.isServe ? 1 : 0, b.lastHitter, b.spin] };
+}
+var MSG_SWAP = { yourPoint: 'oppPoint', aiPoint: 'yourPoint', gameYou: 'gameOpp', gameAi: 'gameYou',
+  matchYou: 'matchOpp', matchAi: 'matchYou', advYou: 'advOpp', advAi: 'advYou' };
+function guestMsgText(m) {
+  var k = m.msgKey;
+  if (!k) return m.msg || '';
+  if (k === 'faultSecond') return t('fault') + ' · ' + t('secondServe');
+  if (k === 'oppServe') return t('serveHint');
+  if (k === 'serveHint' || k === 'tossHint' || k === 'secondServe')
+    return m.server === 'ai' ? t(k) : '';   // only the serving guest needs the hint
+  return t(MSG_SWAP[k] || k) || m.msg || '';
+}
+function onStateMsg(m) {   // guest receives host snapshot
+  NET.snaps.push({ at: performance.now(), m: m });
+  if (NET.snaps.length > 12) NET.snaps.shift();
+  S.mode = m.mode; S.paused = m.paused; S.pts = m.pts; S.games = m.games;
+  S.server = m.server; S.serveNum = m.serveNum; S.servePhase = m.servePhase; S.tossT = m.tossT;
+  $('pauseBtn').textContent = S.paused ? '▶' : '⏸';
+  if (S.paused) $('msg').textContent = t('paused');
+  else $('msg').textContent = m.msgT > 0.05 ? guestMsgText(m) : '';
+  if (m.quality && m.qualityT > 0.05 && m.quality.who === 'ai') {
+    renderQuality(m.quality); S.qualityTimer = m.qualityT;
+  }
+  if (S.mode === 'matchEnd') { $('menu').style.display = 'grid'; $('startBtn').textContent = t('rematch'); }
+  else if (S.mode !== 'menu') $('menu').style.display = 'none';
+  updateHud();
+}
+function unpackP(p, a) {
+  p.x = a[0]; p.y = a[1]; p.vx = a[2]; p.vy = a[3];
+  p.swing = a[4]; p.swingKind = a[5]; p.stroke = a[6];
+}
+function lerp(a, b, f) { return a + (b - a) * f; }
+function guestStep(dt) {
+  if (S.qualityTimer > 0) { S.qualityTimer -= dt; if (S.qualityTimer <= 0) $('quality').textContent = ''; }
+  ['you', 'ai'].forEach(function (w) {
+    var p = player(w);
+    if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    var sp = Math.hypot(p.vx, p.vy);
+    if (sp > 0.4) p.run += dt * sp * 1.6;
+  });
+  if (!NET.snaps.length) return;
+  var target = performance.now() - 90;   // interpolation buffer
+  var snaps = NET.snaps, i = snaps.length - 1;
+  while (i > 0 && snaps[i].at > target) i--;
+  var a = snaps[i], b = snaps[Math.min(i + 1, snaps.length - 1)];
+  var f = b.at > a.at ? clamp((target - a.at) / (b.at - a.at), 0, 1) : 0;
+  var ma = a.m, mb = b.m;
+  unpackP(S.you, mb.you); unpackP(S.ai, mb.ai);
+  S.you.x = lerp(ma.you[0], mb.you[0], f); S.you.y = lerp(ma.you[1], mb.you[1], f);
+  var aiX = lerp(ma.ai[0], mb.ai[0], f), aiY = lerp(ma.ai[1], mb.ai[1], f);
+  // own-player prediction: move instantly with local input, blend to authoritative
+  if (!NET.pred) NET.pred = { x: aiX, y: aiY };
+  var iv = inputVec();
+  NET.pred.x = clamp(NET.pred.x - iv.x * 8.6 * dt, -6.8, 6.8);
+  NET.pred.y = clamp(NET.pred.y - iv.y * 8.6 * dt, -13.6, -0.7);
+  NET.pred.x = lerp(NET.pred.x, aiX, 0.18); NET.pred.y = lerp(NET.pred.y, aiY, 0.18);
+  S.ai.x = NET.pred.x; S.ai.y = NET.pred.y;
+  S.ai.vx = -iv.x * 8.6; S.ai.vy = -iv.y * 8.6;
+  var ba = ma.ball, bb = mb.ball, ball = S.ball;
+  ball.x = lerp(ba[0], bb[0], f); ball.y = lerp(ba[1], bb[1], f); ball.z = lerp(ba[2], bb[2], f);
+  if (target > b.at && !bb[6]) {   // extrapolate a touch past the newest snapshot
+    var ex = Math.min((target - b.at) / 1000, 0.12);
+    ball.x += bb[3] * ex; ball.y += bb[4] * ex;
+    ball.z = Math.max(0, ball.z + bb[5] * ex - 8 * ex * ex);
+  }
+  ball.vx = bb[3]; ball.vy = bb[4]; ball.vz = bb[5]; ball.held = !!bb[6];
+  ball.bounces = bb[7]; ball.isServe = !!bb[8]; ball.lastHitter = bb[9]; ball.spin = bb[10];
+  ball.trail.push({ x: ball.x, y: ball.y, z: ball.z });
+  if (ball.trail.length > 14) ball.trail.shift();
+}
+function onCtrlMsg(m) {
+  if (NET.role === 'host') {
+    if (m.t === 'hit' && ['hit', 'lob', 'slice'].indexOf(m.kind) >= 0 && !S.paused) tryHit('ai', m.kind);
+    else if (m.t === 'pause') togglePause();
+    else if (m.t === 'rematch' && S.mode === 'matchEnd') {
+      NET.firstServer = other(NET.firstServer); startMatch(null, NET.firstServer);
+    } else if (m.t === 'bye') peerGone();
+  } else if (m.t === 'bye') peerGone();
+}
+function netTick(ts) {
+  if (!NET.active || !NET.dcState || NET.dcState.readyState !== 'open') return;
+  if (NET.role === 'host') {
+    if (ts - NET.lastSend >= 33) { NET.lastSend = ts; NET.dcState.send(JSON.stringify(makeSnapshot())); }
+  } else if (NET.role === 'guest') {
+    if (ts - NET.lastInputSend >= 33) {
+      NET.lastInputSend = ts;
+      var iv = inputVec();
+      NET.dcState.send(JSON.stringify({ t: 'i', x: r2(iv.x), y: r2(iv.y) }));
+    }
+  }
+}
+function newPC() {
+  var pc = new RTCPeerConnection({ iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' } ] });
+  pc.onconnectionstatechange = function () {
+    if (['disconnected', 'failed', 'closed'].indexOf(pc.connectionState) >= 0 && NET.active) peerGone();
+  };
+  return pc;
+}
+function iceReady(pc) {
+  return new Promise(function (resolve) {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    var done = false;
+    function fin() { if (!done) { done = true; resolve(); } }
+    pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') fin(); };
+    setTimeout(fin, 4000);
+  });
+}
+function setupDC(dc) {
+  if (dc.label === 'state') {
+    NET.dcState = dc;
+    dc.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (NET.role === 'host' && m.t === 'i') {
+        NET.guestInput.x = clamp(+m.x || 0, -1, 1);
+        NET.guestInput.y = clamp(+m.y || 0, -1, 1);
+      } else if (NET.role === 'guest' && m.t === 's') onStateMsg(m);
+    };
+    return;
+  }
+  NET.dc = dc;
+  dc.onopen = onConnected;
+  dc.onclose = function () { if (NET.active) peerGone(); };
+  dc.onmessage = function (e) {
+    var m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    onCtrlMsg(m);
+  };
+}
+function onConnected() {
+  if (NET.active) return;
+  NET.active = true; NET.state = 'playing';
+  clearInterval(NET.pollTimer);
+  $('createBtn').style.display = 'none';
+  $('joinBtn').style.display = 'none';
+  $('joinCode').style.display = 'none';
+  $('roomCode').textContent = '';
+  $('disconnectBtn').style.display = '';
+  $('menu').style.display = 'none';
+  if (NET.role === 'host') {
+    NET.firstServer = 'you';
+    onlineMsg(t('connectedHost'));
+    startMatch('normal', 'you');
+  } else {
+    NET.mirror = true; NET.snaps = []; NET.pred = null;
+    onlineMsg(t('connectedGuest'));
+    S.mode = 'serve';
+  }
+  applyLang();
+}
+function resetOnlineUI(msg) {
+  clearInterval(NET.pollTimer);
+  NET.active = false; NET.role = null; NET.mirror = false; NET.state = 'idle';
+  NET.snaps = []; NET.pred = null; NET.guestInput = { x: 0, y: 0 }; NET.code = '';
+  $('roomCode').textContent = '';
+  $('createBtn').style.display = '';
+  $('joinBtn').style.display = '';
+  $('joinCode').style.display = '';
+  $('disconnectBtn').style.display = 'none';
+  onlineMsg(msg || '');
+  setupServe(); S.mode = 'menu'; S.paused = false;
+  $('menu').style.display = 'grid';
+  applyLang(); updateHud();
+}
+function peerGone() {
+  try { if (NET.dc) NET.dc.close(); } catch (e) {}
+  try { if (NET.pc) NET.pc.close(); } catch (e) {}
+  NET.pc = null; NET.dc = null; NET.dcState = null;
+  resetOnlineUI(t('peerLeft'));
+}
+function disconnectOnline() {
+  sendCtrl({ t: 'bye' });
+  try { if (NET.dc) NET.dc.close(); } catch (e) {}
+  try { if (NET.pc) NET.pc.close(); } catch (e) {}
+  NET.pc = null; NET.dc = null; NET.dcState = null;
+  resetOnlineUI('');
+}
+function signalFetch(path, opts) {
+  return fetch(SIGNAL + path, opts).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  });
+}
+$('createBtn').addEventListener('click', function () {
+  disconnectOnlineSilent();
+  NET.state = 'waiting'; NET.role = 'host';
+  onlineMsg(t('connecting'));
+  var pc = NET.pc = newPC();
+  setupDC(pc.createDataChannel('ctrl'));
+  setupDC(pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 }));
+  pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); })
+    .then(function () { return iceReady(pc); })
+    .then(function () {
+      return signalFetch('/create', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sdp: pc.localDescription.sdp }) });
+    })
+    .then(function (r) {
+      if (r.status !== 200) throw new Error('create ' + r.status);
+      NET.code = r.body.code;
+      $('roomCode').textContent = NET.code;
+      onlineMsg(t('waitPeer'));
+      var tries = 0;
+      NET.pollTimer = setInterval(function () {
+        if (++tries > 200) { clearInterval(NET.pollTimer); return; }
+        signalFetch('/answer?code=' + NET.code).then(function (r2) {
+          if (r2.status === 200 && r2.body.sdp) {
+            clearInterval(NET.pollTimer);
+            onlineMsg(t('connecting'));
+            pc.setRemoteDescription({ type: 'answer', sdp: r2.body.sdp });
+          }
+        }).catch(function () {});
+      }, 1500);
+    })
+    .catch(function () { NET.state = 'idle'; NET.role = null; onlineMsg(t('signalFail')); });
+});
+$('joinBtn').addEventListener('click', function () {
+  var code = $('joinCode').value.trim();
+  if (!/^\d{4}$/.test(code)) { onlineMsg(t('badCode')); return; }
+  disconnectOnlineSilent();
+  NET.state = 'connecting'; NET.role = 'guest'; NET.code = code;
+  onlineMsg(t('connecting'));
+  var pc = NET.pc = newPC();
+  pc.ondatachannel = function (e) { setupDC(e.channel); };
+  var tries = 0;
+  (function fetchOffer() {
+    signalFetch('/offer?code=' + code).then(function (r) {
+      if (r.status === 404 && ++tries < 20) { setTimeout(fetchOffer, 1500); return; }
+      if (r.status !== 200) { NET.state = 'idle'; NET.role = null; onlineMsg(t('roomNotFound')); return; }
+      pc.setRemoteDescription({ type: 'offer', sdp: r.body.sdp })
+        .then(function () { return pc.createAnswer(); })
+        .then(function (ans) { return pc.setLocalDescription(ans); })
+        .then(function () { return iceReady(pc); })
+        .then(function () {
+          return signalFetch('/answer', { method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code, sdp: pc.localDescription.sdp }) });
+        })
+        .then(function (r2) {
+          if (r2.status !== 200) { NET.state = 'idle'; NET.role = null; onlineMsg(t('roomNotFound')); }
+        })
+        .catch(function () { NET.state = 'idle'; NET.role = null; onlineMsg(t('signalFail')); });
+    }).catch(function () {
+      if (++tries < 20) setTimeout(fetchOffer, 1500);
+      else { NET.state = 'idle'; NET.role = null; onlineMsg(t('signalFail')); }
+    });
+  })();
+});
+function disconnectOnlineSilent() {
+  clearInterval(NET.pollTimer);
+  try { if (NET.dc) NET.dc.close(); } catch (e) {}
+  try { if (NET.pc) NET.pc.close(); } catch (e) {}
+  NET.pc = null; NET.dc = null; NET.dcState = null;
+  NET.active = false; NET.mirror = false; NET.snaps = []; NET.pred = null;
+  $('roomCode').textContent = '';
+}
+$('disconnectBtn').addEventListener('click', disconnectOnline);
+window.addEventListener('beforeunload', function () {
+  try { if (NET.pc) NET.pc.close(); } catch (e) {}
+});
+
 /* ================= main loop ================= */
 var lastTs = 0;
 function frame(ts) {
@@ -1075,6 +1470,7 @@ function frame(ts) {
   lastTs = ts;
   pollPadButtons();
   step(dt);
+  netTick(ts);
   render();
 }
 applyLang();
@@ -1164,7 +1560,7 @@ if (params.get('test')) {
   $('testResults').textContent = JSON.stringify(out);
   document.title = 'TEST ' + JSON.stringify(out);
 }
-window.TG = { S: S, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel };
+window.TG = { S: S, NET: NET, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected };
 </script>
 </body>
 </html>
