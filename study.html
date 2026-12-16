@@ -42,6 +42,43 @@
   .bar .dot { width: 26px; height: 26px; margin: 0 3px; border: 2px solid #fff;
     box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
   .bar .dot.on { background: inherit; box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
+  /* 简洁 dock：常驻笔/橡皮/移动/颜色/撤销/框选/翻页/⋯/收起，低频收进 ⋯ 菜单；
+     颜色只剩一个色点，点按循环三色，长按弹选色盘 */
+  .dockMenu { position: fixed; z-index: 45; display: none; flex-direction: column; gap: 2px;
+    min-width: 196px; padding: 6px; border-radius: 16px;
+    background: rgba(10,16,40,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(45,212,191,.45); box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+  .dockMenu.open { display: flex; }
+  .dockMenu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px;
+    padding: 0 12px; border: 1px solid transparent; background: transparent; color: #e6f4ff;
+    border-radius: 10px; font-size: 15px; cursor: pointer; text-align: left;
+    touch-action: manipulation; }
+  .dockMenu button .mi { flex: 0 0 auto; width: 24px; text-align: center; font-size: 17px; }
+  .dockMenu button.on { background: rgba(45,212,191,.18); border-color: rgba(45,212,191,.5); }
+  .colorPop { position: fixed; z-index: 46; display: none; gap: 8px; align-items: center;
+    padding: 8px 10px; border-radius: 999px;
+    background: rgba(10,16,40,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(45,212,191,.45); box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+  .colorPop.open { display: flex; }
+  .colorPop button { width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); cursor: pointer;
+    touch-action: manipulation; }
+  .colorPop button.on { box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
+  #colorBtn, #cropColorBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  @media (max-width: 600px) { /* 手机：dock 全部按钮一屏放下，不横滑找 ⋯ */
+    .bar { gap: 2px; padding: 5px 6px; }
+    .bar button { width: 34px; height: 34px; font-size: 16px; }
+    .bar .pgbtn { width: 26px; }
+    .bar .dot { width: 22px; height: 22px; margin: 0 2px; }
+    .bar #dockHideBtn { width: 20px; }
+    .bar .vsep { margin: 0 1px; }
+    #pageInput { width: 3ch; height: 32px; font-size: 14px; }
+    #pageTotal { display: none; }
+    #cropBar { gap: 4px; padding: 6px 8px; }
+    #cropBar button { height: 34px; min-width: 34px; padding: 0 7px; font-size: 15px; }
+    #cropBar .cdot { width: 22px; height: 22px; min-width: 22px; }
+    #cropSheets { height: 34px; max-width: 104px; font-size: 14px; }
+  }
   /* dock 收起后只剩右下角一个小圆钮 */
   #dockShowBtn { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30;
     width: 48px; height: 48px; border-radius: 50%; font-size: 20px; cursor: pointer;
@@ -224,24 +261,32 @@
     <button id="eraserBtn">🧽</button>
     <button id="moveBtn" class="on">✋</button>
     <span class="vsep"></span>
-    <button class="dot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
-    <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
-    <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
-    <span class="vsep"></span>
+    <button class="dot" id="colorBtn" style="background:#1e40af" aria-label="color"></button>
     <button id="undoBtn">↩</button>
-    <button id="clearBtn">🗑</button>
-    <span class="vsep vsep-pdf"></span>
-    <button id="boardBtn">🧮</button>
     <button id="cropBtn">✂️</button>
-    <button id="swapBtn">⇄</button>
-    <button id="lockBtn">🔓</button>
     <span class="vsep vsep-pdf"></span>
     <button id="prevBtn" class="pgbtn">‹</button>
     <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
     <span id="pageTotal">/ –</span>
     <button id="nextBtn" class="pgbtn">›</button>
-    <button id="nextDocBtn" style="display:none">⏭</button>
+    <span class="vsep"></span>
+    <button id="moreBtn">⋯</button>
     <button id="dockHideBtn">▾</button>
+  </div>
+  <div class="dockMenu" id="moreMenu">
+    <button id="clearBtn"><span class="mi">🗑</span><span class="ml" id="clearLbl"></span></button>
+    <button id="boardBtn"><span class="mi">🧮</span><span class="ml" id="boardLbl"></span></button>
+    <button id="swapBtn"><span class="mi">⇄</span><span class="ml" id="swapLbl"></span></button>
+    <button id="lockBtn"><span class="mi" id="lockIcon">🔓</span><span class="ml" id="lockLbl"></span></button>
+    <button id="moreBgBtn"><span class="mi">🎨</span><span class="ml" id="bgLbl"></span></button>
+    <button id="morePrintBtn"><span class="mi">🖨</span><span class="ml" id="printLbl"></span></button>
+    <button id="fsBtn"><span class="mi">⛶</span><span class="ml">全屏</span></button>
+    <button id="nextDocBtn" style="display:none"><span class="mi">⏭</span><span class="ml" id="nextDocLbl"></span></button>
+  </div>
+  <div class="colorPop" id="colorPop">
+    <button class="dot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
+    <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
+    <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
   </div>
   <button id="dockShowBtn" style="display:none">✏️</button>
   <div id="emptyBox" class="empty" style="display:none">
@@ -277,18 +322,25 @@
     <div id="cropBar">
       <select id="cropSheets" aria-label="Question"></select>
       <button id="cropAddBtn">＋✂️</button>
-      <button id="cropDelBtn">🗑</button>
-      <button id="cropPenBtn" class="on">✏️</button>
+      <button id="cropPenBtn">✏️</button>
       <button id="cropEraserBtn">🧽</button>
-      <button id="cropMoveBtn">✋</button>
+      <button id="cropMoveBtn" class="on">✋</button>
+      <button class="cdot" id="cropColorBtn" style="background:#1e40af" aria-label="color"></button>
+      <button id="cropUndoBtn">↩</button>
+      <button id="cropMoreBtn">⋯</button>
+      <button id="cropCloseBtn">✕</button>
+    </div>
+    <div class="dockMenu" id="cropMoreMenu">
+      <button id="cropDelBtn"><span class="mi">🗑</span><span class="ml" id="cropDelLbl"></span></button>
+      <button id="cropClearBtn"><span class="mi">🧹</span><span class="ml" id="cropClearLbl"></span></button>
+      <button id="cropBgBtn"><span class="mi">🎨</span><span class="ml" id="cropBgLbl"></span></button>
+      <button id="cropHomeBtn"><span class="mi">⌂</span><span class="ml" id="cropHomeLbl"></span></button>
+      <button id="cropFsBtn"><span class="mi">⛶</span><span class="ml">全屏</span></button>
+    </div>
+    <div class="colorPop" id="cropColorPop">
       <button class="cdot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
       <button class="cdot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
       <button class="cdot" data-c="#059669" style="background:#059669" aria-label="green"></button>
-      <button id="cropUndoBtn">↩</button>
-      <button id="cropClearBtn">🧹</button>
-      <button id="cropBgBtn">🎨</button>
-      <button id="cropHomeBtn">⌂</button>
-      <button id="cropCloseBtn">✕</button>
     </div>
   </div>
   <div id="status"></div>
@@ -300,11 +352,11 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', bgNames: ['点阵', '纯白', '横线', 'Séyès 三线格', '田字格', '米字格'], wbHome: '回到原点', wbPrint: '打印/导出草纸', wbEmpty: '草纸是空的，先写点东西再打印', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', cropObjHint: '✋ 拖动题目移动，拖右下角缩放', cropPick: '选择题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', cropObjHint: '✋ 拖动题目移动，拖右下角缩放', cropPick: '选择题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动', more: '更多', color: '颜色（点按切换，长按选色）', lockShort: '锁定', unlockShort: '解锁' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', bgNames: ['Dots', 'White', 'Lines', 'Séyès ruling', 'Tian grid', 'Mi grid'], wbHome: 'Reset view', wbPrint: 'Print / export sheet', wbEmpty: 'The sheet is empty — write something first', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', cropObjHint: '✋ Drag the question to move, corner to resize', cropPick: 'Choose question', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', cropObjHint: '✋ Drag the question to move, corner to resize', cropPick: 'Choose question', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving', more: 'More', color: 'Color (tap to cycle, hold to pick)', lockShort: 'Lock', unlockShort: 'Unlock' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -624,9 +676,20 @@ function applyLang() {
    ['cropHomeBtn',d.wbHome],['cropCloseBtn',d.cropClose]
   ].forEach(function (pr) { $(pr[0]).title = pr[1]; $(pr[0]).setAttribute('aria-label', pr[1]); });
   if (typeof renderCropSheets === 'function' && cropOpen) renderCropSheets();
-  $('lockBtn').textContent = locked ? '🔒' : '🔓';
+  $('lockIcon').textContent = locked ? '🔒' : '🔓';
+  $('lockLbl').textContent = locked ? d.unlockShort : d.lockShort;
   $('lockBtn').title = locked ? d.unlock : d.lock;
   $('lockBtn').setAttribute('aria-label', $('lockBtn').title);
+  $('clearLbl').textContent = boardOnly ? d.wbClear : d.clear;
+  $('boardLbl').textContent = d.board.replace(/^🧮 /, '');
+  $('swapLbl').textContent = d.swap.replace(/^⇄ /, '');
+  $('bgLbl').textContent = d.wbBg; $('printLbl').textContent = d.wbPrint;
+  $('nextDocLbl').textContent = d.nextDoc;
+  $('cropDelLbl').textContent = d.cropDel; $('cropClearLbl').textContent = d.wbClear;
+  $('cropBgLbl').textContent = d.wbBg; $('cropHomeLbl').textContent = d.wbHome;
+  [['moreBtn',d.more],['cropMoreBtn',d.more],['colorBtn',d.color],['cropColorBtn',d.color],
+   ['moreBgBtn',d.wbBg],['morePrintBtn',d.wbPrint]
+  ].forEach(function (p) { $(p[0]).title = p[1]; $(p[0]).setAttribute('aria-label', p[1]); });
   if (typeof updateCollapseTabs === 'function') updateCollapseTabs();
   $('prevBtn').title = d.prevPage; $('nextBtn').title = d.nextPage; $('pageInput').title = d.pageNum;
   if (typeof updateNextDocBtn === 'function') updateNextDocBtn();
@@ -1479,12 +1542,14 @@ function setMode(m) {
 $('penBtn').onclick = function () { setMode('pen'); };
 $('eraserBtn').onclick = function () { setMode('erase'); };
 $('moveBtn').onclick = function () { setMode('move'); };
-Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (d) {
+Array.prototype.forEach.call(document.querySelectorAll('#colorPop .dot'), function (d) {
   d.onclick = function () {
     color = d.getAttribute('data-c');
-    Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (x) {
+    Array.prototype.forEach.call(document.querySelectorAll('#colorPop .dot'), function (x) {
       x.classList.toggle('on', x === d);
     });
+    $('colorBtn').style.background = color;
+    closePops();
     $('penBtn').onclick();
   };
 });
@@ -1514,7 +1579,7 @@ function fireDockTap(btn, src) {
   return true;
 }
 document.addEventListener('click', function (e) { // 抑制点按触发后浏览器补发的真实 click，防双触发
-  var b = e.target.closest ? e.target.closest('#toolbar button, .boardtools button, #dockShowBtn, #cropBar button') : null;
+  var b = e.target.closest ? e.target.closest('#toolbar button, .boardtools button, #dockShowBtn, #cropBar button, .dockMenu button, .colorPop button') : null;
   if (b && e.isTrusted && b._tapAt && performance.now() - b._tapAt < 700) {
     e.preventDefault(); e.stopPropagation();
   }
@@ -1549,6 +1614,77 @@ attachDockTap($('toolbar'));
 attachDockTap(document.querySelector('.boardtools'));
 attachDockTap($('dockShowBtn'));
 attachDockTap($('cropBar'));
+attachDockTap($('moreMenu')); attachDockTap($('cropMoreMenu'));
+attachDockTap($('colorPop')); attachDockTap($('cropColorPop'));
+/* 简洁 dock 的 ⋯ 菜单与颜色选色盘：浮层贴着锚点按钮开（dock 在下半屏向上弹，
+   窄屏 dock 在交界处时向下弹），点菜单项/点外面/Esc 关闭。
+   菜单按钮走同一套三路点按（attachDockTap），iPad 上点得上 */
+var POPS = ['moreMenu', 'cropMoreMenu', 'colorPop', 'cropColorPop'];
+function closePops(except) {
+  POPS.forEach(function (id) { if (id !== except) $(id).classList.remove('open'); });
+}
+function placePop(el, anchor) {
+  el.classList.add('open');
+  var r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+  el.style.left = left + 'px';
+  if (r.top > window.innerHeight / 2) { el.style.top = 'auto'; el.style.bottom = (window.innerHeight - r.top + 8) + 'px'; }
+  else { el.style.bottom = 'auto'; el.style.top = (r.bottom + 8) + 'px'; }
+}
+function togglePop(id, anchor) {
+  var el = $(id), was = el.classList.contains('open');
+  closePops();
+  if (!was) placePop(el, anchor);
+}
+$('moreBtn').onclick = function () { togglePop('moreMenu', $('moreBtn')); };
+$('cropMoreBtn').onclick = function () { togglePop('cropMoreMenu', $('cropMoreBtn')); };
+$('moreBgBtn').onclick = function () { $('wbBgBtn').click(); };
+$('morePrintBtn').onclick = function () { $('wbPrintBtn').click(); };
+['moreMenu', 'cropMoreMenu'].forEach(function (id) {
+  $(id).addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('button')) closePops();
+  });
+});
+document.addEventListener('pointerdown', function (e) {
+  if (!e.target.closest) return;
+  if (e.target.closest('.dockMenu, .colorPop, #moreBtn, #cropMoreBtn, #colorBtn, #cropColorBtn')) return;
+  closePops();
+}, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(); });
+/* 颜色单色点：点按循环蓝->红->绿，长按 450ms 弹选色盘（松手那次 click 抑制掉，
+   不会顺带把颜色又切一格）。长按计时 pointer/touch 双路，dock 三路点按照常 */
+var PEN_COLORS = ['#1e40af', '#dc2626', '#059669'];
+function setupColorBtn(btn, popId, get, set) {
+  var timer = null, suppress = false;
+  function start() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { suppress = true; closePops(popId); placePop($(popId), btn); }, 450);
+  }
+  function cancel() { clearTimeout(timer); }
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('touchstart', start, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach(function (ev) {
+    btn.addEventListener(ev, cancel);
+  });
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  btn.onclick = function () {
+    if (suppress) { suppress = false; return; }
+    if ($(popId).classList.contains('open')) { closePops(); return; }
+    set(PEN_COLORS[(PEN_COLORS.indexOf(get()) + 1) % PEN_COLORS.length]);
+  };
+}
+setupColorBtn($('colorBtn'), 'colorPop',
+  function () { return color; },
+  function (c) {
+    color = c; $('colorBtn').style.background = c;
+    Array.prototype.forEach.call(document.querySelectorAll('#colorPop .dot'), function (x) {
+      x.classList.toggle('on', x.getAttribute('data-c') === c);
+    });
+    setMode('pen');
+  });
+setupColorBtn($('cropColorBtn'), 'cropColorPop',
+  function () { return cropColor; },
+  function (c) { cropColor = c; cropMode = 'pen'; syncCropTools(); });
 /* dock 收起/展开，状态记住 */
 var dockCollapsed = localStorage.getItem('studyDockCollapsed') === '1';
 /* 窄屏上下堆叠未折叠时，dock 不能压草纸底部：移到两栏交界处，压在 PDF 一侧
@@ -1586,6 +1722,7 @@ function applyDock() {
   requestAnimationFrame(positionDock);
 }
 $('dockHideBtn').onclick = function () {
+  closePops();
   dockCollapsed = true; try { localStorage.setItem('studyDockCollapsed', '1'); } catch (e) {} applyDock();
 };
 $('dockShowBtn').onclick = function () {
@@ -1852,6 +1989,7 @@ function switchCropSheet(id) {
   renderCropSheets(); loadCropImage(); sizeCrop(); redrawCrop(); saveCrop();
 }
 function openCropSheet(pg, id) {
+  closePops();
   cropPage = pg;
   var d = cropPageData(pg);
   cropSheetId = id || d.cur || (d.sheets[0] && d.sheets[0].id);
@@ -1867,6 +2005,7 @@ function openCropSheet(pg, id) {
   setTimeout(function () { sizeCrop(); redrawCrop(); }, 350); // Safari 首帧布局未稳兜底
 }
 function closeCrop() {
+  closePops();
   saveCrop();
   cropOpen = false;
   $('cropOverlay').classList.remove('on');
@@ -2013,9 +2152,10 @@ function syncCropTools() {
   $('cropPenBtn').classList.toggle('on', cropMode === 'pen');
   $('cropEraserBtn').classList.toggle('on', cropMode === 'erase');
   $('cropMoveBtn').classList.toggle('on', cropMode === 'move');
-  Array.prototype.forEach.call(document.querySelectorAll('#cropBar .cdot'), function (d) {
+  Array.prototype.forEach.call(document.querySelectorAll('#cropColorPop .cdot'), function (d) {
     d.classList.toggle('on', d.getAttribute('data-c') === cropColor);
   });
+  $('cropColorBtn').style.background = cropColor;
   $('cropCanvas').style.cursor = cropMode === 'move' ? 'grab' : 'crosshair';
 }
 $('cropPenBtn').onclick = function () { cropMode = 'pen'; syncCropTools(); };
@@ -2024,8 +2164,8 @@ $('cropMoveBtn').onclick = function () {
   if (locked) { $('status').textContent = I18N[LANG].lockedMove; return; }
   cropMode = 'move'; syncCropTools();
 };
-Array.prototype.forEach.call(document.querySelectorAll('#cropBar .cdot'), function (d) {
-  d.onclick = function () { cropColor = d.getAttribute('data-c'); cropMode = 'pen'; syncCropTools(); };
+Array.prototype.forEach.call(document.querySelectorAll('#cropColorPop .cdot'), function (d) {
+  d.onclick = function () { cropColor = d.getAttribute('data-c'); cropMode = 'pen'; closePops(); syncCropTools(); };
 });
 $('cropUndoBtn').onclick = function () {
   var sh = cropSheet(); if (sh) sh.strokes.pop();
@@ -2281,5 +2421,60 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 }
 </script>
 
+<!-- mtl-fullscreen -->
+<style>
+#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:9998;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+#mtlFsBtn:active{transform:scale(.94)}
+#mtlFsToast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+</style>
+<script>
+(function(){
+  function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function toast(){
+    var t=document.getElementById('mtlFsToast');
+    if(!t){t=document.createElement('div');t.id='mtlFsToast';document.body.appendChild(t)}
+    t.textContent=lang()==='en'
+      ?'Fullscreen is not supported in iPhone Safari. Tap Share \u2192 Add to Home Screen, then open it from the home screen for fullscreen.'
+      :'iPhone Safari \u4e0d\u652f\u6301\u7f51\u9875\u5168\u5c4f\u3002\u70b9\u5206\u4eab \u2192 \u6dfb\u52a0\u5230\u4e3b\u5c4f\u5e55\uff0c\u518d\u4ece\u4e3b\u5c4f\u5e55\u6253\u5f00\u5373\u53ef\u5168\u5c4f\u3002';
+    t.style.display='block';
+    clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500);
+  }
+  function toggle(){
+    var el=document.documentElement;
+    try{
+      if(isFs()){
+        var ex=document.exitFullscreen||document.webkitExitFullscreen;
+        if(ex){var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}
+      }else{
+        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(!rq){toast();return}
+        var p2=rq.call(el);
+        if(p2&&p2.catch)p2.catch(function(){toast()});
+      }
+    }catch(e){toast()}
+  }
+  var btns=[];
+  ['fsBtn','cropFsBtn'].forEach(function(id){var b=document.getElementById(id);if(b)btns.push(b)});
+  if(!btns.length){
+    var b=document.createElement('button');b.id='mtlFsBtn';b.type='button';b.textContent='\u26f6';
+    document.body.appendChild(b);btns.push(b);
+  }
+  function paint(){
+    btns.forEach(function(b){
+      var lbl=b.querySelector('.ml');
+      if(lbl)lbl.textContent=isFs()?(lang()==='en'?'Exit fullscreen':'\u9000\u51fa\u5168\u5c4f'):(lang()==='en'?'Fullscreen':'\u5168\u5c4f');
+      else b.textContent=isFs()?'\u2921':'\u26f6';
+      b.title=lang()==='en'?'Fullscreen':'\u5168\u5c4f';
+      b.setAttribute('aria-label',b.title);
+    });
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){toggle();setTimeout(paint,300)})});
+  document.addEventListener('fullscreenchange',paint);
+  document.addEventListener('webkitfullscreenchange',paint);
+  paint();
+  window.__mtlFsToggle=toggle;
+})();
+</script>
 </body>
 </html>
