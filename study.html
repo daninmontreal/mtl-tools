@@ -94,8 +94,8 @@
   #stage { overscroll-behavior: none; padding: 2px 0 84px; }
   .pageWrap { position: relative; margin: 0 auto 14px; background: #fff; border-radius: 6px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); }
-  .pdfCanvas { display: block; border-radius: 6px; }
-  .drawCanvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair;
+  .pdfCanvas { display: block; border-radius: 6px; pointer-events: none; }
+  .drawCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .empty { background: rgba(10,16,40,.55); border: 1px dashed rgba(45,212,191,.35); border-radius: 18px;
     padding: 34px 18px; color: rgba(230,244,255,.75); font-size: 15px; text-align: center; }
@@ -129,9 +129,9 @@
     font-size: 17px; font-weight: 700; cursor: pointer; border-radius: 8px;
     box-shadow: 0 6px 18px rgba(0,0,0,.45); }
   body.board-on.has-pdf:not(.board-only) .collapseTab { display: flex; }
-  #pdfTab { left: -8px; } #boardTab { right: -8px; }
-  body.board-left #pdfTab { left: auto; right: -8px; }
-  body.board-left #boardTab { right: auto; left: -8px; }
+  #pdfTab { left: -20px; } #boardTab { right: -20px; }
+  body.board-left #pdfTab { left: auto; right: -20px; }
+  body.board-left #boardTab { right: auto; left: -20px; }
   body.collapse-pdf #pdfPane, body.collapse-board #boardPane {
     flex: 0 0 28px; overflow: hidden; border-radius: 10px;
     background: rgba(10,16,40,.55); border: 1px solid rgba(45,212,191,.35); }
@@ -180,10 +180,10 @@
     #boardWrap { height: calc((100vh - 79px) / 2); height: calc((100dvh - 79px) / 2); }
     /* 窄屏上下堆叠：折叠条变横条，符号朝外（上侧 ∧ / 下侧 ∨） */
     .collapseTab { top: auto; transform: none; width: 64px; height: 22px; }
-    #pdfTab { left: 50%; margin-left: -32px; top: -8px; }
-    #boardTab { right: auto; left: 50%; margin-left: -32px; bottom: -8px; }
-    body.board-left #pdfTab { right: auto; left: 50%; top: auto; bottom: -8px; }
-    body.board-left #boardTab { left: 50%; bottom: auto; top: -8px; }
+    #pdfTab { left: 50%; margin-left: -32px; top: -20px; }
+    #boardTab { right: auto; left: 50%; margin-left: -32px; bottom: -20px; }
+    body.board-left #pdfTab { right: auto; left: 50%; top: auto; bottom: -20px; }
+    body.board-left #boardTab { left: 50%; bottom: auto; top: -20px; }
     body.collapse-pdf #pdfPane, body.collapse-board #boardPane {
       flex: none; height: 28px; width: 100%; }
     /* 折叠时 dock 留在底部：展开区缩短 66px 给 dock 留位，不挡书写区/折叠条 */
@@ -923,7 +923,7 @@ $('fileInput').addEventListener('change', function (e) {
 
 /* 书写：单指在页上写（坐标归一化）；双指平移滚动 + 捏合缩放，第二指落下取消刚起笔；
    移动模式单指拖动滚动。事件挂在 #stage 上，按 data-page 分发到对应页 */
-var stageEl = $('stage');
+var stageEl = $('stageWrap'); // 挂滚动容器：页边距/页间隙/占位区落笔也能收到，不只墨迹层本身
 var moveMode = false, moveLast = null, drawPage = null;
 var pointers = {}, gesturing = false, gMid = null, gDist = 0, gZoom0 = 1;
 var gIntent = null, gZoomSmooth = 1; // 双指意图锁定状态 + 平滑后的目标缩放
@@ -967,6 +967,18 @@ function drawSegmentFor(pg, st, p0, p1) { // 书写时只画新线段，不全�
   ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
 }
+function pageAtPoint(x, y) { // 按坐标找页，不靠 e.target：落点在页边距/间隙/占位/未分配墨迹层上也不丢笔
+  var best = null, bestD = Infinity;
+  for (var i = 0; i < pages.length; i++) {
+    var r = pages[i].wrap.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return pages[i];
+    var dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+    var dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+    var d = dx * dx + dy * dy;
+    if (d < bestD) { bestD = d; best = pages[i]; }
+  }
+  return best; // 间隙/边缘落笔归最近页，normPos 会把坐标钳到页内
+}
 function stagePointerDown(e) {
   if (ptrTouchGate('stage', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
   if (!pdfDoc) return;
@@ -992,9 +1004,9 @@ function stagePointerDown(e) {
   }
   if (list.length > 2 || gesturing) return;
   if (moveMode) { moveLast = { x: e.clientX, y: e.clientY }; return; }
-  var num = +(e.target.getAttribute && e.target.getAttribute('data-page'));
-  if (!num) return;
-  drawPage = pages[num - 1];
+  drawPage = pageAtPoint(e.clientX, e.clientY);
+  if (!drawPage) return;
+  var num = drawPage.num;
   ensureDrawCanvas(drawPage);
   if (num !== pageNum) setCurrentPage(num); // 在哪页写，当前页/白板就跟到哪页
   drawing = true;
@@ -2435,7 +2447,9 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 
 <!-- mtl-fullscreen -->
 <style>
-#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:9998;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+/* study 页：全屏钮放顶栏内（语言切换左侧），不压页面右上角书写区 */
+.ptitle{max-width:calc(100% - 240px)}
+#mtlFsBtn{position:fixed;right:calc(116px + env(safe-area-inset-right));top:calc(9px + env(safe-area-inset-top));z-index:9998;width:36px;height:36px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
 #mtlFsBtn:active{transform:scale(.94)}
 #mtlFsToast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 </style>
