@@ -56,5 +56,60 @@ $('langZh').addEventListener('click', function () { setLang('zh'); });
 $('langEn').addEventListener('click', function () { setLang('en'); });
 applyLang();
 </script>
+<!-- mtl-fullscreen -->
+<style>
+#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:9998;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+#mtlFsBtn:active{transform:scale(.94)}
+#mtlFsToast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+</style>
+<script>
+(function(){
+  function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function toast(){
+    var t=document.getElementById('mtlFsToast');
+    if(!t){t=document.createElement('div');t.id='mtlFsToast';document.body.appendChild(t)}
+    t.textContent=lang()==='en'
+      ?'Fullscreen is not supported in iPhone Safari. Tap Share \u2192 Add to Home Screen, then open it from the home screen for fullscreen.'
+      :'iPhone Safari \u4e0d\u652f\u6301\u7f51\u9875\u5168\u5c4f\u3002\u70b9\u5206\u4eab \u2192 \u6dfb\u52a0\u5230\u4e3b\u5c4f\u5e55\uff0c\u518d\u4ece\u4e3b\u5c4f\u5e55\u6253\u5f00\u5373\u53ef\u5168\u5c4f\u3002';
+    t.style.display='block';
+    clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500);
+  }
+  function toggle(){
+    var el=document.documentElement;
+    try{
+      if(isFs()){
+        var ex=document.exitFullscreen||document.webkitExitFullscreen;
+        if(ex){var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}
+      }else{
+        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(!rq){toast();return}
+        var p2=rq.call(el);
+        if(p2&&p2.catch)p2.catch(function(){toast()});
+      }
+    }catch(e){toast()}
+  }
+  var btns=[];
+  ['fsBtn','cropFsBtn'].forEach(function(id){var b=document.getElementById(id);if(b)btns.push(b)});
+  if(!btns.length){
+    var b=document.createElement('button');b.id='mtlFsBtn';b.type='button';b.textContent='\u26f6';
+    document.body.appendChild(b);btns.push(b);
+  }
+  function paint(){
+    btns.forEach(function(b){
+      var lbl=b.querySelector('.ml');
+      if(lbl)lbl.textContent=isFs()?(lang()==='en'?'Exit fullscreen':'\u9000\u51fa\u5168\u5c4f'):(lang()==='en'?'Fullscreen':'\u5168\u5c4f');
+      else b.textContent=isFs()?'\u2921':'\u26f6';
+      b.title=lang()==='en'?'Fullscreen':'\u5168\u5c4f';
+      b.setAttribute('aria-label',b.title);
+    });
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){toggle();setTimeout(paint,300)})});
+  document.addEventListener('fullscreenchange',paint);
+  document.addEventListener('webkitfullscreenchange',paint);
+  paint();
+  window.__mtlFsToggle=toggle;
+})();
+</script>
 </body>
 </html>
