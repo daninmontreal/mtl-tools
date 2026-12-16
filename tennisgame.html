@@ -141,6 +141,44 @@
     #lobBtn, #sliceBtn { right: calc(102px + env(safe-area-inset-right)); width: 50px; height: 50px; }
     #lobBtn { bottom: calc(78px + env(safe-area-inset-bottom)); }
   }
+
+  /* 3D-feel touch buttons + no text selection (Dec 16) */
+  *, *::before, *::after { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; }
+  input, textarea { -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important; }
+  button { -webkit-appearance:none; appearance:none; font-family:inherit; }
+
+  .hitBtn, .roundBtn {
+    border:1px solid rgba(255,255,255,.55) !important;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,.65), inset 0 -6px 10px rgba(0,0,0,.35),
+      0 6px 0 rgba(0,0,0,.45), 0 12px 22px rgba(0,0,0,.5) !important;
+    text-shadow:0 1px 2px rgba(0,0,0,.55);
+    transition:transform .06s ease, box-shadow .06s ease, opacity .06s ease;
+  }
+  .hitBtn::after, .roundBtn::after { content:""; position:absolute; left:14%; right:14%; top:7%; height:38%;
+    border-radius:50%; background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0)); pointer-events:none; }
+  .hitBtn:active, .roundBtn:active {
+    transform:translateY(5px) scale(.96) !important; opacity:1 !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.45), inset 0 -2px 4px rgba(255,255,255,.25),
+      0 1px 0 rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.45) !important;
+  }
+  #hitBtn { background:radial-gradient(circle at 35% 28%,#fca5a5,#ef4444 45%,#991b1b 100%) !important; }
+  #lobBtn { background:radial-gradient(circle at 35% 28%,#fde68a,#f59e0b 48%,#92400e 100%) !important; }
+  #sliceBtn { background:radial-gradient(circle at 35% 28%,#7dd3fc,#0284c7 48%,#0c4a6e 100%) !important; }
+  .roundBtn { background:linear-gradient(180deg,rgba(56,89,140,.92),rgba(10,22,52,.94)) !important; }
+  #joy { background:radial-gradient(circle at 50% 42%,rgba(30,58,95,.55),rgba(5,12,32,.72)) !important;
+    border:1.5px solid rgba(125,211,252,.5) !important;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,.65), inset 0 -2px 3px rgba(255,255,255,.18), 0 8px 20px rgba(0,0,0,.45) !important; }
+  #joyKnob { background:radial-gradient(circle at 34% 28%,#ccfbf1,#2dd4bf 42%,#0f766e 100%) !important;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,.8), inset 0 -5px 8px rgba(0,0,0,.35), 0 5px 0 rgba(4,47,46,.7), 0 10px 18px rgba(0,0,0,.5) !important; }
+  .menuTab, .skinBtn, .diffBtn, .onlineBtn, .chip, #startBtn, #onlineRematchBtn, #trainStartBtn {
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.45), inset 0 -3px 6px rgba(0,0,0,.28), 0 4px 0 rgba(0,0,0,.4), 0 8px 16px rgba(0,0,0,.35);
+    transition:transform .06s ease, box-shadow .06s ease;
+  }
+  .menuTab:active, .skinBtn:active, .diffBtn:active, .onlineBtn:active, .chip:active,
+  #startBtn:active, #onlineRematchBtn:active, #trainStartBtn:active {
+    transform:translateY(3px) scale(.98) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.4), 0 1px 0 rgba(0,0,0,.4), 0 3px 8px rgba(0,0,0,.35) !important;
+  }
 </style>
 </head>
 <body>
@@ -2692,6 +2730,23 @@ if (params.get('audiotest')) {
   document.title = 'AUDIO ' + JSON.stringify(aout);
 }
 window.TG = { S: S, NET: NET, AU: AU, BALL_SKINS: BALL_SKINS, setBallSkin: setBallSkin, getBallSkin: function () { return ballSkin; }, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected, startTraining: startTraining, endTraining: endTraining, feedBall: feedBall };
+</script>
+
+<script>
+/* Block page text selection / long-press callout during play (inputs exempt) */
+(function(){
+  function isInput(e){var t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
+  document.addEventListener('selectstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('contextmenu',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('dragstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('selectionchange',function(){
+    var s=window.getSelection&&window.getSelection();
+    if(s&&s.rangeCount&&!s.isCollapsed){
+      var a=document.activeElement;
+      if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))s.removeAllRanges();
+    }
+  });
+})();
 </script>
 </body>
 </html>
