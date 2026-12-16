@@ -190,10 +190,13 @@ var GRAV = 16;
    spinRate > 0 topspin (dips), < 0 slice/backspin (floats); sideSpin curves the ball sideways. */
 var DRAG_K = 0.0085, MAGNUS_K = 0.15;
 var SPIN_RATE = { top: 1.0, slice: -0.95, lob: 0.35 };
+/* Ball speeds ~25% slower than the previous build (beginner reaction time);
+   aim targets are clamped inside the lines with margin and error spread is
+   tight, so outs are rare except on extreme late/early or full-stretch hits. */
 var DIFF = {
-  easy:   { aiSpeed: 5.6, react: 0.30, err: 1.05, aimErr: 1.0, serveSpeed: 13.5, volley: 0.1, quality: 0.50, posErr: 0.70 },
-  normal: { aiSpeed: 6.6, react: 0.18, err: 0.95, aimErr: 0.75, serveSpeed: 16, volley: 0.3, quality: 0.55, posErr: 0.45 },
-  hard:   { aiSpeed: 8.4, react: 0.10, err: 0.45, aimErr: 0.42, serveSpeed: 18.5, volley: 0.55, quality: 0.80, posErr: 0.22 }
+  easy:   { aiSpeed: 4.1, react: 0.42, err: 0.85, aimErr: 0.8, serveSpeed: 10.5, volley: 0.1, quality: 0.48, posErr: 1.05 },
+  normal: { aiSpeed: 4.85, react: 0.24, err: 0.68, aimErr: 0.6, serveSpeed: 12, volley: 0.3, quality: 0.62, posErr: 0.8 },
+  hard:   { aiSpeed: 5.6, react: 0.16, err: 0.38, aimErr: 0.34, serveSpeed: 14, volley: 0.55, quality: 0.78, posErr: 0.45 }
 };
 
 /* ================= state ================= */
@@ -202,11 +205,12 @@ var S = {
   paused: false, diff: 'normal', autoBot: false,
   server: 'you', serveNum: 1, pts: [0, 0], games: [0, 0],
   timer: 0, msg: '', msgTimer: 0, hits: 0, pointsPlayed: 0, rallyHits: 0,
-  you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0 },
-  ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0 },
+  you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0 },
+  ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0 },
   ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', spinRate: 0, sideSpin: 0, trail: [] },
   servePhase: 'ready', tossT: 0, aiStrikeAt: 0.72, qualityTimer: 0, lastQuality: 0,
-  pending: null            // {who, kind, at} swing contact moment
+  pending: null,           // {who, kind, at} swing contact moment
+  stats: { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0 }
 };
 function other(w) { return w === 'you' ? 'ai' : 'you'; }
 function player(w) { return w === 'you' ? S.you : S.ai; }
@@ -240,6 +244,15 @@ function showMsg(m, dur, key) { S.msg = m; S.msgKey = key || ''; S.msgTimer = du
 
 function awardPoint(winner, reason, reasonKey) {
   S.pointsPlayed++;
+  if (reasonKey === 'out') { S.stats.outs++;
+    var ob = S.ball;
+    if (Math.abs(ob.x) > COURT.singles) S.stats.outWide = (S.stats.outWide || 0) + 1;
+    if (Math.abs(ob.y) > COURT.halfLen) S.stats.outLong = (S.stats.outLong || 0) + 1;
+    if (ob.lastHitter === 'you') S.stats.outYou = (S.stats.outYou || 0) + 1;
+    else S.stats.outAi = (S.stats.outAi || 0) + 1;
+  }
+  if (reasonKey === 'net') S.stats.nets++;
+  if (reasonKey === 'winner' || reasonKey === 'ace') S.stats.winners++;
   S.pts[winner === 'you' ? 0 : 1]++;
   S.ball.held = false;
   var gw = gameWinner();
@@ -277,6 +290,7 @@ function serveNet() {
   fault();
 }
 function fault(isDoubleMsg) {
+  S.stats.faults++;
   if (S.serveNum === 1) {
     S.serveNum = 2; showMsg(t('fault') + ' · ' + t('secondServe'), 1.4, 'faultSecond');
     S.mode = 'point'; S.timer = 1.3; S.nextServeOnly = true;
@@ -299,6 +313,7 @@ function setupServe() {
   S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.trail = []; S.ball.spin = 'top'; S.ball.spinRate = 0; S.ball.sideSpin = 0;
   S.servePhase = 'ready'; S.tossT = 0;
   S.you.cool = 0; S.ai.cool = 0; S.you.swing = -1; S.ai.swing = -1;
+  S.you.splitT = S.ai.splitT = 0; S.you.jumpT = S.ai.jumpT = -1; S.you.crouch = S.ai.crouch = 0;
   holdBall();
   S.timer = S.server === 'ai' ? rr(0.9, 1.4) : 0;
   if (S.server === 'you' && !S.autoBot) showMsg(S.serveNum === 2 ? t('secondServe') : t('serveHint'), 1.2, S.serveNum === 2 ? 'secondServe' : 'serveHint');
@@ -313,6 +328,7 @@ function startMatch(diff, firstServer) {
   if (diff) S.diff = diff;
   S.pts = [0, 0]; S.games = [0, 0]; S.server = firstServer || 'you'; S.serveNum = 1;
   S.hits = 0; S.pointsPlayed = 0; S.paused = false; S.nextServeOnly = false;
+  S.stats = { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0 };
   $('pauseBtn').textContent = '⏸';
   $('menu').style.display = 'none';
   setupServe();
@@ -364,10 +380,12 @@ function launch(who, tx, ty, speed, minArc, spin) {
   b.vx = vx; b.vy = vy; b.vz = vz;
   b.lastHitter = who; b.bounces = 0; b.held = false; b.spin = spin || 'top';
   b.spinRate = spinRate; b.sideSpin = sideSpin;
-  S.hits++; S.rallyHits++;
+  S.hits++; S.rallyHits++; if (who === 'you') S.stats.hitsYou++; else S.stats.hitsAi++;
   var opp = player(other(who));
-  opp.posErrX = gauss() * (other(who) === 'ai' ? DIFF[S.diff].posErr : 0.22);
+  opp.posErrX = gauss() * (other(who) === 'ai' ? DIFF[S.diff].posErr : 0.55);
   if (other(who) === 'ai') opp.reactT = DIFF[S.diff].react;
+  if (other(who) === 'you') S.botReactT = 0.26;
+  opp.splitT = 0.38;   // split step as opponent strikes
 }
 
 function doServe(who, q) {
@@ -375,12 +393,17 @@ function doServe(who, q) {
   var side = serveSideSign(), sgn = who === 'you' ? 1 : -1, D = DIFF[S.diff];
   var aim = who === 'you' ? inputVec().x : isOnlineGuest(who) ? -NET.guestInput.x : gauss() * 0.8;
   var boxCx = -sgn * side * 2.05;                     // diagonal service box centre
-  var tx = boxCx + clamp(aim, -1, 1) * 1.55;
-  var ty = -sgn * rr(4.6, 5.9);
-  var err = (isHuman(who) ? (S.serveNum === 1 ? 0.36 : 0.17) : D.aimErr * (S.serveNum === 1 ? 0.5 : 0.28));
-  err *= (1.95 - 1.55 * q);                            // toss timing: perfect = fast + accurate
+  var boxSign = -sgn * side;
+  var tx = boxCx + clamp(aim, -1, 1) * 1.2;
+  var ty = -sgn * rr(4.4, 5.6);
+  var err = (isHuman(who) ? (S.serveNum === 1 ? 0.26 : 0.13) : D.aimErr * (S.serveNum === 1 ? 0.42 : 0.24));
+  err *= (1.7 - 1.3 * q);                              // toss timing: perfect = fast + accurate
   tx += gauss() * err; ty += gauss() * err * 0.8;
-  var speed = (isHuman(who) ? (S.serveNum === 1 ? 19 : 15) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.84 + 0.30 * q);
+  if (q >= 0.3) {                                      // only a badly mistimed toss risks a fault
+    tx = boxSign * clamp(boxSign * tx, 0.35, 3.55);
+    ty = -sgn * clamp(Math.abs(ty), 2.2, 6.0);
+  }
+  var speed = (isHuman(who) ? (S.serveNum === 1 ? 14.5 : 11.5) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.8)) * (0.86 + 0.26 * q);
   S.ball.isServe = true;
   S.mode = 'rally'; S.servePhase = 'ready';
   launch(who, tx, ty, speed, 0.12, 'top');
@@ -398,25 +421,34 @@ function doHit(who, kind, q) {
     var iv = who === 'you' ? inputVec() : { x: -NET.guestInput.x, y: -NET.guestInput.y };
     var deep = who === 'you' ? iv.y < -0.35 : iv.y > 0.35;   // push toward net = deep
     var short = who === 'you' ? iv.y > 0.45 : iv.y < -0.45;  // pull back = short
-    tx = clamp(b.x * 0.25 + iv.x * 3.1, -4.0, 4.0);
-    if (Math.abs(iv.x) < 0.15) tx = S.autoBot ? clamp((opp.x > 0 ? -1 : 1) * rr(2.7, 4.25), -4.35, 4.35)
-                                              : clamp(-opp.x * 0.55 + gauss() * 0.8, -3.9, 3.9);
-    ty = -sgn * (deep ? rr(10.2, 11.2) : short ? rr(4.8, 6.2) : rr(8.6, 10.0));
-    speed = kind === 'lob' ? 10.5 : kind === 'slice' ? 12 : kind === 'volley' ? 18 : 18;
-    err = (0.18 + stretch * 0.35) * (1 + S.rallyHits * 0.20);
+    tx = clamp(b.x * 0.25 + iv.x * 3.2, -3.8, 3.8);
+    if (Math.abs(iv.x) < 0.15) tx = S.autoBot ? clamp((opp.x > 0 ? -1 : 1) * rr(2.7, 3.8), -3.8, 3.8)
+                                              : clamp(-opp.x * 0.6 + gauss() * 0.7, -3.75, 3.75);
+    ty = -sgn * (deep ? rr(10.0, 10.9) : short ? rr(4.6, 5.8) : rr(8.6, 10.0));
+    speed = kind === 'lob' ? 9.2 : kind === 'slice' ? 9.6 : kind === 'volley' ? 13.5 : 13.5;
+    err = (0.09 + stretch * stretch * 0.34) * (1 + Math.max(S.rallyHits - 8, 0) * 0.07);
   } else {
-    tx = clamp((S.you.x > 0 ? -1 : 1) * rr(2.0, 3.9) + gauss() * 1.0, -4.2, 4.2);
-    ty = -sgn * (rnd() < 0.16 ? rr(5.0, 6.8) : rr(8.8, 11.0));
-    speed = kind === 'lob' ? 10.5 : kind === 'slice' ? 12 : kind === 'volley' ? 17.5 : rr(15.5, 18) + (S.diff === 'hard' ? 1.5 : 0);
-    err = D.err * 1.7 * (0.45 + stretch) * (1 + S.rallyHits * 0.20);
+    tx = clamp((S.you.x > 0 ? -1 : 1) * rr(2.6, 3.85) - S.you.vx * 0.35 + gauss() * 0.6, -3.85, 3.85);
+    ty = -sgn * (rnd() < 0.26 ? rr(4.4, 6.2) : rr(8.8, 10.9));
+    speed = kind === 'lob' ? 9.2 : kind === 'slice' ? 9.6 : kind === 'volley' ? 13.2 : rr(11.8, 13.5) + (S.diff === 'hard' ? 1.1 : 0);
+    err = D.err * (0.32 + Math.pow(stretch, 1.5) * 0.9) * (1 + Math.max(S.rallyHits - 8, 0) * 0.07);
   }
-  if (kind === 'lob') { ty = -sgn * rr(9.8, 11.3); err *= 0.7; }
-  if (kind === 'slice') { ty = -sgn * rr(6.8, 9.2); err *= 0.75; }        // low, skidding, controlled
-  if (kind === 'volley') { tx = clamp(-opp.x * 0.8 + gauss() * 1.6, -4.4, 4.4); ty = -sgn * rr(3.2, 6.4); err *= 0.8; }
+  if (kind === 'lob') { ty = -sgn * rr(9.4, 10.7); err *= 0.7; }
+  if (kind === 'slice') { ty = -sgn * rr(6.8, 9.0); err *= 0.75; }        // low, skidding, controlled
+  if (kind === 'volley') { tx = clamp(-opp.x * 0.8 + gauss() * 1.2, -3.7, 3.7); ty = -sgn * rr(3.2, 6.2); err *= 0.8; }
   // timing quality + backhand weakness + rally pace
-  speed *= (0.88 + 0.24 * q) * (back ? 0.92 : 1) * (1 + Math.min(S.rallyHits, 14) * 0.012);
-  err *= (1.55 - 1.05 * q) * (back ? 1.18 : 1);
+  speed *= (0.90 + 0.20 * q) * (back ? 0.94 : 1) * (1 + Math.min(Math.max(S.rallyHits - 4, 0), 20) * 0.045);
+  err *= (1.22 - 0.72 * q) * (back ? 1.10 : 1);
+  if (q < 0.35) err *= 1 + (0.35 - q) * 2.4;           // only extreme early/late really sprays
   tx += gauss() * err; ty += gauss() * err * 0.9;
+  if (stretch > 0.55) {                                // stretched defensive return: slower + shorter
+    speed *= 1 - (stretch - 0.55) * 0.45;
+    ty = -sgn * Math.abs(ty) * (1 - (stretch - 0.55) * 0.35);
+  }
+  if (q >= 0.30 && stretch < 1.0) {                   // safety margin: normal contact stays in
+    tx = clamp(tx, -4.0, 4.0);
+    ty = -sgn * clamp(Math.abs(ty), 1.2, 11.3);
+  }
   b.isServe = false;
   launch(who, tx, ty, speed, kind === 'lob' ? 1.6 : kind === 'slice' ? 0.07 : kind === 'volley' ? 0.10 : 0.22,
          kind === 'slice' ? 'slice' : kind === 'lob' ? 'lob' : 'top');
@@ -432,7 +464,7 @@ function canHit(who) {
   if (sgn * b.y < -0.6) return false;                 // ball still on other side
   if (b.z > 3.0) return false;
   var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
-  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 1.9 : 2.35);
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 1.7 : 2.0);
 }
 function nearHit(who) {  // ball about to enter reach — start swing early
   var b = S.ball, me = player(who);
@@ -441,7 +473,7 @@ function nearHit(who) {  // ball about to enter reach — start swing early
   var sgn = who === 'you' ? 1 : -1;
   if (sgn * b.y < -1.5 || sgn * b.vy <= 0 || b.z > 3.1) return false;
   var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
-  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 2.6 : 3.8);
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 2.3 : 3.2);
 }
 function contactOk(who) {  // at contact moment ball may have travelled a bit
   var b = S.ball, me = player(who);
@@ -449,7 +481,7 @@ function contactOk(who) {  // at contact moment ball may have travelled a bit
   if (b.isServe && b.bounces === 0) return false;
   var sgn = who === 'you' ? 1 : -1;
   if (sgn * b.y < -0.6 || b.z > 3.1) return false;
-  return Math.hypot(b.x - me.x, b.y - me.y) < 3.4;
+  return Math.hypot(b.x - me.x, b.y - me.y) < 2.9;
 }
 function strokeOf(who) {  // forehand/backhand auto by ball side (right-handed)
   var b = S.ball, me = player(who);
@@ -494,7 +526,7 @@ function tryHit(who, kind) {
     if (S.servePhase === 'toss') {                     // second press: strike, timing = quality
       var q = clamp(1 - Math.abs(S.tossT - 0.72) / 0.55, 0.03, 1);
       S.lastQuality = q; S.servePhase = 'struck';
-      me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5;
+      me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5; me.jumpT = 0;
       S.pending = { who: who, kind: 'serve', at: 0.10, q: q };
       if (isHuman(who) && !S.autoBot) {
         S.quality = { who: who, labelKey: q > 0.85 ? 'perfect' : q > 0.55 ? 'good' : (S.tossT < 0.72 ? 'early' : 'late'),
@@ -633,12 +665,27 @@ function predictLanding() {  // numeric, same drag/Magnus model as the real flig
   }
   return { x: x, y: y, t: t };
 }
+/* Movement with inertia: velocity chases a desired velocity at finite
+   acceleration (push-off) / braking (planting), so starts, stops and
+   direction changes read as footwork instead of sliding. Top speeds are
+   unchanged, so rally balance is preserved. */
+var ACCEL = 30, BRAKE = 40;
+function drivePlayer(p, dvx, dvy, dt) {
+  var dv = Math.hypot(dvx - p.vx, dvy - p.vy);
+  var cur = Math.hypot(p.vx, p.vy), des = Math.hypot(dvx, dvy);
+  var a = (des < cur - 0.5 || (cur > 0.5 && dvx * p.vx + dvy * p.vy < 0)) ? BRAKE : ACCEL;
+  if (dv > 0) {
+    var k = Math.min(1, a * dt / dv);
+    p.vx += (dvx - p.vx) * k; p.vy += (dvy - p.vy) * k;
+  }
+  p.x += p.vx * dt; p.y += p.vy * dt;
+}
 function moveToward(p, tx, ty, speed, dt) {
   var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-  if (d < 0.08) { p.vx = p.vy = 0; return; }
-  var v = Math.min(speed, d / dt);
-  p.vx = dx / d * v; p.vy = dy / d * v;
-  p.x += p.vx * dt; p.y += p.vy * dt;
+  if (d < 0.05) { drivePlayer(p, 0, 0, dt); return; }
+  // arrive speed from braking distance: ease in, plant, no overshoot slide
+  var v = Math.min(speed, Math.sqrt(2 * BRAKE * Math.max(d - 0.05, 0)) + 0.4);
+  drivePlayer(p, dx / d * v, dy / d * v, dt);
 }
 function receiverTarget(sign) {  // sign +1 = human side, -1 = AI side
   var b = S.ball, land = predictLanding();
@@ -647,7 +694,7 @@ function receiverTarget(sign) {  // sign +1 = human side, -1 = AI side
   if (b.bounces > 0) { tx = clamp(b.x + b.vx * 0.22 + (me.posErrX || 0) * 0.7, -6.2, 6.2); ty = clamp(b.y + sign * 0.5, sign > 0 ? 0.9 : -13.2, sign > 0 ? 13.2 : -0.9); }
   else if (b.isServe) ty = sign * 11.0;                       // wait behind baseline for serve
   else if (Math.abs(land.y) < 7.2) ty = clamp(land.y + sign * 1.0, sign > 0 ? 1.4 : -12.5, sign > 0 ? 12.5 : -1.4); // short ball: step in
-  else ty = clamp(land.y + sign * 1.6, sign > 0 ? 2.0 : -12.6, sign > 0 ? 12.6 : -2.0);
+  else ty = clamp(land.y + sign * 0.9, sign > 0 ? 2.0 : -12.6, sign > 0 ? 12.6 : -2.0);
   return { x: tx, y: ty };
 }
 function updateAI(dt) {
@@ -662,13 +709,13 @@ function updateAI(dt) {
   if (b.lastHitter === 'you' && b.vy < 0) {
     if (ai.reactT <= 0) {
       var tg = receiverTarget(-1);
-      moveToward(ai, tg.x, tg.y, D.aiSpeed, dt);
-    }
+      moveToward(ai, tg.x, tg.y, D.aiSpeed * (1 - Math.min(S.rallyHits, 24) * 0.016), dt);
+    } else drivePlayer(ai, 0, 0, dt);   // split-step plant while reading the ball
     var landOut = b.bounces === 0 && !b.isServe && (function () { var l = predictLanding();
       return Math.abs(l.x) > COURT.singles + 0.4 || Math.abs(l.y) > COURT.halfLen + 0.4; })();
     var volleyOk = !landOut && (b.bounces > 0 || rnd() < D.volley * dt * 8);
     var aiDist = Math.hypot(b.x - ai.x, b.y - ai.y);
-    if (volleyOk && aiDist < 1.95 && canHit('ai') && ai.cool <= 0) {
+    if (volleyOk && aiDist < 1.55 && canHit('ai') && ai.cool <= 0) {
       var kind = (S.you.y < 4.5 && rnd() < 0.5) ? 'lob' : (rnd() < 0.18 ? 'slice' : 'hit');
       tryHit('ai', kind);
     }
@@ -679,9 +726,9 @@ function updateAI(dt) {
 function updateGuest(dt) {  // host: drive the far player from guest input (mirrored view -> world)
   var ai = S.ai, b = S.ball;
   var wx = -NET.guestInput.x, wy = -NET.guestInput.y;
-  ai.vx = wx * 8.6; ai.vy = wy * 8.6;
-  ai.x = clamp(ai.x + ai.vx * dt, -6.8, 6.8);
-  ai.y = clamp(ai.y + ai.vy * dt, -13.6, -0.7);
+  drivePlayer(ai, wx * 7.0, wy * 7.0, dt);
+  ai.x = clamp(ai.x, -6.8, 6.8);
+  ai.y = clamp(ai.y, -13.6, -0.7);
   // auto-volley for guest at net, same as host player
   if (S.mode === 'rally' && Math.abs(ai.y) < 3.4 && b.bounces === 0 && !b.isServe &&
       b.lastHitter === 'you' && ai.cool <= 0 && !S.pending && b.z > 0.35 && b.z < 1.9 &&
@@ -696,11 +743,12 @@ function updateBot(dt) {  // test/demo auto-player for the human side
   }
   if (S.mode !== 'rally') { moveToward(me, 0, 10.7, 6, dt); return; }
   if (b.lastHitter === 'ai' && b.vy > 0) {
-    var tg = receiverTarget(1);
-    moveToward(me, tg.x, tg.y, 8.2, dt);
+    S.botReactT = Math.max(0, (S.botReactT || 0) - dt);
+    if (S.botReactT > 0) drivePlayer(me, 0, 0, dt);
+    else { var tg = receiverTarget(1); moveToward(me, tg.x, tg.y, 5.4 * (1 - Math.min(S.rallyHits, 24) * 0.016), dt); }
     var botLandOut = b.bounces === 0 && !b.isServe && (function () { var l = predictLanding();
       return Math.abs(l.x) > COURT.singles + 0.4 || Math.abs(l.y) > COURT.halfLen + 0.4; })();
-    if (!botLandOut && Math.hypot(b.x - me.x, b.y - me.y) < 2.2 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+    if (!botLandOut && Math.hypot(b.x - me.x, b.y - me.y) < 1.7 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
   } else moveToward(me, clamp(-S.ai.x * 0.35, -2.5, 2.5), 10.7, 6, dt);
 }
 
@@ -714,8 +762,15 @@ function step(dt) {
     var p = player(w);
     p.cool = Math.max(0, p.cool - dt);
     if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    if (p.splitT > 0) p.splitT = Math.max(0, p.splitT - dt);
+    if (p.jumpT >= 0) { p.jumpT += dt / 0.46; if (p.jumpT > 1) p.jumpT = -1; }
     var sp = Math.hypot(p.vx, p.vy);
-    if (sp > 0.4) p.run += dt * sp * 1.6;
+    if (sp > 0.4) p.run += dt * sp * 1.9;   // stride cadence follows ground speed
+    // body lean eases toward lateral velocity (screen x), crouch from split step
+    var latV = (NET.mirror ? -p.vx : p.vx);
+    p.leanX += (clamp(latV * 0.055, -0.42, 0.42) - p.leanX) * Math.min(1, dt * 10);
+    var splitCrouch = p.splitT > 0 ? Math.sin((1 - p.splitT / 0.38) * Math.PI) : 0;
+    p.crouch += (splitCrouch - p.crouch) * Math.min(1, dt * 14);
   });
   if (S.mode === 'point') {
     S.timer -= dt; stepBall(dt, true);
@@ -727,10 +782,10 @@ function step(dt) {
   // human movement
   if (S.autoBot) updateBot(dt);
   else {
-    var iv = inputVec(), me = S.you, spd = 8.6;
-    me.vx = iv.x * spd; me.vy = iv.y * spd;
-    me.x = clamp(me.x + me.vx * dt, -6.8, 6.8);
-    me.y = clamp(me.y + me.vy * dt, 0.7, 13.6);
+    var iv = inputVec(), me = S.you, spd = 7.0;
+    drivePlayer(me, iv.x * spd, iv.y * spd, dt);
+    me.x = clamp(me.x, -6.8, 6.8);
+    me.y = clamp(me.y, 0.7, 13.6);
   }
   if (NET.active) updateGuest(dt); else updateAI(dt);
   S.ai.x = clamp(S.ai.x, -6.8, 6.8); S.ai.y = clamp(S.ai.y, -13.6, -0.7);
@@ -801,15 +856,18 @@ function stepBall(dt, dead) {
       if (S.mode === 'rally') {
         // bounce friction + spin: topspin grips and kicks up/through,
         // slice skids low and fast, lob checks and sits up
-        if (b.spin === 'slice') { b.vz = Math.abs(b.vz) * 0.40; b.vx *= 0.99; b.vy *= 0.99; b.spinRate = 0.25; }
+        if (b.spin === 'slice') { b.vz = Math.abs(b.vz) * 0.34; b.vx *= 0.99; b.vy *= 0.99; b.spinRate = 0.25; }
         else if (b.spin === 'lob') { b.vz = Math.abs(b.vz) * 0.78; b.vx *= 0.86; b.vy *= 0.86; b.spinRate *= 0.6; }
-        else { b.vz = Math.abs(b.vz) * 0.76; b.vx *= 0.95; b.vy *= 0.97; b.spinRate *= 0.75; }
+        else { b.vz = Math.abs(b.vz) * 0.62; b.vx *= 0.96; b.vy *= 1.0; b.spinRate *= 0.75; }
         b.sideSpin *= 0.4;
       }
     }
     if (S.mode === 'rally' && (Math.abs(b.y) > 17 || Math.abs(b.x) > 11)) {
-      // flew out without bouncing in — hitter loses (or fault)
-      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'), 'out');
+      if (b.bounces >= 1) {
+        // already landed in and flew past the receiver/fence: clean winner
+        awardPoint(b.lastHitter, S.rallyHits <= 1 ? t('ace') : t('winner'), S.rallyHits <= 1 ? 'ace' : 'winner');
+      } else if (b.isServe) fault();
+      else awardPoint(other(b.lastHitter), t('out'), 'out');   // flew out without bouncing in
       break;
     }
     if (S.mode !== 'rally') break;
@@ -846,21 +904,29 @@ function resize() {
   cv.width = W * DPR; cv.height = H * DPR;
 }
 window.addEventListener('resize', resize); resize();
-/* Camera pulled back like a real broadcast view: the frame includes the
-   runback behind BOTH baselines (~5.5 m) and the side space, so the court
-   itself sits smaller in frame and players/controls stop covering it.
-   World y: -17.5 (far fence) .. +17 (near fence); gameplay coords unchanged. */
-var VIEW = { yFar: -17.5, yNear: 17.0, top: 0.255, bottom: 0.99 };
+/* Over-the-shoulder camera: behind and just above the near player, so the
+   player + racket sit large in the lower frame (near first-person feel)
+   while the whole court ahead stays readable in compressed perspective.
+   The camera pans slightly with the near player's x. Some runback behind
+   both baselines stays visible. Gameplay coords unchanged; guest mirror
+   flips the world first, so the guest gets the same view of themselves. */
+var VIEW = { yFar: -17.5, yNear: 17.0, top: 0.175, bottom: 1.04 };
+var camX = 0, lastDt = 0.016;
 function project(x, y, z) {
   if (NET.mirror) { x = -x; y = -y; }   // guest sees themselves at near court
   var t = clamp((y - VIEW.yFar) / (VIEW.yNear - VIEW.yFar), 0, 1);   // 0 far fence, 1 near fence
-  var p = Math.pow(t, 1.35);
+  var p = Math.pow(t, 1.22);                                        // compressed far court
   var sy = H * (VIEW.top + (VIEW.bottom - VIEW.top) * p);
   var Weff = Math.min(W, H * 1.55);
-  var pxPerM = Weff * (0.025 + 0.023 * Math.pow(t, 1.2));            // metres -> px, grows toward camera
-  var sx = W / 2 + x * pxPerM;
-  var scale = 0.38 + 0.62 * Math.pow(t, 1.15);
-  return { x: sx, y: sy - (z || 0) * H * 0.028 * scale, groundY: sy, scale: scale, yn: t };
+  var pxPerM = Weff * (0.030 + 0.046 * Math.pow(t, 1.55));           // court ~71% wide at near baseline, ~36% far
+  var sx = W / 2 + (x - camX * 0.55) * pxPerM;                      // gentle camera pan with near player
+  var scale = clamp(7.6 / (19.2 - y), 0.27, 1.12);                  // near player large, far player readable
+  return { x: sx, y: sy - (z || 0) * H * 0.105 * scale, groundY: sy, scale: scale, yn: t };
+}
+function updateCamera() {
+  var near = NET.mirror ? S.ai : S.you;
+  var tx = clamp(NET.mirror ? -near.x : near.x, -4.2, 4.2);
+  camX += (tx - camX) * Math.min(1, lastDt * 3.2);                  // smooth follow, no snap
 }
 
 /* ================= drawing ================= */
@@ -884,14 +950,14 @@ function drawCourt() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   crowd.forEach(function (d) {
     ctx.globalAlpha = 0.5; ctx.fillStyle = d.c;
-    ctx.beginPath(); ctx.arc(d.x * W, H * 0.085 + d.y * H * 0.13, d.r, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x * W, H * 0.035 + d.y * H * 0.09, d.r, 0, 7); ctx.fill();
   });
   ctx.globalAlpha = 1;
   // ad boards
-  ctx.fillStyle = '#083344'; ctx.fillRect(0, H * 0.225, W, H * 0.035);
+  ctx.fillStyle = '#083344'; ctx.fillRect(0, H * 0.132, W, H * 0.032);
   ctx.fillStyle = '#67e8f9'; ctx.font = '700 ' + Math.max(11, Math.min(H, W) * 0.02) + 'px sans-serif';
   ctx.textAlign = 'center';
-  for (var i = 0; i < 5; i++) ctx.fillText('MTL · TENNIS', W * (0.1 + i * 0.2), H * 0.25);
+  for (var i = 0; i < 5; i++) ctx.fillText('MTL · TENNIS', W * (0.1 + i * 0.2), H * 0.156);
   // surround: full runback behind both baselines + side space, like a real court
   poly([project(-9.6, -17.4, 0), project(9.6, -17.4, 0), project(9.6, 16.9, 0), project(-9.6, 16.9, 0)], '#14532d');
   // mowing stripes on the apron
@@ -903,12 +969,12 @@ function drawCourt() {
   // back fence + side fences
   ctx.strokeStyle = 'rgba(190,230,255,.28)'; ctx.lineWidth = 1.5;
   var f1 = project(-9.6, -17.2, 0), f2 = project(9.6, -17.2, 0);
-  var f1t = project(-9.6, -17.2, 2.6), f2t = project(9.6, -17.2, 2.6);
+  var f1t = project(-9.6, -17.2, 1.7), f2t = project(9.6, -17.2, 1.7);
   ctx.fillStyle = 'rgba(10,30,60,.18)';
   ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f2t.x, f2t.y); ctx.lineTo(f1t.x, f1t.y); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(f1t.x, f1t.y); ctx.lineTo(f2t.x, f2t.y); ctx.stroke();
   [-9.6, 9.6].forEach(function (fx) {
-    var a = project(fx, -17.2, 2.6), b = project(fx, 16.9, 2.6);
+    var a = project(fx, -17.2, 1.7), b = project(fx, 16.9, 1.7);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   });
   poly([project(-COURT.doubles, -COURT.halfLen, 0), project(COURT.doubles, -COURT.halfLen, 0),
@@ -946,104 +1012,192 @@ function drawNet() {
   [a, b].forEach(function (p) { ctx.fillRect(p.x - 3, p.y - H * 0.045, 6, H * 0.045); });
 }
 
-/* Player: small on court; right arm reaches the grip, arm+racket rotate together in the swing. */
+/* Player with procedural footwork: split step, shuffle / crossover recovery,
+   stride + knee lift, body lean, head tracking the ball, phased swings
+   (backswing -> contact -> follow-through), two-handed backhand, serve jump. */
+function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 function drawPlayer(p, isYou) {
   var pr = project(p.x, p.y, 0);
-  var h = H * 0.105 * pr.scale * clamp(W / H, 0.62, 1); // near ≈9% of height landscape, smaller in portrait
+  var h = H * 0.235 * pr.scale * clamp(W / H, 0.66, 1);   // near player large (over-shoulder), far readable
   var x = pr.x, gy = pr.y;
-  var moving = Math.hypot(p.vx, p.vy) > 0.5;
-  var bob = moving ? Math.abs(Math.sin(p.run)) * h * 0.035 : Math.sin(performance.now() / 480 + (isYou ? 0 : 2)) * h * 0.012;
-  var hipY = gy - h * 0.46 - bob, shY = gy - h * 0.80 - bob, headY = gy - h * 0.92 - bob;
-  // shadow
+  var now = performance.now() / 1000;
+  // screen-space velocity (mirror flips both axes)
+  var svx = NET.mirror ? -p.vx : p.vx, svy = NET.mirror ? -p.vy : p.vy;
+  var spd = Math.hypot(svx, svy);
+  var faceDir = isYou ? -1 : 1;                            // screen y toward the net
+  var fwd = svy * faceDir;                                 // + toward net, - backpedalling
+  var lat = Math.abs(svx);
+  var split = p.crouch || 0;                               // 0..1 split-step crouch
+  var jump = p.jumpT >= 0 ? Math.sin(Math.PI * clamp(p.jumpT, 0, 1)) : 0;
+  var idle = spd < 0.6 && p.swing < 0;
+  var bounce = idle ? Math.abs(Math.sin(now * 5.2 + (isYou ? 0 : 2.1))) : 0;  // ready bounce
+  var lift = jump * h * 0.16 + split * h * 0.035 + bounce * h * 0.018;
+  var crouch = split * h * 0.055 + bounce * h * 0.02 + (idle ? h * 0.012 : 0);
+  var bob = (spd > 0.6 ? Math.abs(Math.sin(p.run)) * h * 0.03 : 0);
+  var hipY = gy - h * 0.46 - bob - lift + crouch;
+  var shY = gy - h * 0.80 - bob - lift + crouch * 1.25;
+  var headY = gy - h * 0.93 - bob - lift + crouch * 1.35;
+  var lean = (p.leanX || 0) * h + clamp(svx * 0.008, -0.06, 0.06) * h;
+  // shadow (shrinks when airborne)
   ctx.fillStyle = 'rgba(0,0,0,.32)';
-  ctx.beginPath(); ctx.ellipse(x, gy + 2, h * 0.30, h * 0.07, 0, 0, 7); ctx.fill();
-  var legSwing = moving ? Math.sin(p.run) * h * 0.16 : h * 0.13;
+  ctx.beginPath(); ctx.ellipse(x, gy + 2, h * 0.30 * (1 - jump * 0.35), h * 0.07 * (1 - jump * 0.3), 0, 0, 7); ctx.fill();
+
+  /* ---- feet: shuffle (lateral, feet stay apart) / crossover (fast lateral)
+         / stride (forward-back) / split stance / serve tuck ---- */
+  var stance = h * (0.15 + split * 0.11 + bounce * 0.02);
+  var phase = p.run, s1 = Math.sin(phase), c1 = Math.cos(phase);
+  var foot = [{ x: 0, y: 0 }, { x: 0, y: 0 }];              // 0 = screen-left leg, 1 = screen-right
+  var shuffle = lat > Math.abs(fwd) * 1.15 && spd >= 0.6 && lat < 5.6;
+  var cross = lat >= 5.6 && lat > Math.abs(fwd);
+  for (var li = 0; li < 2; li++) {
+    var sgn = li ? 1 : -1, ph = li ? s1 : -s1;
+    if (jump > 0.05) {                                     // serve: feet leave ground, trail back
+      foot[li].x = x + sgn * stance * 0.75;
+      foot[li].y = gy - lift - h * 0.05 + (li ? h * 0.05 : 0);
+    } else if (cross) {                                    // crossover recovery step
+      foot[li].x = x + ph * h * 0.30 + Math.sign(svx) * h * 0.05;
+      foot[li].y = gy - Math.max(0, li ? c1 : -c1) * h * 0.055;
+    } else if (shuffle) {                                  // side shuffle: wide base, small hops, no crossing
+      foot[li].x = x + sgn * stance + clamp(svx * 0.012, -0.05, 0.05) * h;
+      foot[li].y = gy - Math.max(0, li ? c1 : -c1) * h * 0.04 - split * h * 0.01;
+    } else if (spd >= 0.6) {                               // run stride (forward or backpedal)
+      var stride = clamp(spd / 7.0, 0.25, 1) * h * (fwd < -0.6 ? 0.13 : 0.20);
+      foot[li].x = x + sgn * stance * 0.72 + clamp(svx * 0.01, -0.04, 0.04) * h;
+      foot[li].y = gy + ph * stride * 0.55 - Math.max(0, li ? c1 : -c1) * h * 0.05;
+    } else {                                               // ready / split stance, toes bouncing
+      foot[li].x = x + sgn * stance;
+      foot[li].y = gy - bounce * h * 0.022 - split * h * 0.012;
+    }
+  }
   var shorts = isYou ? '#f8fafc' : '#111827';
-  // legs + shoes
-  [-1, 1].forEach(function (s) {
-    var fx = x + s * h * 0.13 + (s > 0 ? legSwing : -legSwing) * 0.7;
-    ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.085; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x + s * h * 0.09, hipY + h * 0.04);
-    ctx.lineTo((x + s * h * 0.11 + fx) / 2, (hipY + gy) / 2); ctx.lineTo(fx, gy - h * 0.03); ctx.stroke();
+  var shirt = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt;
+  // legs with knees (knee drives toward net + outward)
+  for (var lj = 0; lj < 2; lj++) {
+    var ls = lj ? 1 : -1;
+    var hipX = x + lean * 0.35 + ls * h * 0.085, hipYY = hipY + h * 0.05;
+    var kneeX = (hipX + foot[lj].x) / 2 + ls * h * 0.035;
+    var kneeY = (hipYY + foot[lj].y) / 2 + faceDir * h * 0.028 + crouch * 0.35;
+    ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.082; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(hipX, hipYY); ctx.lineTo(kneeX, kneeY); ctx.lineTo(foot[lj].x, foot[lj].y - h * 0.025); ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.ellipse(fx, gy - h * 0.015, h * 0.085, h * 0.032, 0, 0, 7); ctx.fill();
-  });
+    ctx.beginPath(); ctx.ellipse(foot[lj].x + faceDir * 0, foot[lj].y - h * 0.012, h * 0.088, h * 0.033, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = shirt;
+    ctx.fillRect(foot[lj].x - h * 0.07, foot[lj].y - h * 0.038, h * 0.14, h * 0.018);
+  }
   // shorts
   ctx.fillStyle = shorts;
   ctx.beginPath();
-  ctx.moveTo(x - h * 0.17, hipY - h * 0.10); ctx.lineTo(x + h * 0.17, hipY - h * 0.10);
-  ctx.lineTo(x + h * 0.15, hipY + h * 0.10); ctx.lineTo(x + h * 0.03, hipY + h * 0.10);
-  ctx.lineTo(x, hipY); ctx.lineTo(x - h * 0.03, hipY + h * 0.10); ctx.lineTo(x - h * 0.15, hipY + h * 0.10);
+  ctx.moveTo(x + lean * 0.35 - h * 0.175, hipY - h * 0.10); ctx.lineTo(x + lean * 0.35 + h * 0.175, hipY - h * 0.10);
+  ctx.lineTo(x + lean * 0.35 + h * 0.155, hipY + h * 0.105); ctx.lineTo(x + lean * 0.35 + h * 0.03, hipY + h * 0.105);
+  ctx.lineTo(x + lean * 0.35, hipY); ctx.lineTo(x + lean * 0.35 - h * 0.03, hipY + h * 0.105); ctx.lineTo(x + lean * 0.35 - h * 0.155, hipY + h * 0.105);
   ctx.closePath(); ctx.fill();
-  // torso (shirt), slight lean into movement
-  var lean = clamp(p.vx * 0.012, -0.1, 0.1) * h;
-  ctx.fillStyle = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt;
-  ctx.beginPath();
-  ctx.moveTo(x - h * 0.20 + lean, shY); ctx.lineTo(x + h * 0.20 + lean, shY);
-  ctx.lineTo(x + h * 0.16, hipY - h * 0.08); ctx.lineTo(x - h * 0.16, hipY - h * 0.08);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.25)';
-  ctx.fillRect(x - h * 0.20 + lean, shY + h * 0.05, h * 0.40, h * 0.035);
-  // head + cap (back view for you, front for AI)
-  ctx.fillStyle = p.skin;
-  ctx.beginPath(); ctx.arc(x + lean, headY, h * 0.105, 0, 7); ctx.fill();
-  ctx.fillStyle = isYou ? '#1e40af' : '#991b1b';
-  ctx.beginPath(); ctx.arc(x + lean, headY - h * 0.015, h * 0.115, Math.PI, 0); ctx.fill();
-  if (!isYou) { ctx.fillRect(x + lean - h * 0.13, headY - h * 0.03, h * 0.26, h * 0.03); } // cap brim toward camera
-  else { ctx.fillRect(x + lean - h * 0.05, headY + h * 0.055, h * 0.10, h * 0.045); }     // cap strap at back
 
-  /* ---- racket arm: shoulder -> elbow -> hand(grip); swing rotates the whole chain ---- */
-  var baseSide = isYou ? 1 : -1;                      // racket on screen-right for you, screen-left for AI (their right)
-  var side = (p.swing >= 0 && p.stroke === 'back') ? -baseSide : baseSide;  // backhand flips arm side
-  var shX = x + lean + side * h * 0.19, shYY = shY + h * 0.03;
-  var phi, racketTilt;                                // phi: arm angle from straight-down, + = out to racket side
+  /* ---- swing phases ---- */
+  var baseSide = isYou ? 1 : -1;
+  var side = (p.swing >= 0 && p.stroke === 'back') ? -baseSide : baseSide;
+  var phi, racketTilt, torsoRot = 0, tossArm = 0;          // phi: arm angle from straight-down, + out to racket side
   if (p.swing >= 0) {
-    var s = p.swing;                                  // 0..1
-    if (p.swingKind === 'toss') {
-      phi = 0.5 + Math.min(s * 2, 1) * 2.2;           // arm rises as ball goes up
-      racketTilt = -0.3;
-    } else if (p.swingKind === 'serve') {
-      phi = s < 0.45 ? (0.5 + (s / 0.45) * 2.5) : (3.0 - ((s - 0.45) / 0.55) * 2.1);   // toss up -> overhead -> down
-      racketTilt = -0.25;
-    } else if (p.swingKind === 'volley') {
-      phi = s < 0.4 ? (0.9 - s * 0.5) : (0.7 - (s - 0.4) * 0.8);   // short punch, no backswing
-      racketTilt = -0.35;
-    } else {
-      // backswing (out+up) -> contact (side, waist) -> follow-through across body
-      phi = s < 0.38 ? (0.55 + (s / 0.38) * 1.25)
-          : s < 0.62 ? (1.8 - ((s - 0.38) / 0.24) * 1.55)
-          : (0.25 - ((s - 0.62) / 0.38) * 1.35);
-      racketTilt = -0.55 + s * 0.5;
+    var s = p.swing;
+    if (p.swingKind === 'toss') {                          // trophy pose: tossing arm up, racket drops back
+      tossArm = smooth(0, 0.55, s);
+      phi = 0.55 + smooth(0.1, 1, s) * 1.15; racketTilt = -0.9;
+      torsoRot = -0.35 * smooth(0, 1, s);
+    } else if (p.swingKind === 'serve') {                  // up to contact at jump peak, pronate across
+      tossArm = 1 - smooth(0.25, 0.7, s);
+      phi = s < 0.42 ? 1.7 + smooth(0, 0.42, s) * 1.45
+          : 3.15 - smooth(0.42, 1, s) * 2.5;
+      racketTilt = -0.85 + smooth(0.42, 1, s) * 1.1;
+      torsoRot = -0.4 + smooth(0.3, 1, s) * 0.85;
+    } else if (p.swingKind === 'volley') {                 // short punch, firm wrist
+      phi = 0.95 - smooth(0, 0.45, s) * 0.25 - smooth(0.45, 1, s) * 0.55;
+      racketTilt = -0.4; torsoRot = 0.18 * smooth(0, 0.5, s);
+    } else if (p.swingKind === 'slice') {                  // high-to-low chop
+      phi = s < 0.42 ? 0.6 + smooth(0, 0.42, s) * 1.5
+          : 2.1 - smooth(0.42, 0.62, s) * 1.35 - smooth(0.62, 1, s) * 0.55;
+      racketTilt = -0.15 - smooth(0.42, 1, s) * 0.5;
+      torsoRot = -0.5 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 0.75;
+    } else if (p.swingKind === 'lob') {                    // low-to-high lift
+      phi = s < 0.42 ? 0.55 + smooth(0, 0.42, s) * 0.75
+          : 1.3 - smooth(0.42, 0.65, s) * 0.5 + smooth(0.65, 1, s) * 1.5;
+      racketTilt = -0.7 + smooth(0.42, 1, s) * 0.6;
+      torsoRot = -0.45 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 0.8;
+    } else {                                               // groundstroke: coil, whip through, wrap across shoulder
+      phi = s < 0.42 ? 0.55 + smooth(0, 0.42, s) * 1.3
+          : s < 0.60 ? 1.85 - smooth(0.42, 0.60, s) * 1.6
+          : 0.25 - smooth(0.60, 1, s) * 1.75;
+      racketTilt = -0.75 + smooth(0.42, 1, s) * 1.0;
+      torsoRot = -0.62 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 1.15;
     }
   } else {
-    phi = 0.62 + Math.sin(performance.now() / 600 + (isYou ? 0 : 3)) * 0.05;  // ready position
+    phi = 0.62 + Math.sin(now * 5.2 + (isYou ? 0 : 2.1)) * 0.045 * (idle ? 1 : 0.3);  // ready racket bounce
     racketTilt = -0.55;
+    torsoRot = clamp(-svx * 0.02, -0.18, 0.18);            // shoulders square to net, slight turn into run
   }
+  // torso with shoulder rotation (coil / uncoil) + lean
+  var shTilt = torsoRot * side * h * 0.045;
+  ctx.fillStyle = shirt;
+  ctx.beginPath();
+  ctx.moveTo(x + lean - h * 0.205, shY + shTilt); ctx.lineTo(x + lean + h * 0.205, shY - shTilt);
+  ctx.lineTo(x + lean * 0.35 + h * 0.16, hipY - h * 0.08); ctx.lineTo(x + lean * 0.35 - h * 0.16, hipY - h * 0.08);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  ctx.fillRect(x + lean - h * 0.20, shY + h * 0.055, h * 0.40, h * 0.035);
+
+  /* ---- head tracks the ball ---- */
+  var bp = project(S.ball.x, S.ball.y, S.ball.z);
+  var headTrack = clamp((bp.x - x) / Math.max(W, 1) * 2.2, -1, 1) * h * 0.045;
+  var headX = x + lean * 1.05 + headTrack;
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(headX, headY, h * 0.105, 0, 7); ctx.fill();
+  if (!isYou) {                                            // far player: eyes follow ball
+    ctx.fillStyle = '#1f2937';
+    var ex = headTrack * 0.55;
+    ctx.beginPath(); ctx.arc(headX - h * 0.038 + ex, headY + h * 0.005, h * 0.013, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(headX + h * 0.038 + ex, headY + h * 0.005, h * 0.013, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = isYou ? '#1e40af' : '#991b1b';
+  ctx.beginPath(); ctx.arc(headX, headY - h * 0.015, h * 0.117, Math.PI, 0); ctx.fill();
+  if (!isYou) ctx.fillRect(headX - h * 0.13 + headTrack * 0.6, headY - h * 0.032, h * 0.26, h * 0.03);
+  else ctx.fillRect(headX - h * 0.05, headY + h * 0.055, h * 0.10, h * 0.045);
+
+  /* ---- arms + racket (arm chain rotates together) ---- */
+  var shX = x + lean + side * h * 0.19, shYY = shY + h * 0.03 - side * shTilt;
   var armLen = h * 0.34;
   var handX = shX + side * Math.sin(phi) * armLen;
   var handY = shYY + Math.cos(phi) * armLen;
-  var elbX = shX + side * Math.sin(phi * 0.82) * armLen * 0.55;
-  var elbY = shYY + Math.cos(phi * 0.82) * armLen * 0.55 + h * 0.02;
-  // left arm (balance)
-  var lPhi = p.swing >= 0 ? -0.9 : -0.45;
-  ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.075; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x + lean - side * h * 0.19, shYY);
-  ctx.lineTo(x + lean - side * h * 0.19 + side * Math.sin(lPhi) * armLen * 0.85, shYY + Math.cos(lPhi) * armLen * 0.85); ctx.stroke();
-  // racket: handle starts exactly at the hand; head beyond it, same rotation as arm
+  var elbX = shX + side * Math.sin(phi * 0.8) * armLen * 0.55;
+  var elbY = shYY + Math.cos(phi * 0.8) * armLen * 0.55 + h * 0.02;
+  var twoHand = p.swing >= 0 && p.stroke === 'back' && p.swingKind !== 'slice' && p.swingKind !== 'volley';
+  var lShX = x + lean - side * h * 0.19, lShY = shY + h * 0.03 + side * shTilt;
+  var lHandX, lHandY;
+  if (tossArm > 0.02) {                                    // tossing arm reaches up, then tucks
+    lHandX = lShX - side * h * 0.05;
+    lHandY = lShY - tossArm * armLen * 1.05 + (1 - tossArm) * armLen * 0.55;
+  } else if (twoHand) {                                    // left hand joins the grip
+    lHandX = handX - side * h * 0.035; lHandY = handY - h * 0.045;
+  } else {                                                 // counterbalance / point at ball on forehand
+    var lPhi = p.swing >= 0 ? -1.05 : -0.5 + Math.sin(now * 5.2 + 1) * 0.05;
+    lHandX = lShX + side * Math.sin(lPhi) * armLen * 0.85;
+    lHandY = lShY + Math.cos(lPhi) * armLen * 0.85;
+  }
+  ctx.strokeStyle = shirt; ctx.lineWidth = h * 0.092; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(lShX, lShY);
+  ctx.lineTo((lShX + lHandX) / 2, (lShY + lHandY) / 2 + h * 0.015); ctx.stroke();
+  ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.07;
+  ctx.beginPath(); ctx.moveTo((lShX + lHandX) / 2, (lShY + lHandY) / 2 + h * 0.015);
+  ctx.lineTo(lHandX, lHandY); ctx.stroke();
+  // racket: handle starts exactly at the hand
   var rAng = Math.atan2(handY - shYY, handX - shX) + racketTilt * side;
   var gripLen = h * 0.17, headRx = h * 0.155, headRy = h * 0.20;
   var throatX = handX + Math.cos(rAng) * gripLen, throatY = handY + Math.sin(rAng) * gripLen;
   var headCx = throatX + Math.cos(rAng) * headRy * 0.92, headCy = throatY + Math.sin(rAng) * headRy * 0.92;
-  // strings
   ctx.save(); ctx.translate(headCx, headCy); ctx.rotate(rAng + Math.PI / 2);
   ctx.beginPath(); ctx.ellipse(0, 0, headRx, headRy, 0, 0, 7);
-  ctx.fillStyle = 'rgba(230,244,255,.14)'; ctx.fill();
-  ctx.clip();
+  ctx.fillStyle = 'rgba(230,244,255,.14)'; ctx.fill(); ctx.clip();
   ctx.strokeStyle = 'rgba(230,244,255,.55)'; ctx.lineWidth = Math.max(0.6, h * 0.008);
   for (var gx = -3; gx <= 3; gx++) { ctx.beginPath(); ctx.moveTo(gx * headRx / 3.4, -headRy); ctx.lineTo(gx * headRx / 3.4, headRy); ctx.stroke(); }
   for (var gz = -4; gz <= 4; gz++) { ctx.beginPath(); ctx.moveTo(-headRx, gz * headRy / 4.4); ctx.lineTo(headRx, gz * headRy / 4.4); ctx.stroke(); }
   ctx.restore();
-  // frame + throat + grip
   ctx.save(); ctx.translate(headCx, headCy); ctx.rotate(rAng + Math.PI / 2);
   ctx.beginPath(); ctx.ellipse(0, 0, headRx, headRy, 0, 0, 7);
   ctx.strokeStyle = '#1f2937'; ctx.lineWidth = h * 0.032; ctx.stroke();
@@ -1063,12 +1217,13 @@ function drawPlayer(p, isYou) {
   ctx.beginPath(); ctx.moveTo(handX - Math.cos(rAng) * h * 0.05, handY - Math.sin(rAng) * h * 0.05);
   ctx.lineTo(throatX, throatY); ctx.stroke();
   // racket arm over grip, hand wrapped on handle
-  ctx.strokeStyle = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt; ctx.lineWidth = h * 0.095;
+  ctx.strokeStyle = shirt; ctx.lineWidth = h * 0.095;
   ctx.beginPath(); ctx.moveTo(shX, shYY); ctx.lineTo(elbX, elbY); ctx.stroke();
   ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.072;
   ctx.beginPath(); ctx.moveTo(elbX, elbY); ctx.lineTo(handX, handY); ctx.stroke();
   ctx.fillStyle = p.skin;
   ctx.beginPath(); ctx.arc(handX, handY, h * 0.048, 0, 7); ctx.fill();
+  if (twoHand) { ctx.beginPath(); ctx.arc(lHandX, lHandY, h * 0.044, 0, 7); ctx.fill(); }
 }
 function drawBall() {
   var b = S.ball;
@@ -1093,6 +1248,7 @@ function drawBall() {
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  updateCamera();
   drawCourt();
   if (NET.mirror) { drawPlayer(S.you, false); drawNet(); drawPlayer(S.ai, true); }
   else { drawPlayer(S.ai, false); drawNet(); drawPlayer(S.you, true); }
@@ -1192,7 +1348,7 @@ function onStartBtn() {
   startMatch();
 }
 function r2(v) { return Math.round(v * 100) / 100; }
-function packP(p) { return [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), p.swing, p.swingKind, p.stroke]; }
+function packP(p) { return [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), p.swing, p.swingKind, p.stroke, r2(p.splitT || 0), p.jumpT === undefined ? -1 : r2(p.jumpT)]; }
 function makeSnapshot() {
   var b = S.ball;
   return { t: 's', seq: ++NET.seq, mode: S.mode, paused: S.paused, pts: S.pts.slice(),
@@ -1232,6 +1388,8 @@ function onStateMsg(m) {   // guest receives host snapshot
 function unpackP(p, a) {
   p.x = a[0]; p.y = a[1]; p.vx = a[2]; p.vy = a[3];
   p.swing = a[4]; p.swingKind = a[5]; p.stroke = a[6];
+  if (a[7] !== undefined) p.splitT = a[7];
+  if (a[8] !== undefined) p.jumpT = a[8];
 }
 function lerp(a, b, f) { return a + (b - a) * f; }
 function guestStep(dt) {
@@ -1239,8 +1397,14 @@ function guestStep(dt) {
   ['you', 'ai'].forEach(function (w) {
     var p = player(w);
     if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    if (p.splitT > 0) p.splitT = Math.max(0, p.splitT - dt);
+    if (p.jumpT >= 0) { p.jumpT += dt / 0.46; if (p.jumpT > 1) p.jumpT = -1; }
     var sp = Math.hypot(p.vx, p.vy);
-    if (sp > 0.4) p.run += dt * sp * 1.6;
+    if (sp > 0.4) p.run += dt * sp * 1.9;
+    var latV = (NET.mirror ? -p.vx : p.vx);
+    p.leanX += (clamp(latV * 0.055, -0.42, 0.42) - p.leanX) * Math.min(1, dt * 10);
+    var splitCrouch = p.splitT > 0 ? Math.sin((1 - p.splitT / 0.38) * Math.PI) : 0;
+    p.crouch += (splitCrouch - p.crouch) * Math.min(1, dt * 14);
   });
   if (!NET.snaps.length) return;
   var target = performance.now() - 90;   // interpolation buffer
@@ -1253,13 +1417,14 @@ function guestStep(dt) {
   S.you.x = lerp(ma.you[0], mb.you[0], f); S.you.y = lerp(ma.you[1], mb.you[1], f);
   var aiX = lerp(ma.ai[0], mb.ai[0], f), aiY = lerp(ma.ai[1], mb.ai[1], f);
   // own-player prediction: move instantly with local input, blend to authoritative
-  if (!NET.pred) NET.pred = { x: aiX, y: aiY };
+  if (!NET.pred) NET.pred = { x: aiX, y: aiY, vx: 0, vy: 0 };
   var iv = inputVec();
-  NET.pred.x = clamp(NET.pred.x - iv.x * 8.6 * dt, -6.8, 6.8);
-  NET.pred.y = clamp(NET.pred.y - iv.y * 8.6 * dt, -13.6, -0.7);
+  drivePlayer(NET.pred, -iv.x * 7.0, -iv.y * 7.0, dt);   // same inertia as host sim
+  NET.pred.x = clamp(NET.pred.x, -6.8, 6.8);
+  NET.pred.y = clamp(NET.pred.y, -13.6, -0.7);
   NET.pred.x = lerp(NET.pred.x, aiX, 0.18); NET.pred.y = lerp(NET.pred.y, aiY, 0.18);
   S.ai.x = NET.pred.x; S.ai.y = NET.pred.y;
-  S.ai.vx = -iv.x * 8.6; S.ai.vy = -iv.y * 8.6;
+  S.ai.vx = NET.pred.vx; S.ai.vy = NET.pred.vy;
   var ba = ma.ball, bb = mb.ball, ball = S.ball;
   ball.x = lerp(ba[0], bb[0], f); ball.y = lerp(ba[1], bb[1], f); ball.z = lerp(ba[2], bb[2], f);
   if (target > b.at && !bb[6]) {   // extrapolate a touch past the newest snapshot
@@ -1467,7 +1632,7 @@ var lastTs = 0;
 function frame(ts) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
-  lastTs = ts;
+  lastTs = ts; lastDt = dt;
   pollPadButtons();
   step(dt);
   netTick(ts);
@@ -1490,6 +1655,18 @@ if (params.get('demo')) {
   S.you.swing = 0.62; S.you.stroke = 'fore'; S.ai.stroke = 'fore';
   S.msgTimer = 0; $('msg').textContent = ''; S.paused = true;
   for (var i = 0; i < 12; i++) S.ball.trail.push({ x: 1.2 - i * 0.06, y: 2.5 + i * 0.55, z: 1.6 - i * 0.05 });
+  if (params.get('demo') === 'guest') { NET.active = true; NET.mirror = true; NET.role = 'guest'; }
+  if (params.get('demo') === 'serve') {
+    S.mode = 'serve'; S.servePhase = 'toss'; S.tossT = 0.66; S.server = 'you';
+    S.you.x = 0.9; S.you.y = 11.3; S.you.swing = 0.40; S.you.swingKind = 'serve'; S.you.jumpT = 0.42;
+    S.ai.x = -2.0; S.ai.y = -11.2; S.ai.crouch = 0.7; S.ai.splitT = 0.2;
+    S.ball.x = 1.25; S.ball.y = 10.8; S.ball.z = 2.9; S.ball.trail = [];
+  }
+  if (params.get('demo') === 'run') {
+    S.you.x = 2.6; S.you.y = 10.2; S.you.vx = 5.8; S.you.vy = -1.2; S.you.run = 2.2; S.you.swing = -1;
+    S.ai.x = -2.4; S.ai.y = -10.4; S.ai.vx = -4.6; S.ai.vy = 0.8; S.ai.run = 4.1; S.ai.crouch = 0.85;
+    S.ball.x = 3.4; S.ball.y = 6.5; S.ball.z = 1.1;
+  }
   updateHud();
 }
 if (params.get('test')) {
@@ -1515,6 +1692,7 @@ if (params.get('test')) {
   out.simSeconds = Math.round(steps / 60);
   out.totalHits = S.hits; out.pointsPlayed = S.pointsPlayed; out.maxRally = maxRally;
   out.games = S.games.slice(); out.mode = S.mode;
+  out.stats = S.stats; out.outRate = Math.round(S.stats.outs / Math.max(S.pointsPlayed, 1) * 100) / 100;
   out.rallyOk = S.hits >= 30 && maxRally >= 4;
   out.pointsOk = S.pointsPlayed >= 8;
   // hard AI also completes points
@@ -1559,6 +1737,23 @@ if (params.get('test')) {
   S.autoBot = false;
   $('testResults').textContent = JSON.stringify(out);
   document.title = 'TEST ' + JSON.stringify(out);
+}
+if (params.get('sim')) {
+  seed = parseInt(params.get('seed') || '777', 10);
+  startMatch(params.get('sim')); S.autoBot = true;
+  var simSteps = 0, simMaxRally = 0;
+  while (simSteps < 60 * 900 && S.mode !== 'matchEnd') {
+    step(1 / 60); simSteps++;
+    if (S.rallyHits > simMaxRally) simMaxRally = S.rallyHits;
+    if (!isFinite(S.ball.x + S.ball.y + S.ball.z)) break;
+  }
+  var simOut = { diff: S.diff, games: S.games.slice(), points: S.pointsPlayed,
+    hits: S.hits, maxRally: simMaxRally, mode: S.mode, stats: S.stats,
+    outRate: Math.round(S.stats.outs / Math.max(S.pointsPlayed, 1) * 100) / 100,
+    aiReturn: Math.round(S.stats.hitsAi / Math.max(S.stats.hitsYou, 1) * 100) / 100 };
+  $('testResults').textContent = JSON.stringify(simOut);
+  document.title = 'SIM ' + JSON.stringify(simOut);
+  S.autoBot = false;
 }
 window.TG = { S: S, NET: NET, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected };
 </script>
