@@ -65,20 +65,28 @@
     text-shadow: 0 2px 12px rgba(0,0,0,.75); white-space: nowrap; }
   /* menu overlay */
   #menu { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
-    background: rgba(4,8,24,.45); }
-  #menuCard { padding: 26px 30px; text-align: center; max-width: min(92vw, 440px); }
-  #menuCard h1 { margin: 0 0 4px; font-size: 28px; color: #fff; }
-  #menuCard .sub { color: rgba(230,244,255,.8); font-size: 14px; margin-bottom: 18px; line-height: 1.6; }
+    background: rgba(4,8,24,.62); }
+  #menuCard { padding: 22px 24px; text-align: center; width: min(94vw, 460px); }
+  #menuCard h1 { margin: 0 0 14px; font-size: 22px; font-weight: 800; color: #fff; }
+  #menuCard .sub { color: rgba(230,244,255,.8); font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+  /* one tab page per mode; all mode labels share one font size */
+  .menuTabs { display: flex; gap: 8px; margin-bottom: 18px; }
+  .menuTab { flex: 1; padding: 11px 2px; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 800;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; white-space: nowrap; }
+  .menuTab.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  .menuPane { display: none; }
+  .menuPane.on { display: block; }
+  .paneLab { font-size: 14px; font-weight: 700; color: rgba(230,244,255,.9); text-align: left; margin-bottom: 8px; }
   .diffRow { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
   .diffBtn { flex: 1; padding: 11px 0; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700;
     border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
   .diffBtn.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
-  #startBtn { width: 100%; padding: 14px 0; border: none; border-radius: 14px; cursor: pointer;
-    font-size: 19px; font-weight: 800; color: #06202b; touch-action: manipulation;
+  #startBtn, #onlineRematchBtn { width: 100%; padding: 14px 0; border: none; border-radius: 14px; cursor: pointer;
+    font-size: 17px; font-weight: 800; color: #06202b; touch-action: manipulation;
     background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 26px rgba(45,212,191,.4); }
-  #startBtn:active { transform: scale(.97); }
-  .onlineBox { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(45,212,191,.3); }
-  .onlineTitle { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+  #startBtn:active, #onlineRematchBtn:active { transform: scale(.97); }
+  #onlineRematchBtn { background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 26px rgba(45,212,191,.4); margin-bottom: 10px; }
+  .onlineBox { }
   .onlineBtn { width: 100%; padding: 11px 0; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700;
     border: 1px solid rgba(45,212,191,.55); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
   .onlineBtn:active { transform: scale(.97); }
@@ -89,26 +97,31 @@
     font-weight: 800; letter-spacing: 6px; color: #fff; background: rgba(10,16,40,.6);
     border: 1px solid rgba(45,212,191,.55); outline: none; }
   .joinRow .onlineBtn { flex: 1; width: auto; }
-  #onlineMsg { font-size: 13px; color: rgba(230,244,255,.85); margin-top: 10px; min-height: 18px; line-height: 1.5; }
+  #onlineMsg { font-size: 14px; color: rgba(230,244,255,.85); margin-top: 10px; min-height: 18px; line-height: 1.5; }
   #disconnectBtn { margin-top: 10px; }
-  .trainBox { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(45,212,191,.3); text-align: left; }
-  .trainTitle { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; text-align: center; }
-  .trainSub { font-size: 12.5px; color: rgba(230,244,255,.75); text-align: center; margin-bottom: 10px; line-height: 1.5; }
+  .trainBox { text-align: left; }
   .trainRow { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-  .trainRow .lab { flex: 0 0 62px; font-size: 13px; font-weight: 700; color: rgba(230,244,255,.9); }
-  .chip { flex: 1; padding: 8px 2px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 700;
+  .trainRow .lab { flex: 0 0 62px; font-size: 14px; font-weight: 700; color: rgba(230,244,255,.9); }
+  .chip { flex: 1; padding: 9px 2px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700;
     border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
   .chip.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
   #trainStartBtn { width: 100%; padding: 12px 0; margin-top: 4px; border: none; border-radius: 12px; cursor: pointer;
     font-size: 17px; font-weight: 800; color: #06202b; touch-action: manipulation;
     background: linear-gradient(90deg,#a3e635,#2dd4bf); box-shadow: 0 8px 26px rgba(163,230,53,.3); }
-  #trainSummary { font-size: 13px; color: #a3e635; text-align: center; margin-top: 8px; min-height: 0; line-height: 1.5; }
+  #trainSummary { font-size: 14px; color: #a3e635; text-align: center; margin-top: 8px; min-height: 0; line-height: 1.5; }
   #trainExitBtn { left: calc(12px + env(safe-area-inset-left)); top: calc(62px + env(safe-area-inset-top)); display: none; font-size: 15px; }
   #menuCard { max-height: 94vh; overflow-y: auto; }
   #fsToast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     z-index: 99; max-width: min(92vw,460px); background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.5);
     color: #e6f4ff; border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.5; text-align: center;
     display: none; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  @media (max-height: 520px) {
+    #menuCard { padding: 14px 18px; } #menuCard h1 { font-size: 20px; margin-bottom: 10px; }
+    .menuTabs { margin-bottom: 12px; } .menuTab { padding: 8px 2px; }
+    #menuCard .sub { margin-bottom: 10px; line-height: 1.45; }
+    .diffRow { margin-bottom: 12px; } .diffBtn, .onlineBtn { padding: 9px 0; }
+    #startBtn, #onlineRematchBtn, #trainStartBtn { padding: 11px 0; }
+  }
   @media (max-width: 640px) {
     #titleBar { display: none; }
     #hud { gap: 8px; padding: 7px 12px; left: 8px; transform: none; }
@@ -143,46 +156,58 @@
 <div id="hint" class="glass"></div>
 <div id="menu">
   <div id="menuCard" class="glass">
-    <h1 id="menuTitle">🎾 网球 vs 电脑</h1>
-    <div class="sub" id="menuSub"></div>
-    <div class="diffRow">
-      <button class="diffBtn" data-diff="easy" type="button"></button>
-      <button class="diffBtn on" data-diff="normal" type="button"></button>
-      <button class="diffBtn" data-diff="hard" type="button"></button>
+    <h1 id="menuTitle">🎾 网球</h1>
+    <div class="menuTabs" role="tablist">
+      <button class="menuTab on" data-tab="ai" type="button" role="tab"></button>
+      <button class="menuTab" data-tab="train" type="button" role="tab"></button>
+      <button class="menuTab" data-tab="online" type="button" role="tab"></button>
     </div>
-    <button id="startBtn" type="button"></button>
-    <div class="trainBox" id="trainBox">
-      <div class="trainTitle" id="trainTitle"></div>
-      <div class="trainSub" id="trainSub"></div>
-      <div class="trainRow"><span class="lab" id="labPlace"></span>
-        <button class="chip" data-train="pattern" data-val="fixed" type="button"></button>
-        <button class="chip on" data-train="pattern" data-val="alt" type="button"></button>
-        <button class="chip" data-train="pattern" data-val="random" type="button"></button></div>
-      <div class="trainRow"><span class="lab" id="labSpeed"></span>
-        <button class="chip" data-train="speed" data-val="9.5" type="button"></button>
-        <button class="chip on" data-train="speed" data-val="11.5" type="button"></button>
-        <button class="chip" data-train="speed" data-val="14" type="button"></button></div>
-      <div class="trainRow"><span class="lab" id="labInterval"></span>
-        <button class="chip" data-train="interval" data-val="2.0" type="button"></button>
-        <button class="chip on" data-train="interval" data-val="1.3" type="button"></button>
-        <button class="chip" data-train="interval" data-val="0.7" type="button"></button></div>
-      <div class="trainRow"><span class="lab" id="labTimer"></span>
-        <button class="chip on" data-train="duration" data-val="0" type="button"></button>
-        <button class="chip" data-train="duration" data-val="60" type="button"></button>
-        <button class="chip" data-train="duration" data-val="120" type="button"></button></div>
-      <button id="trainStartBtn" type="button"></button>
-      <div id="trainSummary"></div>
-    </div>
-    <div class="onlineBox" id="onlineBox">
-      <div class="onlineTitle" id="onlineTitle"></div>
-      <button class="onlineBtn" id="createBtn" type="button"></button>
-      <div id="roomCode"></div>
-      <div class="joinRow">
-        <input id="joinCode" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
-        <button class="onlineBtn" id="joinBtn" type="button"></button>
+    <div class="menuPane on" id="paneAi">
+      <div class="sub" id="menuSub"></div>
+      <div class="paneLab" id="diffLab"></div>
+      <div class="diffRow">
+        <button class="diffBtn" data-diff="easy" type="button"></button>
+        <button class="diffBtn on" data-diff="normal" type="button"></button>
+        <button class="diffBtn" data-diff="hard" type="button"></button>
       </div>
-      <div id="onlineMsg"></div>
-      <button class="onlineBtn" id="disconnectBtn" type="button" style="display:none"></button>
+      <button id="startBtn" type="button"></button>
+    </div>
+    <div class="menuPane" id="paneTrain">
+      <div class="trainBox" id="trainBox">
+        <div class="sub" id="trainSub"></div>
+        <div class="trainRow"><span class="lab" id="labPlace"></span>
+          <button class="chip" data-train="pattern" data-val="fixed" type="button"></button>
+          <button class="chip on" data-train="pattern" data-val="alt" type="button"></button>
+          <button class="chip" data-train="pattern" data-val="random" type="button"></button></div>
+        <div class="trainRow"><span class="lab" id="labSpeed"></span>
+          <button class="chip" data-train="speed" data-val="9.5" type="button"></button>
+          <button class="chip on" data-train="speed" data-val="11.5" type="button"></button>
+          <button class="chip" data-train="speed" data-val="14" type="button"></button></div>
+        <div class="trainRow"><span class="lab" id="labInterval"></span>
+          <button class="chip" data-train="interval" data-val="2.0" type="button"></button>
+          <button class="chip on" data-train="interval" data-val="1.3" type="button"></button>
+          <button class="chip" data-train="interval" data-val="0.7" type="button"></button></div>
+        <div class="trainRow"><span class="lab" id="labTimer"></span>
+          <button class="chip on" data-train="duration" data-val="0" type="button"></button>
+          <button class="chip" data-train="duration" data-val="60" type="button"></button>
+          <button class="chip" data-train="duration" data-val="120" type="button"></button></div>
+        <button id="trainStartBtn" type="button"></button>
+        <div id="trainSummary"></div>
+      </div>
+    </div>
+    <div class="menuPane" id="paneOnline">
+      <div class="onlineBox" id="onlineBox">
+        <div class="sub" id="onlineSub"></div>
+        <button id="onlineRematchBtn" type="button" style="display:none"></button>
+        <button class="onlineBtn" id="createBtn" type="button"></button>
+        <div id="roomCode"></div>
+        <div class="joinRow">
+          <input id="joinCode" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+          <button class="onlineBtn" id="joinBtn" type="button"></button>
+        </div>
+        <div id="onlineMsg"></div>
+        <button class="onlineBtn" id="disconnectBtn" type="button" style="display:none"></button>
+      </div>
     </div>
   </div>
 </div>
@@ -192,7 +217,7 @@
 'use strict';
 /* ================= i18n ================= */
 var STR = {
-  zh: { back:'‹ 返回', title:'🎾 网球 vs 电脑', you:'你', ai:'电脑', games:'局',
+  zh: { back:'‹ 返回', title:'🎾 网球 vs 电脑', gameTitle:'🎾 网球', tabAi:'🤖 人机', tabTrain:'🏋️ 训练', tabOnline:'🌐 联机', diffLab:'难度', onlineSub:'两台设备对打：一台创建房间，把 4 位房间码告诉对方，另一台输入加入。两边都看到自己在近场。', you:'你', ai:'电脑', games:'局',
     hint:'摇杆/方向键移动 · A 击球 · B 挑高 · X 切削 · 移动方向决定落点 · 贴网自动截击',
     menuSub:'先赢 3 局。发球：按击球键抛球，球到最高点再按一次击球（时机越准越快）。击球时机决定质量，方向键瞄准落点；反手稍弱，贴网自动截击。',
     easy:'简单', normal:'普通', hard:'困难', start:'开始比赛', again:'再来一场',
@@ -200,7 +225,7 @@ var STR = {
     dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
     gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
     secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', save:'救球!', dive:'鱼跃救球!', slide:'滑步救球!', setShot:'站稳发力', trainTitle:'🏋️ 训练模式', trainSub:'对面发球机不停喂球，把球打进发光的目标区得分。', labPlace:'落点', labSpeed:'球速', labInterval:'间隔', labTimer:'计时', pFixed:'定点', pAlt:'左右交替', pRandom:'随机', slow:'慢', mid:'中', fast:'快', noTimer:'不限时', sec60:'60秒', sec120:'120秒', trainStart:'开始训练', machine:'发球机', trainHint:'训练:移动接球 · 方向瞄准目标区 · A 击球 B 挑高 X 切削', targetHit:'🎯 命中目标!', inCourt:'回球成功', trainMiss:'没接到', trainOut:'出界了', trainNet:'下网了', streak:'连击', timeLeft:'剩余', trainDone:'训练结束', trainStats:'喂球 {fed} · 回球 {hits} · 命中目标 {targets} · 最高连击 {best}', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
-  en: { back:'‹ Back', title:'🎾 Tennis vs AI', you:'You', ai:'AI', games:'Games',
+  en: { back:'‹ Back', title:'🎾 Tennis vs AI', gameTitle:'🎾 Tennis', tabAi:'🤖 vs AI', tabTrain:'🏋️ Training', tabOnline:'🌐 Online', diffLab:'Difficulty', onlineSub:'Two devices, one match: one creates a room and shares the 4-digit code, the other enters it to join. Both see themselves near court.', you:'You', ai:'AI', games:'Games',
     hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
     menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
     easy:'Easy', normal:'Normal', hard:'Hard', start:'Start Match', again:'Play Again',
@@ -397,8 +422,9 @@ function awardPoint(winner, reason, reasonKey) {
     if (S.games[0] >= 3 || S.games[1] >= 3) {
       S.mode = 'matchEnd';
       showMsg(S.games[0] > S.games[1] ? t('matchYou') : t(NET.active ? 'matchOpp' : 'matchAi'), 999, S.games[0] > S.games[1] ? 'matchYou' : 'matchAi');
-      $('startBtn').textContent = NET.active ? t('rematch') : t('again');
+      setMenuTab(NET.active ? 'online' : 'ai');
       $('menu').style.display = 'grid';
+      applyLang();
       updateHud(); return;
     }
     showMsg(gw === 'you' ? t('gameYou') : t(NET.active ? 'gameOpp' : 'gameAi'), 2.2, gw === 'you' ? 'gameYou' : 'gameAi');
@@ -464,6 +490,7 @@ function endTraining(finished) {
   tr.active = false;
   S.mode = 'menu'; S.paused = false;
   $('trainExitBtn').style.display = 'none';
+  setMenuTab('train');
   $('menu').style.display = 'grid';
   $('trainSummary').textContent = t('trainDone') + ' · ' + t('trainStats')
     .replace('{fed}', tr.fed).replace('{hits}', tr.hits)
@@ -918,7 +945,11 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyK' || e.code === 'ShiftLeft') pressHit('lob');
   if (e.code === 'KeyL') pressHit('slice');
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-  if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'matchEnd')) onStartBtn();
+  if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'matchEnd')) {
+    if (NET.active) onStartBtn();
+    else if (menuTab === 'train') { ensureAudio(); startTraining(); }
+    else if (menuTab === 'ai') onStartBtn();
+  }
 });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 function togglePause() {
@@ -1766,9 +1797,14 @@ function applyLang() {
   $('titleTxt').textContent = S.train.active ? t('trainTitle') : NET.active ? t('titleOnline') : t('title');
   $('nmYou').textContent = t('you'); $('nmAi').textContent = S.train.active ? t('machine') : NET.active ? t('opponent') : t('ai');
   $('hint').textContent = S.train.active ? t('trainHint') : NET.active ? t('onlineHint') : t('hint');
-  $('menuTitle').textContent = NET.active ? t('titleOnline') : t('title');
-  $('onlineTitle').textContent = t('onlineTitle');
-  $('trainTitle').textContent = t('trainTitle');
+  $('menuTitle').textContent = t('gameTitle');
+  document.querySelectorAll('.menuTab').forEach(function (b) {
+    b.textContent = t(b.dataset.tab === 'ai' ? 'tabAi' : b.dataset.tab === 'train' ? 'tabTrain' : 'tabOnline');
+  });
+  $('diffLab').textContent = t('diffLab');
+  $('onlineSub').textContent = t('onlineSub');
+  $('onlineRematchBtn').textContent = t('rematch');
+  $('onlineRematchBtn').style.display = NET.active && S.mode === 'matchEnd' ? 'block' : 'none';
   $('trainSub').textContent = t('trainSub');
   $('labPlace').textContent = t('labPlace'); $('labSpeed').textContent = t('labSpeed');
   $('labInterval').textContent = t('labInterval'); $('labTimer').textContent = t('labTimer');
@@ -1779,15 +1815,13 @@ function applyLang() {
       : k === 'duration' ? t(v === '0' ? 'noTimer' : v === '60' ? 'sec60' : 'sec120')
       : t(c.parentNode.querySelector('.chip') === c ? 'slow' : c.nextElementSibling && c.nextElementSibling.classList.contains('chip') ? 'mid' : 'fast');
   });
-  $('trainBox').style.display = NET.active ? 'none' : 'block';
   $('createBtn').textContent = t('createRoom');
   $('joinBtn').textContent = t('joinRoom');
   $('joinCode').placeholder = t('codePh');
   $('disconnectBtn').textContent = t('disconnect');
-  document.querySelector('.diffRow').style.display = NET.active ? 'none' : 'flex';
   $('menuSub').textContent = t('menuSub');
   document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
-  $('startBtn').textContent = NET.active ? t('rematch') : S.mode === 'matchEnd' ? t('again') : t('start');
+  $('startBtn').textContent = !NET.active && S.mode === 'matchEnd' ? t('again') : t('start');
   $('hitBtn').textContent = t('hit');
   $('lobBtn').textContent = t('lob');
   $('sliceBtn').textContent = t('slice');
@@ -1796,6 +1830,24 @@ function applyLang() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   updateHud();
 }
+var menuTab = 'ai';
+function setMenuTab(tab) {
+  if (tab !== 'ai' && tab !== 'train' && tab !== 'online') tab = 'ai';
+  menuTab = tab;
+  document.querySelectorAll('.menuTab').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+  });
+  $('paneAi').classList.toggle('on', tab === 'ai');
+  $('paneTrain').classList.toggle('on', tab === 'train');
+  $('paneOnline').classList.toggle('on', tab === 'online');
+  $('menuCard').scrollTop = 0;
+}
+document.querySelectorAll('.menuTab').forEach(function (b) {
+  b.addEventListener('click', function () { setMenuTab(b.dataset.tab); });
+});
+setMenuTab(new URLSearchParams(location.search).get('tab') || 'ai');
+$('onlineRematchBtn').addEventListener('click', function () { onStartBtn(); });
 $('langBtn').addEventListener('click', function () {
   LANG = LANG === 'zh' ? 'en' : 'zh';
   try { localStorage.setItem('mtlToolsLang', LANG); } catch (e) {}
@@ -1908,7 +1960,7 @@ function onStateMsg(m) {   // guest receives host snapshot
   if (m.quality && m.qualityT > 0.05 && m.quality.who === 'ai') {
     renderQuality(m.quality); S.qualityTimer = m.qualityT;
   }
-  if (S.mode === 'matchEnd') { $('menu').style.display = 'grid'; $('startBtn').textContent = t('rematch'); }
+  if (S.mode === 'matchEnd') { setMenuTab('online'); $('menu').style.display = 'grid'; applyLang(); }
   else if (S.mode !== 'menu') $('menu').style.display = 'none';
   updateHud();
 }
@@ -2058,6 +2110,7 @@ function resetOnlineUI(msg) {
   $('disconnectBtn').style.display = 'none';
   onlineMsg(msg || '');
   setupServe(); S.mode = 'menu'; S.paused = false;
+  setMenuTab('online');
   $('menu').style.display = 'grid';
   applyLang(); updateHud();
 }
