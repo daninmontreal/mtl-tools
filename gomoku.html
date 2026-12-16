@@ -31,6 +31,16 @@
   .btn:active { transform: scale(.97); }
   .btn.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
   .btn:disabled { opacity: .4; }
+  #onlinePanel { display: none; margin: 0 12px 4px; padding: 10px 12px; border-radius: 14px;
+    border: 1px solid rgba(45,212,191,.35); background: rgba(10,16,40,.78);
+    flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  #onlinePanel.show { display: flex; }
+  #roomCode { font-size: 26px; font-weight: 800; letter-spacing: 6px; color: #2dd4bf; }
+  #joinCode { width: 92px; padding: 8px 10px; border-radius: 999px; font-size: 17px; text-align: center;
+    letter-spacing: 3px; border: 1px solid rgba(45,212,191,.5); background: rgba(255,255,255,.08); color: #fff; }
+  #onlineMsg { width: 100%; text-align: center; font-size: 14px; color: rgba(230,244,255,.85); }
+  #reqRow { display: none; width: 100%; gap: 8px; justify-content: center; align-items: center; font-size: 14px; }
+  #reqRow.show { display: flex; }
 </style>
 </head>
 <body>
@@ -41,9 +51,21 @@
 </div>
 <div id="status"></div>
 <div id="boardWrap"><canvas id="board"></canvas></div>
+<div id="onlinePanel">
+  <button class="btn" id="createBtn"></button>
+  <span id="roomCode"></span>
+  <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="1234">
+  <button class="btn" id="joinBtn"></button>
+  <button class="btn" id="resignBtn" style="display:none"></button>
+  <button class="btn" id="disconnectBtn" style="display:none"></button>
+  <div id="onlineMsg"></div>
+  <div id="reqRow"><span id="reqText"></span>
+    <button class="btn" id="reqOk"></button><button class="btn" id="reqNo"></button></div>
+</div>
 <div class="controls">
   <button class="btn" id="modePvp"></button>
   <button class="btn" id="modeAi"></button>
+  <button class="btn" id="modeOnline"></button>
   <button class="btn" id="undoBtn"></button>
   <button class="btn" id="restartBtn"></button>
   <button class="btn" id="centerBtn" title="⌂">⌂</button>
@@ -54,11 +76,28 @@ var STR = {
   zh: { back: '‹ 返回游戏', title: '⚫ 五子棋', pvp: '双人对弈', ai: '人机对弈',
     undo: '悔棋', restart: '重开', blackTurn: '⚫ 黑棋落子', whiteTurn: '⚪ 白棋落子',
     blackWin: '🎉 黑棋获胜！', whiteWin: '🎉 白棋获胜！', moves: '已下 {n} 手',
-    hint: '点交叉点落子 · 拖动平移 · 双指缩放', aiThinking: '🤖 电脑思考中…' },
+    hint: '点交叉点落子 · 拖动平移 · 双指缩放', aiThinking: '🤖 电脑思考中…',
+    online: '🌐 双机联机', create: '创建房间', join: '加入房间', resign: '认输', disconnect: '断开',
+    waitPeer: '把房间码告诉对方，等他加入…', connecting: '连接中…', connected: '已连接，你执{color}',
+    myTurn: '轮到你落子', peerTurn: '等对方落子…', peerLeft: '对方已断开',
+    youWin: '🎉 你赢了！', youLose: '对方获胜', peerResigned: '🎉 对方认输，你赢了！',
+    undoReq: '对方请求悔棋', restartReq: '对方请求重开（交换黑白）', accept: '同意', decline: '拒绝',
+    reqSent: '已发送请求，等对方确认…', reqDeclined: '对方拒绝了', badCode: '请输入 4 位房间码',
+    roomNotFound: '房间不存在或已过期，再确认一下码', signalFail: '连不上信令服务，稍后再试',
+    black: '黑棋 ⚫', white: '白棋 ⚪', idleMsg: '一台创建房间，另一台输入 4 位码加入' },
   en: { back: '‹ Games', title: '⚫ Gomoku', pvp: '2 Players', ai: 'Vs Computer',
     undo: 'Undo', restart: 'Restart', blackTurn: '⚫ Black to move', whiteTurn: '⚪ White to move',
     blackWin: '🎉 Black wins!', whiteWin: '🎉 White wins!', moves: '{n} moves',
-    hint: 'Tap an intersection · drag to pan · pinch to zoom', aiThinking: '🤖 Computer thinking…' }
+    hint: 'Tap an intersection · drag to pan · pinch to zoom', aiThinking: '🤖 Computer thinking…',
+    online: '🌐 Online 2P', create: 'Create room', join: 'Join room', resign: 'Resign', disconnect: 'Disconnect',
+    waitPeer: 'Tell your partner the code and wait for them to join…', connecting: 'Connecting…',
+    connected: 'Connected, you play {color}', myTurn: 'Your move', peerTurn: 'Waiting for opponent…',
+    peerLeft: 'Opponent disconnected', youWin: '🎉 You win!', youLose: 'Opponent wins',
+    peerResigned: '🎉 Opponent resigned, you win!', undoReq: 'Opponent asks to undo',
+    restartReq: 'Opponent asks to restart (swap colors)', accept: 'Accept', decline: 'Decline',
+    reqSent: 'Request sent, waiting…', reqDeclined: 'Opponent declined', badCode: 'Enter the 4-digit code',
+    roomNotFound: 'Room not found or expired, check the code', signalFail: 'Cannot reach signaling service',
+    black: 'Black ⚫', white: 'White ⚪', idleMsg: 'One device creates a room, the other joins with the 4-digit code' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
@@ -69,13 +108,14 @@ var BLACK = 1, WHITE = 2;
 var stones = {};          // "x,y" -> BLACK|WHITE
 var moves = [];           // [{x,y,c}]
 var winner = 0, winLine = null;
-var mode = 'pvp';         // 'pvp' | 'ai'  (human plays black in ai mode)
+var mode = 'pvp';         // 'pvp' | 'ai' | 'online'  (human plays black in ai mode)
 var aiBusy = false;
 
 function key(x, y) { return x + ',' + y; }
 function turn() { return moves.length % 2 === 0 ? BLACK : WHITE; }
 
 function save() {
+  if (mode === 'online') return;
   try { localStorage.setItem('mtlGomokuV1', JSON.stringify({ moves: moves, mode: mode })); } catch (e) {}
 }
 function load() {
@@ -216,7 +256,8 @@ function draw() {
     }
 
   // hover ghost
-  if (hover && !winner && !stones[key(hover[0], hover[1])] && !aiBusy) {
+  if (hover && !winner && !stones[key(hover[0], hover[1])] && !aiBusy &&
+      !(mode === 'online' && (online.state !== 'playing' || turn() !== online.myColor))) {
     p = toScreen(hover[0], hover[1]);
     ctx.globalAlpha = 0.45;
     drawStone(p[0], p[1], s * 0.46, turn());
@@ -319,7 +360,12 @@ function endPointer(e) {
   if (wasDown && !wasDown.moved && Date.now() - wasDown.t < 600) {
     var p = relPos(e), w = toWorld(p[0], p[1]);
     var x = Math.round(w[0]), y = Math.round(w[1]);
-    if (!aiBusy && !(mode === 'ai' && turn() === WHITE)) {
+    if (mode === 'online') {
+      if (online.state === 'playing' && !winner && turn() === online.myColor) {
+        var n = moves.length;
+        if (place(x, y)) sendMsg({ t: 'move', x: x, y: y, n: n });
+      }
+    } else if (!aiBusy && !(mode === 'ai' && turn() === WHITE)) {
       if (place(x, y)) maybeAi();
     }
   }
@@ -342,14 +388,19 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 /* ---------- UI ---------- */
 function updateStatus() {
   var main;
-  if (winner) main = winner === BLACK ? t('blackWin') : t('whiteWin');
+  if (mode === 'online' && online.state === 'playing') {
+    if (winner) main = winner === online.myColor ? t('youWin') : t('youLose');
+    else main = turn() === online.myColor ? t('myTurn') : t('peerTurn');
+  } else if (winner) main = winner === BLACK ? t('blackWin') : t('whiteWin');
   else if (aiBusy) main = t('aiThinking');
   else main = turn() === BLACK ? t('blackTurn') : t('whiteTurn');
   $('status').innerHTML = main + ' <span class="sub">' +
     t('moves').replace('{n}', moves.length) + ' · ' + t('hint') + '</span>';
   $('modePvp').className = 'btn' + (mode === 'pvp' ? ' on' : '');
   $('modeAi').className = 'btn' + (mode === 'ai' ? ' on' : '');
-  $('undoBtn').disabled = !moves.length || aiBusy;
+  $('modeOnline').className = 'btn' + (mode === 'online' ? ' on' : '');
+  $('undoBtn').disabled = !moves.length || aiBusy ||
+    (mode === 'online' && online.state !== 'playing');
 }
 function applyLang() {
   $('backLink').textContent = t('back');
@@ -357,6 +408,14 @@ function applyLang() {
   document.title = t('title');
   $('modePvp').textContent = t('pvp');
   $('modeAi').textContent = t('ai');
+  $('modeOnline').textContent = t('online');
+  $('createBtn').textContent = t('create');
+  $('joinBtn').textContent = t('join');
+  $('resignBtn').textContent = t('resign');
+  $('disconnectBtn').textContent = t('disconnect');
+  $('reqOk').textContent = t('accept');
+  $('reqNo').textContent = t('decline');
+  if (mode === 'online' && online.state === 'idle') onlineMsg(t('idleMsg'));
   $('undoBtn').textContent = t('undo');
   $('restartBtn').textContent = t('restart');
   $('langZh').className = LANG === 'zh' ? 'on' : '';
@@ -372,9 +431,27 @@ function restart() {
   stones = {}; moves = []; winner = 0; winLine = null; aiBusy = false;
   save(); draw(); updateStatus();
 }
-$('restartBtn').addEventListener('click', restart);
+$('restartBtn').addEventListener('click', function () {
+  if (mode === 'online') {
+    if (online.state === 'playing') { sendMsg({ t: 'restart-req' }); onlineMsg(t('reqSent')); }
+    return;
+  }
+  restart();
+});
 $('centerBtn').addEventListener('click', centerView);
+function doUndo() {
+  if (!moves.length) return;
+  var m = moves.pop(); delete stones[key(m.x, m.y)];
+  winner = 0; winLine = null;
+  save(); draw(); updateStatus();
+}
 $('undoBtn').addEventListener('click', function () {
+  if (mode === 'online') {
+    if (online.state === 'playing' && moves.length) {
+      sendMsg({ t: 'undo-req' }); onlineMsg(t('reqSent'));
+    }
+    return;
+  }
   if (aiBusy || !moves.length) return;
   var n = (mode === 'ai' && moves.length >= 2 && turn() === BLACK) ? 2 : 1;
   for (var i = 0; i < n && moves.length; i++) {
@@ -385,10 +462,208 @@ $('undoBtn').addEventListener('click', function () {
 });
 function setMode(m) {
   if (mode === m) return;
-  mode = m; restart(); maybeAi();
+  if (mode === 'online') disconnectOnline();
+  mode = m;
+  $('onlinePanel').className = m === 'online' ? 'show' : '';
+  restart(); maybeAi();
+  if (m === 'online') { onlineMsg(t('idleMsg')); resize(); }
+  else resize();
 }
 $('modePvp').addEventListener('click', function () { setMode('pvp'); });
 $('modeAi').addEventListener('click', function () { setMode('ai'); });
+$('modeOnline').addEventListener('click', function () { setMode('online'); });
+
+/* ---------- online two-device (WebRTC DataChannel) ---------- */
+// Signaling only introduces the two devices (offer/answer via room code);
+// moves travel peer-to-peer. Non-trickle ICE: wait for candidates, then send SDP.
+var SIGNAL = (new URLSearchParams(location.search).get('signal') ||
+  'https://game-signal.daninmontreal.workers.dev').replace(/\/$/, '');
+var online = { pc: null, dc: null, myColor: 0, code: '', state: 'idle', pollTimer: null, req: null };
+
+function onlineMsg(s) { $('onlineMsg').textContent = s || ''; }
+function sendMsg(o) {
+  if (online.dc && online.dc.readyState === 'open') online.dc.send(JSON.stringify(o));
+}
+function newPC() {
+  var pc = new RTCPeerConnection({ iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ] });
+  pc.onconnectionstatechange = function () {
+    if (['disconnected', 'failed', 'closed'].indexOf(pc.connectionState) >= 0 &&
+        online.state === 'playing') peerGone();
+  };
+  return pc;
+}
+function iceReady(pc) {
+  return new Promise(function (resolve) {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    var done = false;
+    function fin() { if (!done) { done = true; resolve(); } }
+    pc.onicegatheringstatechange = function () {
+      if (pc.iceGatheringState === 'complete') fin();
+    };
+    setTimeout(fin, 4000);   // send what we have; host/srflx candidates arrive fast
+  });
+}
+function setupDC(dc) {
+  online.dc = dc;
+  dc.onopen = function () {
+    online.state = 'playing';
+    clearInterval(online.pollTimer);
+    stones = {}; moves = []; winner = 0; winLine = null;
+    $('createBtn').style.display = 'none';
+    $('joinBtn').style.display = 'none';
+    $('joinCode').style.display = 'none';
+    $('roomCode').textContent = '';
+    $('resignBtn').style.display = '';
+    $('disconnectBtn').style.display = '';
+    onlineMsg(t('connected').replace('{color}',
+      online.myColor === BLACK ? t('black') : t('white')));
+    draw(); updateStatus(); resize();
+  };
+  dc.onclose = function () { if (online.state === 'playing') peerGone(); };
+  dc.onmessage = function (e) {
+    var m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (m.t === 'move') {
+      // only accept the expected next move from the opponent
+      if (m.n === moves.length && turn() !== online.myColor && !winner) place(m.x, m.y);
+    } else if (m.t === 'undo-req' || m.t === 'restart-req') {
+      online.req = m.t;
+      $('reqText').textContent = t(m.t === 'undo-req' ? 'undoReq' : 'restartReq');
+      $('reqRow').className = 'show';
+    } else if (m.t === 'undo-ok') { doUndo(); onlineMsg(''); }
+    else if (m.t === 'restart-ok') { swapAndRestart(); onlineMsg(''); }
+    else if (m.t === 'req-no') { onlineMsg(t('reqDeclined')); }
+    else if (m.t === 'resign') {
+      winner = online.myColor; winLine = null;
+      onlineMsg(t('peerResigned')); draw(); updateStatus();
+    }
+  };
+}
+function swapAndRestart() {
+  online.myColor = online.myColor === BLACK ? WHITE : BLACK;
+  stones = {}; moves = []; winner = 0; winLine = null;
+  onlineMsg(t('connected').replace('{color}',
+    online.myColor === BLACK ? t('black') : t('white')));
+  draw(); updateStatus();
+}
+function peerGone() {
+  online.state = 'closed';
+  onlineMsg(t('peerLeft'));
+  $('resignBtn').style.display = 'none';
+  $('disconnectBtn').style.display = 'none';
+  $('createBtn').style.display = '';
+  $('joinBtn').style.display = '';
+  $('joinCode').style.display = '';
+  $('reqRow').className = '';
+  updateStatus();
+}
+function disconnectOnline() {
+  clearInterval(online.pollTimer);
+  try { if (online.dc) online.dc.close(); } catch (e) {}
+  try { if (online.pc) online.pc.close(); } catch (e) {}
+  online = { pc: null, dc: null, myColor: 0, code: '', state: 'idle', pollTimer: null, req: null };
+  $('roomCode').textContent = '';
+  $('resignBtn').style.display = 'none';
+  $('disconnectBtn').style.display = 'none';
+  $('createBtn').style.display = '';
+  $('joinBtn').style.display = '';
+  $('joinCode').style.display = '';
+  $('reqRow').className = '';
+}
+function signalFetch(path, opts) {
+  return fetch(SIGNAL + path, opts).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  });
+}
+$('createBtn').addEventListener('click', function () {
+  disconnectOnline();
+  online.state = 'waiting'; online.myColor = BLACK;
+  onlineMsg(t('connecting'));
+  var pc = online.pc = newPC();
+  setupDC(pc.createDataChannel('gomoku'));
+  pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); })
+    .then(function () { return iceReady(pc); })
+    .then(function () {
+      return signalFetch('/create', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sdp: pc.localDescription.sdp }) });
+    })
+    .then(function (r) {
+      if (r.status !== 200) throw new Error('create ' + r.status);
+      online.code = r.body.code;
+      $('roomCode').textContent = online.code;
+      onlineMsg(t('waitPeer'));
+      var tries = 0;
+      online.pollTimer = setInterval(function () {
+        if (++tries > 200) { clearInterval(online.pollTimer); return; }  // ~5 min
+        signalFetch('/answer?code=' + online.code).then(function (r2) {
+          if (r2.status === 200 && r2.body.sdp) {
+            clearInterval(online.pollTimer);
+            onlineMsg(t('connecting'));
+            pc.setRemoteDescription({ type: 'answer', sdp: r2.body.sdp });
+          }
+        }).catch(function () {});
+      }, 1500);
+    })
+    .catch(function () { online.state = 'idle'; onlineMsg(t('signalFail')); });
+});
+$('joinBtn').addEventListener('click', function () {
+  var code = $('joinCode').value.trim();
+  if (!/^\d{4}$/.test(code)) { onlineMsg(t('badCode')); return; }
+  disconnectOnline();
+  online.state = 'connecting'; online.myColor = WHITE; online.code = code;
+  onlineMsg(t('connecting'));
+  var pc = online.pc = newPC();
+  pc.ondatachannel = function (e) { setupDC(e.channel); };
+  // KV is eventually consistent: retry reading the offer for a while
+  var tries = 0;
+  (function fetchOffer() {
+    signalFetch('/offer?code=' + code).then(function (r) {
+      if (r.status === 404 && ++tries < 20) { setTimeout(fetchOffer, 1500); return; }
+      if (r.status !== 200) { online.state = 'idle'; onlineMsg(t('roomNotFound')); return; }
+      pc.setRemoteDescription({ type: 'offer', sdp: r.body.sdp })
+        .then(function () { return pc.createAnswer(); })
+        .then(function (ans) { return pc.setLocalDescription(ans); })
+        .then(function () { return iceReady(pc); })
+        .then(function () {
+          return signalFetch('/answer', { method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code, sdp: pc.localDescription.sdp }) });
+        })
+        .then(function (r2) {
+          if (r2.status !== 200) { online.state = 'idle'; onlineMsg(t('roomNotFound')); }
+        })
+        .catch(function () { online.state = 'idle'; onlineMsg(t('signalFail')); });
+    }).catch(function () {
+      if (++tries < 20) setTimeout(fetchOffer, 1500);
+      else { online.state = 'idle'; onlineMsg(t('signalFail')); }
+    });
+  })();
+});
+$('reqOk').addEventListener('click', function () {
+  $('reqRow').className = '';
+  if (online.req === 'undo-req') { doUndo(); sendMsg({ t: 'undo-ok' }); }
+  else if (online.req === 'restart-req') { swapAndRestart(); sendMsg({ t: 'restart-ok' }); }
+  online.req = null;
+});
+$('reqNo').addEventListener('click', function () {
+  $('reqRow').className = ''; online.req = null;
+  sendMsg({ t: 'req-no' });
+});
+$('resignBtn').addEventListener('click', function () {
+  if (online.state !== 'playing' || winner) return;
+  sendMsg({ t: 'resign' });
+  winner = online.myColor === BLACK ? WHITE : BLACK; winLine = null;
+  draw(); updateStatus();
+});
+$('disconnectBtn').addEventListener('click', function () {
+  disconnectOnline(); onlineMsg(t('idleMsg')); updateStatus();
+});
+window.addEventListener('beforeunload', function () {
+  try { if (online.pc) online.pc.close(); } catch (e) {}
+});
 
 window.addEventListener('resize', resize);
 load();
