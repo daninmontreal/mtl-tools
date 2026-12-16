@@ -889,7 +889,8 @@ function relayoutKeepPlace() { // 开关白板/换边/窗口变化：保持当�
 
 function openPdf(source, key, label) {
   fileKey = key; pageNum = 1; zoom = 1; pages = [];
-  boardOpenedOnce = boardOn; // 分屏白板随 PDF 一起打开算首次打开
+  boardOpenedOnce = false; // 分屏白板默认关，用户从 ⋯ 菜单打开时首次默认移动
+  setBoard(false); // 打开 PDF（含切换文档）默认不打开白板，任何屏幕尺寸
   setMode(locked ? 'pen' : 'move'); // 打开 PDF 默认移动，防误写；锁定则笔
   $('ptitle').textContent = label;
   $('emptyBox').style.display = 'none';
@@ -1077,8 +1078,8 @@ $('stageWrap').addEventListener('wheel', function (e) {
   queueZoom((zoomQueued ? zoomQueued.nz : zoom) * Math.exp(-e.deltaY * 0.0015), { x: e.clientX, y: e.clientY });
 }, { passive: false });
 
-/* 白板分屏：宽屏默认开，窄屏默认关；用户点按钮后以用户选择为准（本次会话） */
-var boardOn = window.innerWidth >= 900;
+/* 白板分屏：打开 PDF 时默认关（任何屏幕尺寸），用户从 ⋯ 菜单 🧮 打开 */
+var boardOn = false;
 var boardOpenedOnce = false; // 分屏草纸首次打开默认移动，之后开关保留当前工具
 /* 无限画布变换：屏幕(css px) = 世界 * k + (tx,ty)，k = (白板宽/1000) * view.s
    默认视图 s=1,tx=ty=0 时世界宽 1000 单位正好铺满白板 */
