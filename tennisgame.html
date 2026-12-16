@@ -76,6 +76,15 @@
   .menuTab.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
   .menuPane { display: none; }
   .menuPane.on { display: block; }
+  /* fun ball skins: shared setting above the mode panes */
+  .skinBox { margin-bottom: 16px; }
+  .skinRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .skinBtn { padding: 9px 2px; border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 700;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff;
+    touch-action: manipulation; white-space: nowrap; }
+  .skinBtn:active { transform: scale(.95); }
+  .skinBtn.on { background: linear-gradient(90deg,#fbbf24,#f472b6); color: #3b0764; border-color: transparent;
+    box-shadow: 0 6px 20px rgba(244,114,182,.35); }
   .paneLab { font-size: 14px; font-weight: 700; color: rgba(230,244,255,.9); text-align: left; margin-bottom: 8px; }
   .diffRow { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
   .diffBtn { flex: 1; padding: 11px 0; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700;
@@ -118,6 +127,7 @@
   @media (max-height: 520px) {
     #menuCard { padding: 14px 18px; } #menuCard h1 { font-size: 20px; margin-bottom: 10px; }
     .menuTabs { margin-bottom: 12px; } .menuTab { padding: 8px 2px; }
+    .skinBox { margin-bottom: 12px; } .skinBtn { padding: 7px 2px; font-size: 14px; }
     #menuCard .sub { margin-bottom: 10px; line-height: 1.45; }
     .diffRow { margin-bottom: 12px; } .diffBtn, .onlineBtn { padding: 9px 0; }
     #startBtn, #onlineRematchBtn, #trainStartBtn { padding: 11px 0; }
@@ -161,6 +171,17 @@
       <button class="menuTab on" data-tab="ai" type="button" role="tab"></button>
       <button class="menuTab" data-tab="train" type="button" role="tab"></button>
       <button class="menuTab" data-tab="online" type="button" role="tab"></button>
+    </div>
+    <div class="skinBox">
+      <div class="paneLab" id="skinLab"></div>
+      <div class="skinRow" id="skinRow">
+        <button class="skinBtn on" data-skin="tennis" type="button"></button>
+        <button class="skinBtn" data-skin="bird" type="button"></button>
+        <button class="skinBtn" data-skin="duck" type="button"></button>
+        <button class="skinBtn" data-skin="santa" type="button"></button>
+        <button class="skinBtn" data-skin="melon" type="button"></button>
+        <button class="skinBtn" data-skin="panda" type="button"></button>
+      </div>
     </div>
     <div class="menuPane on" id="paneAi">
       <div class="sub" id="menuSub"></div>
@@ -217,7 +238,7 @@
 'use strict';
 /* ================= i18n ================= */
 var STR = {
-  zh: { back:'‹ 返回', title:'🎾 网球 vs 电脑', gameTitle:'🎾 网球', tabAi:'🤖 人机', tabTrain:'🏋️ 训练', tabOnline:'🌐 联机', diffLab:'难度', onlineSub:'两台设备对打：一台创建房间，把 4 位房间码告诉对方，另一台输入加入。两边都看到自己在近场。', you:'你', ai:'电脑', games:'局',
+  zh: { back:'‹ 返回', title:'🎾 网球 vs 电脑', gameTitle:'🎾 网球', tabAi:'🤖 人机', tabTrain:'🏋️ 训练', tabOnline:'🌐 联机', diffLab:'难度', skinLab:'🎨 球皮肤（趣味）', skinTennis:'🎾 网球', skinBird:'🐦 小鸟', skinDuck:'🦆 鸭子', skinSanta:'🎅 圣诞老人', skinMelon:'🍉 西瓜', skinPanda:'🐼 熊猫', onlineSub:'两台设备对打：一台创建房间，把 4 位房间码告诉对方，另一台输入加入。两边都看到自己在近场。', you:'你', ai:'电脑', games:'局',
     hint:'摇杆/方向键移动 · A 击球 · B 挑高 · X 切削 · 移动方向决定落点 · 贴网自动截击',
     menuSub:'先赢 3 局。发球：按击球键抛球，球到最高点再按一次击球（时机越准越快）。击球时机决定质量，方向键瞄准落点；反手稍弱，贴网自动截击。',
     easy:'简单', normal:'普通', hard:'困难', start:'开始比赛', again:'再来一场',
@@ -225,7 +246,7 @@ var STR = {
     dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
     gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
     secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', save:'救球!', dive:'鱼跃救球!', slide:'滑步救球!', setShot:'站稳发力', trainTitle:'🏋️ 训练模式', trainSub:'对面发球机不停喂球，把球打进发光的目标区得分。', labPlace:'落点', labSpeed:'球速', labInterval:'间隔', labTimer:'计时', pFixed:'定点', pAlt:'左右交替', pRandom:'随机', slow:'慢', mid:'中', fast:'快', noTimer:'不限时', sec60:'60秒', sec120:'120秒', trainStart:'开始训练', machine:'发球机', trainHint:'训练:移动接球 · 方向瞄准目标区 · A 击球 B 挑高 X 切削', targetHit:'🎯 命中目标!', inCourt:'回球成功', trainMiss:'没接到', trainOut:'出界了', trainNet:'下网了', streak:'连击', timeLeft:'剩余', trainDone:'训练结束', trainStats:'喂球 {fed} · 回球 {hits} · 命中目标 {targets} · 最高连击 {best}', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
-  en: { back:'‹ Back', title:'🎾 Tennis vs AI', gameTitle:'🎾 Tennis', tabAi:'🤖 vs AI', tabTrain:'🏋️ Training', tabOnline:'🌐 Online', diffLab:'Difficulty', onlineSub:'Two devices, one match: one creates a room and shares the 4-digit code, the other enters it to join. Both see themselves near court.', you:'You', ai:'AI', games:'Games',
+  en: { back:'‹ Back', title:'🎾 Tennis vs AI', gameTitle:'🎾 Tennis', tabAi:'🤖 vs AI', tabTrain:'🏋️ Training', tabOnline:'🌐 Online', diffLab:'Difficulty', skinLab:'🎨 Ball skin (fun)', skinTennis:'🎾 Tennis', skinBird:'🐦 Bird', skinDuck:'🦆 Duck', skinSanta:'🎅 Santa', skinMelon:'🍉 Melon', skinPanda:'🐼 Panda', onlineSub:'Two devices, one match: one creates a room and shares the 4-digit code, the other enters it to join. Both see themselves near court.', you:'You', ai:'AI', games:'Games',
     hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
     menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
     easy:'Easy', normal:'Normal', hard:'Hard', start:'Start Match', again:'Play Again',
@@ -238,6 +259,27 @@ var LANG = 'zh';
 try { LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh'; } catch (e) {}
 function t(k) { return STR[LANG][k]; }
 function $(id) { return document.getElementById(id); }
+/* Fun ball skins: purely cosmetic — same physics, reach and ground shadow.
+   pitch scales the racket-pop sound; trail colours the flight trail. */
+var BALL_SKINS = {
+  tennis: { pitch: 1.00, trail: '#d9f99d' },
+  bird:   { pitch: 1.38, trail: '#7dd3fc' },
+  duck:   { pitch: 0.86, trail: '#fde68a' },
+  santa:  { pitch: 0.72, trail: '#fca5a5' },
+  melon:  { pitch: 0.56, trail: '#86efac' },
+  panda:  { pitch: 1.12, trail: '#e5e7eb' }
+};
+var ballSkin = 'tennis';
+try { var savedSkin = localStorage.getItem('mtlTennisBallSkin'); if (BALL_SKINS[savedSkin]) ballSkin = savedSkin; } catch (e) {}
+function setBallSkin(skin, save) {
+  if (!BALL_SKINS[skin]) skin = 'tennis';
+  ballSkin = skin;
+  document.querySelectorAll('.skinBtn').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.skin === skin);
+    b.setAttribute('aria-pressed', b.dataset.skin === skin ? 'true' : 'false');
+  });
+  if (save !== false) { try { localStorage.setItem('mtlTennisBallSkin', skin); } catch (e) {} }
+}
 
 /* ================= seeded RNG (deterministic for tests) ================= */
 var seed = 1234567;
@@ -337,14 +379,21 @@ function auTone(freq, dur, gain, type, slideTo, delay) {
   o.connect(g); g.connect(AU.master);
   o.start(t0); o.stop(t0 + dur + 0.05);
 }
-function sfxHit(power, kind) {           // racket pop: pitch/brightness follow power + shot type
+function sfxHit(power, kind) {           // racket pop: pitch/brightness follow power + shot type + ball skin
   if (!AU.ctx || AU.muted) return;
   var pw = clamp(power || 0.6, 0.15, 1.2);
-  if (kind === 'slice') { auNoise(0.16, 'bandpass', 900, 1.2, 0.16 * pw, 500); auTone(150, 0.10, 0.10 * pw, 'sine', 90); }
-  else if (kind === 'lob') { auNoise(0.12, 'bandpass', 1100, 1.0, 0.14 * pw, 700); auTone(170, 0.10, 0.09 * pw, 'sine', 110); }
-  else if (kind === 'volley') { auNoise(0.07, 'highpass', 1800, 0.7, 0.30 * pw); auTone(320, 0.06, 0.14 * pw, 'triangle', 200); }
-  else if (kind === 'serve') { auNoise(0.10, 'bandpass', 1500 + 900 * pw, 0.8, 0.42 * pw, 800); auTone(210 + 90 * pw, 0.12, 0.26 * pw, 'sine', 110); }
-  else { auNoise(0.09, 'bandpass', 1300 + 800 * pw, 0.8, 0.34 * pw, 750); auTone(190 + 80 * pw, 0.10, 0.20 * pw, 'sine', 105); }
+  var P = (BALL_SKINS[ballSkin] || BALL_SKINS.tennis).pitch;
+  if (kind === 'slice') { auNoise(0.16, 'bandpass', 900 * P, 1.2, 0.16 * pw, 500 * P); auTone(150 * P, 0.10, 0.10 * pw, 'sine', 90 * P); }
+  else if (kind === 'lob') { auNoise(0.12, 'bandpass', 1100 * P, 1.0, 0.14 * pw, 700 * P); auTone(170 * P, 0.10, 0.09 * pw, 'sine', 110 * P); }
+  else if (kind === 'volley') { auNoise(0.07, 'highpass', 1800 * P, 0.7, 0.30 * pw); auTone(320 * P, 0.06, 0.14 * pw, 'triangle', 200 * P); }
+  else if (kind === 'serve') { auNoise(0.10, 'bandpass', (1500 + 900 * pw) * P, 0.8, 0.42 * pw, 800 * P); auTone((210 + 90 * pw) * P, 0.12, 0.26 * pw, 'sine', 110 * P); }
+  else { auNoise(0.09, 'bandpass', (1300 + 800 * pw) * P, 0.8, 0.34 * pw, 750 * P); auTone((190 + 80 * pw) * P, 0.10, 0.20 * pw, 'sine', 105 * P); }
+  // character voice on top, quieter than the pop itself
+  if (ballSkin === 'bird') { auTone(1650, 0.09, 0.07 * pw, 'sine', 2350, 0.02); auTone(1900, 0.07, 0.05 * pw, 'sine', 2600, 0.10); }
+  else if (ballSkin === 'duck') { auTone(430, 0.13, 0.10 * pw, 'sawtooth', 235, 0.015); }
+  else if (ballSkin === 'santa') { auTone(196, 0.11, 0.11 * pw, 'triangle', 165, 0.02); auTone(175, 0.12, 0.10 * pw, 'triangle', 147, 0.15); }
+  else if (ballSkin === 'melon') { auTone(92, 0.16, 0.22 * pw, 'sine', 52, 0.01); }
+  else if (ballSkin === 'panda') { auTone(740, 0.10, 0.06 * pw, 'sine', 520, 0.02); }
 }
 function sfxBounce(impact) {             // low thud, gain from impact speed
   var g = clamp((impact || 4) / 14, 0.08, 0.5);
@@ -1734,23 +1783,183 @@ function drawBallShadow() {
   ctx.fillStyle = 'rgba(0,0,0,' + clamp(shA + 0.18, 0, 0.68) + ')';
   ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, shRx * 0.34, shRy * 0.34, 0, 0, 7); ctx.fill();
 }
+/* ---- fun ball skins (cosmetic only; physics + shadow untouched) ---- */
+function skinCircle(x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function skinEllipse(x, y, rx, ry, rot, fill) {
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 7); ctx.fill();
+}
+function skinEye(x, y, r) {
+  skinCircle(x, y, r, '#ffffff');
+  skinCircle(x + r * 0.18, y + r * 0.05, r * 0.58, '#1f2937');
+  skinCircle(x + r * 0.38, y - r * 0.22, r * 0.20, '#ffffff');
+}
+function skinCheek(x, y, r) { skinEllipse(x, y, r, r * 0.62, 0, 'rgba(244,114,182,.55)'); }
+function drawSkinBird(R, flap) {
+  // tail feathers (behind, opposite the facing direction)
+  [-0.55, -0.15, 0.28].forEach(function (a) {
+    ctx.save(); ctx.translate(-R * 0.82, R * 0.10); ctx.rotate(a);
+    skinEllipse(-R * 0.34, 0, R * 0.42, R * 0.15, 0, '#0369a1'); ctx.restore();
+  });
+  var g = ctx.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.2, 0, 0, R * 1.15);
+  g.addColorStop(0, '#bae6fd'); g.addColorStop(0.55, '#38bdf8'); g.addColorStop(1, '#0284c7');
+  skinCircle(0, 0, R, g);
+  skinEllipse(R * 0.18, R * 0.42, R * 0.58, R * 0.48, -0.25, '#f0f9ff');   // belly
+  // crest
+  ctx.strokeStyle = '#0284c7'; ctx.lineCap = 'round'; ctx.lineWidth = R * 0.14;
+  ctx.beginPath(); ctx.moveTo(-R * 0.12, -R * 0.92); ctx.quadraticCurveTo(-R * 0.30, -R * 1.28, -R * 0.58, -R * 1.30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(R * 0.10, -R * 0.95); ctx.quadraticCurveTo(R * 0.02, -R * 1.34, -R * 0.24, -R * 1.42); ctx.stroke();
+  // flapping wing
+  ctx.save(); ctx.translate(-R * 0.08, R * 0.02); ctx.rotate(-0.35 + flap * 0.85);
+  skinEllipse(-R * 0.34, R * 0.10, R * 0.58, R * 0.30, 0.35, '#0369a1');
+  skinEllipse(-R * 0.40, R * 0.16, R * 0.42, R * 0.20, 0.35, '#0ea5e9');
+  ctx.restore();
+  // beak + eye + cheek
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.moveTo(R * 0.72, -R * 0.22); ctx.lineTo(R * 1.22, -R * 0.02);
+  ctx.lineTo(R * 0.70, R * 0.16); ctx.closePath(); ctx.fill();
+  skinEye(R * 0.38, -R * 0.34, R * 0.21);
+  skinCheek(R * 0.52, R * 0.08, R * 0.17);
+  // little feet
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = R * 0.10;
+  ctx.beginPath(); ctx.moveTo(-R * 0.18, R * 0.94); ctx.lineTo(-R * 0.18, R * 1.12);
+  ctx.moveTo(R * 0.28, R * 0.94); ctx.lineTo(R * 0.28, R * 1.12); ctx.stroke();
+}
+function drawSkinDuck(R, flap) {
+  ctx.save(); ctx.translate(-R * 0.88, -R * 0.18); ctx.rotate(-0.7);       // upturned tail
+  skinEllipse(-R * 0.22, 0, R * 0.40, R * 0.18, 0, '#facc15'); ctx.restore();
+  var g = ctx.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.2, 0, 0, R * 1.2);
+  g.addColorStop(0, '#fef9c3'); g.addColorStop(0.55, '#fde047'); g.addColorStop(1, '#eab308');
+  skinEllipse(0, R * 0.12, R * 1.02, R * 0.88, 0, g);                        // body
+  skinEllipse(R * 0.16, R * 0.48, R * 0.56, R * 0.42, -0.2, '#fefce8');     // belly
+  skinCircle(R * 0.52, -R * 0.52, R * 0.58, g);                             // head
+  ctx.strokeStyle = '#eab308'; ctx.lineCap = 'round'; ctx.lineWidth = R * 0.12;  // head tuft
+  ctx.beginPath(); ctx.moveTo(R * 0.48, -R * 1.06); ctx.quadraticCurveTo(R * 0.44, -R * 1.34, R * 0.22, -R * 1.38); ctx.stroke();
+  // flapping wing
+  ctx.save(); ctx.translate(-R * 0.16, R * 0.06); ctx.rotate(-0.25 + flap * 0.80);
+  skinEllipse(-R * 0.30, R * 0.14, R * 0.56, R * 0.30, 0.30, '#eab308');
+  skinEllipse(-R * 0.36, R * 0.20, R * 0.40, R * 0.20, 0.30, '#facc15');
+  ctx.restore();
+  // bill
+  skinEllipse(R * 1.06, -R * 0.42, R * 0.38, R * 0.20, 0.08, '#f97316');
+  skinEllipse(R * 1.02, -R * 0.28, R * 0.30, R * 0.13, 0.08, '#ea580c');
+  skinEye(R * 0.62, -R * 0.66, R * 0.17);
+  skinCheek(R * 0.78, -R * 0.18, R * 0.15);
+}
+function drawSkinSanta(R, flap) {
+  skinCircle(0, -R * 0.08, R * 0.92, '#fcd9b8');                            // face
+  // beard: big white mass over the lower half with scalloped edge
+  skinEllipse(0, R * 0.52, R * 0.94, R * 0.72, 0, '#f8fafc');
+  [-0.72, -0.38, 0, 0.38, 0.72].forEach(function (o, i) {
+    skinCircle(o * R, R * (0.92 + (i % 2) * 0.10), R * 0.30, '#f8fafc');
+  });
+  skinEllipse(-R * 0.30, R * 0.30, R * 0.36, R * 0.16, 0.35, '#ffffff');    // moustache
+  skinEllipse(R * 0.30, R * 0.30, R * 0.36, R * 0.16, -0.35, '#ffffff');
+  skinCircle(0, R * 0.16, R * 0.20, '#f1948a');                             // nose
+  skinEye(-R * 0.36, -R * 0.30, R * 0.15);
+  skinEye(R * 0.36, -R * 0.30, R * 0.15);
+  skinCheek(-R * 0.62, -R * 0.02, R * 0.19);
+  skinCheek(R * 0.62, -R * 0.02, R * 0.19);
+  // hat: big red cap flopping to the back, white trim + pompom (bobs with flap)
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();                                                           // flop tail
+  ctx.moveTo(-R * 0.30, -R * 1.34);
+  ctx.quadraticCurveTo(-R * 1.30, -R * 1.30, -R * 1.18, -R * 0.62);
+  ctx.quadraticCurveTo(-R * 0.78, -R * 0.86, -R * 0.62, -R * 0.62);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();                                                           // dome
+  ctx.ellipse(0, -R * 0.54, R * 0.96, R * 0.88, 0, Math.PI, 0);
+  ctx.closePath(); ctx.fill();
+  skinEllipse(0, -R * 0.56, R * 1.00, R * 0.26, 0, '#ffffff');              // trim
+  skinCircle(-R * 1.18, -R * 0.56 + flap * R * 0.08, R * 0.30, '#ffffff');  // pompom
+}
+function drawSkinMelon(R, flap) {
+  var g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.2, 0, 0, R * 1.15);
+  g.addColorStop(0, '#bbf7d0'); g.addColorStop(0.5, '#4ade80'); g.addColorStop(1, '#16a34a');
+  skinCircle(0, 0, R, g);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip();
+  ctx.strokeStyle = 'rgba(21,101,52,.75)'; ctx.lineWidth = R * 0.17; ctx.lineCap = 'round';
+  [-0.68, -0.34, 0, 0.34, 0.68].forEach(function (o) {                      // rind stripes
+    ctx.beginPath();
+    ctx.moveTo(o * R * 0.55, -R * 1.05);
+    ctx.quadraticCurveTo(o * R * 1.45, 0, o * R * 0.55, R * 1.05);
+    ctx.stroke();
+  });
+  ctx.restore();
+  // stem + leaf
+  ctx.strokeStyle = '#92400e'; ctx.lineWidth = R * 0.13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -R * 0.95); ctx.quadraticCurveTo(R * 0.06, -R * 1.22, R * 0.24, -R * 1.30); ctx.stroke();
+  ctx.save(); ctx.translate(R * 0.34, -R * 1.18); ctx.rotate(-0.5 + flap * 0.12);
+  skinEllipse(R * 0.30, 0, R * 0.36, R * 0.16, 0, '#22c55e'); ctx.restore();
+  // cute face
+  skinEye(-R * 0.34, -R * 0.12, R * 0.16);
+  skinEye(R * 0.34, -R * 0.12, R * 0.16);
+  ctx.strokeStyle = '#14532d'; ctx.lineWidth = R * 0.09;
+  ctx.beginPath(); ctx.arc(0, R * 0.14, R * 0.26, 0.25, Math.PI - 0.25); ctx.stroke();
+  skinCheek(-R * 0.60, R * 0.20, R * 0.17);
+  skinCheek(R * 0.60, R * 0.20, R * 0.17);
+}
+function drawSkinPanda(R, flap) {
+  skinCircle(-R * 0.72, -R * 0.72, R * 0.38, '#1f2937');                    // ears
+  skinCircle(R * 0.72, -R * 0.72, R * 0.38, '#1f2937');
+  skinCircle(-R * 0.72, -R * 0.72, R * 0.18, '#4b5563');
+  skinCircle(R * 0.72, -R * 0.72, R * 0.18, '#4b5563');
+  var g = ctx.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.2, 0, 0, R * 1.15);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d1d5db');
+  skinCircle(0, 0, R, g);
+  skinEllipse(-R * 0.38, -R * 0.18, R * 0.24, R * 0.34, 0.45, '#1f2937');   // eye patches
+  skinEllipse(R * 0.38, -R * 0.18, R * 0.24, R * 0.34, -0.45, '#1f2937');
+  skinCircle(-R * 0.36, -R * 0.20, R * 0.11, '#ffffff');
+  skinCircle(R * 0.36, -R * 0.20, R * 0.11, '#ffffff');
+  skinCircle(-R * 0.34, -R * 0.20, R * 0.065, '#111827');
+  skinCircle(R * 0.38, -R * 0.20, R * 0.065, '#111827');
+  skinEllipse(0, R * 0.22, R * 0.17, R * 0.12, 0, '#1f2937');               // nose
+  ctx.strokeStyle = '#374151'; ctx.lineWidth = R * 0.08; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-R * 0.13, R * 0.34, R * 0.14, 0.2, Math.PI * 0.85); ctx.stroke();
+  ctx.beginPath(); ctx.arc(R * 0.13, R * 0.34, R * 0.14, Math.PI * 0.15, Math.PI - 0.2); ctx.stroke();
+  skinCheek(-R * 0.64, R * 0.24, R * 0.16);
+  skinCheek(R * 0.64, R * 0.24, R * 0.16);
+}
 function drawBall() {
   var b = S.ball;
+  var skin = BALL_SKINS[ballSkin] || BALL_SKINS.tennis;
   b.trail.forEach(function (tp, i) {
     var pr = project(tp.x, tp.y, tp.z);
     ctx.globalAlpha = i / b.trail.length * 0.35;
-    ctx.fillStyle = '#d9f99d';
+    ctx.fillStyle = skin.trail;
     ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(2, H * 0.006 * pr.scale), 0, 7); ctx.fill();
   });
   ctx.globalAlpha = 1;
   var pr = project(b.x, b.y, b.z), r = Math.max(3.5, H * 0.0105 * pr.scale * clamp(W / H, 0.7, 1));
-  var g = ctx.createRadialGradient(pr.x - r * 0.35, pr.y - r * 0.35, r * 0.2, pr.x, pr.y, r);
-  g.addColorStop(0, '#f7fee7'); g.addColorStop(0.55, '#d9f99d'); g.addColorStop(1, '#84cc16');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, r * 0.16);
-  ctx.beginPath(); ctx.arc(pr.x - r * 0.95, pr.y, r * 0.8, -0.9, 0.9); ctx.stroke();
-  ctx.beginPath(); ctx.arc(pr.x + r * 0.95, pr.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+  if (ballSkin === 'tennis') {
+    var g = ctx.createRadialGradient(pr.x - r * 0.35, pr.y - r * 0.35, r * 0.2, pr.x, pr.y, r);
+    g.addColorStop(0, '#f7fee7'); g.addColorStop(0.55, '#d9f99d'); g.addColorStop(1, '#84cc16');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, r * 0.16);
+    ctx.beginPath(); ctx.arc(pr.x - r * 0.95, pr.y, r * 0.8, -0.9, 0.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pr.x + r * 0.95, pr.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+    return;
+  }
+  // characters drawn a bit larger than the ball so they read at distance;
+  // centre, physics and ground shadow stay exactly the ball's
+  var R = r * 1.95;
+  var now = performance.now() / 1000;
+  var speed = Math.hypot(b.vx, b.vy);
+  var flap = Math.sin(now * (b.held ? 7 : 16 + Math.min(speed, 16))) * (b.held ? 0.45 : 1);
+  var bob = b.held ? Math.sin(now * 5) * R * 0.05 : 0;
+  var ahead = project(b.x + b.vx * 0.12, b.y + b.vy * 0.12, b.z);
+  var flip = (!b.held && ahead.x < pr.x - 1) ? -1 : 1;      // face travel direction
+  ctx.save();
+  ctx.translate(pr.x, pr.y + bob);
+  ctx.scale(flip, 1);
+  ctx.rotate(clamp(b.vz * 0.012, -0.18, 0.18) * flip);      // slight pitch with rise/fall
+  if (ballSkin === 'bird') drawSkinBird(R, flap);
+  else if (ballSkin === 'duck') drawSkinDuck(R, flap);
+  else if (ballSkin === 'santa') drawSkinSanta(R, flap);
+  else if (ballSkin === 'melon') drawSkinMelon(R, flap);
+  else if (ballSkin === 'panda') drawSkinPanda(R, flap);
+  ctx.restore();
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1762,6 +1971,20 @@ function render() {
   else if (NET.mirror) { drawPlayer(S.you, false); drawNet(); drawPlayer(S.ai, true); }
   else { drawPlayer(S.ai, false); drawNet(); drawPlayer(S.you, true); }
   drawBall();
+  if (window.__skinLineup) {
+    var keepSkin = ballSkin;
+    window.__skinLineup.forEach(function (sk, i) {
+      ballSkin = sk;
+      var saveBall = { x: S.ball.x, y: S.ball.y, z: S.ball.z, vx: S.ball.vx, vy: S.ball.vy, vz: S.ball.vz, held: S.ball.held, trail: S.ball.trail };
+      S.ball.x = -4.6 + i * 1.84; S.ball.y = 6.6; S.ball.z = 1.4;
+      S.ball.vx = 3; S.ball.vy = 2; S.ball.vz = 0; S.ball.held = false; S.ball.trail = [];
+      drawBallShadow(); drawBall();
+      S.ball.x = saveBall.x; S.ball.y = saveBall.y; S.ball.z = saveBall.z;
+      S.ball.vx = saveBall.vx; S.ball.vy = saveBall.vy; S.ball.vz = saveBall.vz;
+      S.ball.held = saveBall.held; S.ball.trail = saveBall.trail;
+    });
+    ballSkin = keepSkin;
+  }
   if (S.mode === 'serve' && S.servePhase === 'toss') {   // timing ring shrinks to ball at peak
     var pr = project(S.ball.x, S.ball.y, S.ball.z);
     var off = Math.abs(S.tossT - 0.72) / 0.72;
@@ -1802,6 +2025,11 @@ function applyLang() {
     b.textContent = t(b.dataset.tab === 'ai' ? 'tabAi' : b.dataset.tab === 'train' ? 'tabTrain' : 'tabOnline');
   });
   $('diffLab').textContent = t('diffLab');
+  $('skinLab').textContent = t('skinLab');
+  document.querySelectorAll('.skinBtn').forEach(function (b) {
+    b.textContent = t('skin' + b.dataset.skin.charAt(0).toUpperCase() + b.dataset.skin.slice(1));
+  });
+  setBallSkin(ballSkin, false);
   $('onlineSub').textContent = t('onlineSub');
   $('onlineRematchBtn').textContent = t('rematch');
   $('onlineRematchBtn').style.display = NET.active && S.mode === 'matchEnd' ? 'block' : 'none';
@@ -1820,7 +2048,13 @@ function applyLang() {
   $('joinCode').placeholder = t('codePh');
   $('disconnectBtn').textContent = t('disconnect');
   $('menuSub').textContent = t('menuSub');
-  document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
+  document.querySelectorAll('.skinBtn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    setBallSkin(b.dataset.skin);
+    ensureAudio(); sfxHit(0.75, 'hit');
+  });
+});
+document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
   $('startBtn').textContent = !NET.active && S.mode === 'matchEnd' ? t('again') : t('start');
   $('hitBtn').textContent = t('hit');
   $('lobBtn').textContent = t('lob');
@@ -2227,6 +2461,7 @@ requestAnimationFrame(frame);
 
 /* ================= demo / test hooks ================= */
 var params = new URLSearchParams(location.search);
+if (params.get('skin')) setBallSkin(params.get('skin'), false);
 if (params.get('demo')) {
   $('menu').style.display = 'none';
   startMatch('normal');
@@ -2273,6 +2508,10 @@ if (params.get('demo')) {
     S.you.x = -0.6; S.you.y = 10.5; S.you.swing = 0.55; S.you.swingKind = 'hit';
     S.you.stroke = 'back'; S.you.swingDur = swingDurFor('hit', 'back');
     S.ball.x = -2.4; S.ball.y = 6.0; S.ball.z = 1.5;
+  }
+  if (params.get('demo') === 'skins') {
+    S.paused = true;
+    window.__skinLineup = ['tennis', 'bird', 'duck', 'santa', 'melon', 'panda'];
   }
   updateHud();
 }
@@ -2400,6 +2639,23 @@ if (params.get('test')) {
   // audio: engine present, muted toggle state, sfx no-op without ctx (no errors)
   out.audioNoCtxSafe = (function () { try { sfxHit(0.8, 'hit'); sfxBounce(6); sfxNet(); sfxCheer(true); sfxClick(); return true; } catch (e) { return false; } })();
   out.muteBtnPresent = !!$('muteBtn');
+  out.ballSkinKeys = Object.keys(BALL_SKINS);
+  out.skinButtons = document.querySelectorAll('.skinBtn').length;
+  setBallSkin('duck');
+  out.skinSet = ballSkin === 'duck' && document.querySelector('.skinBtn[data-skin="duck"]').classList.contains('on');
+  try { out.skinPersisted = localStorage.getItem('mtlTennisBallSkin') === 'duck'; } catch (e) { out.skinPersisted = false; }
+  out.skinPitchVaries = BALL_SKINS.bird.pitch > BALL_SKINS.tennis.pitch &&
+    BALL_SKINS.melon.pitch < BALL_SKINS.santa.pitch && BALL_SKINS.santa.pitch < BALL_SKINS.duck.pitch;
+  out.skinRenderOk = (function () {
+    try {
+      S.ball.held = false; S.ball.x = 1; S.ball.y = 4; S.ball.z = 1.6;
+      S.ball.vx = 2; S.ball.vy = -8; S.ball.vz = 1;
+      Object.keys(BALL_SKINS).forEach(function (sk) { setBallSkin(sk, false); render(); });
+      setBallSkin('bogus', false);
+      return ballSkin === 'tennis';
+    } catch (e) { return false; }
+  })();
+  setBallSkin('tennis');
   S.autoBot = false;
   $('testResults').textContent = JSON.stringify(out);
   document.title = 'TEST ' + JSON.stringify(out);
@@ -2435,7 +2691,7 @@ if (params.get('audiotest')) {
   $('testResults').textContent = JSON.stringify(aout);
   document.title = 'AUDIO ' + JSON.stringify(aout);
 }
-window.TG = { S: S, NET: NET, AU: AU, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected, startTraining: startTraining, endTraining: endTraining, feedBall: feedBall };
+window.TG = { S: S, NET: NET, AU: AU, BALL_SKINS: BALL_SKINS, setBallSkin: setBallSkin, getBallSkin: function () { return ballSkin; }, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected, startTraining: startTraining, endTraining: endTraining, feedBall: feedBall };
 </script>
 </body>
 </html>
