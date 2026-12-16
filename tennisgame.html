@@ -30,6 +30,7 @@
   .roundBtn:active { transform: scale(.94); }
   #fsBtn { right: calc(12px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
   #pauseBtn { right: calc(62px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); font-size: 15px; }
+  #muteBtn { right: calc(12px + env(safe-area-inset-right)); top: calc(62px + env(safe-area-inset-top)); font-size: 16px; }
   #langBtn { right: calc(112px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top));
     width: auto; border-radius: 999px; padding: 0 14px; font-size: 13px; font-weight: 700; }
   #msg { position: absolute; left: 50%; top: 24%; transform: translate(-50%,-50%); z-index: 5;
@@ -118,6 +119,7 @@
 <button class="roundBtn" id="langBtn" type="button">EN</button>
 <button class="roundBtn" id="pauseBtn" type="button">⏸</button>
 <button class="roundBtn" id="fsBtn" type="button">⛶</button>
+<button class="roundBtn" id="muteBtn" type="button" aria-label="sound">🔊</button>
 <div id="msg"></div>
 <div id="quality"></div>
 <div id="joy"><div id="joyKnob"></div></div>
@@ -161,7 +163,7 @@ var STR = {
     deuce:'平分', advYou:'你占先', advAi:'电脑占先', out:'出界!', net:'下网!', fault:'发球失误',
     dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
     gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
-    secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
+    secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', save:'救球!', dive:'鱼跃救球!', slide:'滑步救球!', setShot:'站稳发力', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
   en: { back:'‹ Back', title:'🎾 Tennis vs AI', you:'You', ai:'AI', games:'Games',
     hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
     menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
@@ -169,7 +171,7 @@ var STR = {
     deuce:'Deuce', advYou:'Advantage You', advAi:'Advantage AI', out:'Out!', net:'Into the net!', fault:'Fault',
     dblFault:'Double fault!', ace:'ACE!', winner:'Winner!', yourPoint:'Your point', aiPoint:'AI point',
     gameYou:'You win the game!', gameAi:'AI wins the game', matchYou:'🏆 You win!', matchAi:'AI wins the match',
-    secondServe:'Second serve', paused:'Paused', let:'Let! Replay serve', opponent:'Opponent', oppPoint:'Opponent point', gameOpp:'Opponent wins the game', matchOpp:'Opponent wins the match', advOpp:'Advantage Opponent', oppServe:'Opponent to serve', onlineTitle:'🌐 Online 2-Device', createRoom:'Create Room', joinRoom:'Join Room', codePh:'Code', connecting:'Connecting…', waitPeer:'Share the code, waiting for opponent…', connectedHost:'Connected! You are near court (blue)', connectedGuest:'Connected! You are near court (blue)', peerLeft:'Opponent disconnected', signalFail:'Signaling failed, try again', roomNotFound:'Room not found or expired', badCode:'Enter the 4-digit code', disconnect:'Disconnect', rematch:'Rematch', onlineHint:'Online: stick/arrows move · A hit · B lob · X slice', titleOnline:'🎾 Tennis Online', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
+    secondServe:'Second serve', paused:'Paused', let:'Let! Replay serve', opponent:'Opponent', oppPoint:'Opponent point', gameOpp:'Opponent wins the game', matchOpp:'Opponent wins the match', advOpp:'Advantage Opponent', oppServe:'Opponent to serve', onlineTitle:'🌐 Online 2-Device', createRoom:'Create Room', joinRoom:'Join Room', codePh:'Code', connecting:'Connecting…', waitPeer:'Share the code, waiting for opponent…', connectedHost:'Connected! You are near court (blue)', connectedGuest:'Connected! You are near court (blue)', peerLeft:'Opponent disconnected', signalFail:'Signaling failed, try again', roomNotFound:'Room not found or expired', badCode:'Enter the 4-digit code', disconnect:'Disconnect', rematch:'Rematch', onlineHint:'Online: stick/arrows move · A hit · B lob · X slice', titleOnline:'🎾 Tennis Online', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', save:'Saved!', dive:'Diving save!', slide:'Sliding save!', setShot:'Set & drive', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
 };
 var LANG = 'zh';
 try { LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh'; } catch (e) {}
@@ -205,12 +207,12 @@ var S = {
   paused: false, diff: 'normal', autoBot: false,
   server: 'you', serveNum: 1, pts: [0, 0], games: [0, 0],
   timer: 0, msg: '', msgTimer: 0, hits: 0, pointsPlayed: 0, rallyHits: 0,
-  you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0 },
-  ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0 },
+  you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0, swingDur: 0.44, saveT: -1, saveKind: '', saveDir: 1, saveDur: 0.55, bal: 1 },
+  ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0, splitT: 0, jumpT: -1, leanX: 0, crouch: 0, swingDur: 0.44, saveT: -1, saveKind: '', saveDir: 1, saveDur: 0.55, bal: 1 },
   ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', spinRate: 0, sideSpin: 0, trail: [] },
   servePhase: 'ready', tossT: 0, aiStrikeAt: 0.72, qualityTimer: 0, lastQuality: 0,
   pending: null,           // {who, kind, at} swing contact moment
-  stats: { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0 }
+  stats: { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0, saves: 0, dives: 0 }
 };
 function other(w) { return w === 'you' ? 'ai' : 'you'; }
 function player(w) { return w === 'you' ? S.you : S.ai; }
@@ -223,6 +225,92 @@ var NET = { active: false, role: null, pc: null, dc: null, dcState: null, code: 
   snaps: [], seq: 0, lastSend: 0, lastInputSend: 0, firstServer: 'you', guestSwing: -1 };
 function isOnlineGuest(who) { return NET.active && who === 'ai'; }
 function isHuman(who) { return who === 'you' || isOnlineGuest(who); }
+
+
+/* ================= synthesized sound (WebAudio, no files) =================
+   Created/resumed on first user interaction only (autoplay policy);
+   every sfx is a no-op until then, so tests/sims stay silent. */
+var AU = { ctx: null, master: null, noise: null, muted: false };
+try { AU.muted = localStorage.getItem('mtlTennisMute') === '1'; } catch (e) {}
+function ensureAudio() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    AU.ctx = new AC();
+    var comp = AU.ctx.createDynamicsCompressor();
+    comp.connect(AU.ctx.destination);
+    AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.55;
+    AU.master.connect(comp);
+    var len = AU.ctx.sampleRate * 1.5, buf = AU.ctx.createBuffer(1, len, AU.ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    AU.noise = buf;
+    if (AU.ctx.state === 'suspended') AU.ctx.resume();
+  } catch (e) { AU.ctx = null; }
+}
+function auNoise(dur, filterType, freq, q, gain, slideTo) {
+  if (!AU.ctx || AU.muted) return;
+  var t0 = AU.ctx.currentTime;
+  var src = AU.ctx.createBufferSource(); src.buffer = AU.noise; src.loop = true;
+  src.playbackRate.value = 0.85 + Math.random() * 0.3;
+  var f = AU.ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+  if (slideTo) f.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  var g = AU.ctx.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(AU.master);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
+function auTone(freq, dur, gain, type, slideTo, delay) {
+  if (!AU.ctx || AU.muted) return;
+  var t0 = AU.ctx.currentTime + (delay || 0);
+  var o = AU.ctx.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq;
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  var g = AU.ctx.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(AU.master);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfxHit(power, kind) {           // racket pop: pitch/brightness follow power + shot type
+  if (!AU.ctx || AU.muted) return;
+  var pw = clamp(power || 0.6, 0.15, 1.2);
+  if (kind === 'slice') { auNoise(0.16, 'bandpass', 900, 1.2, 0.16 * pw, 500); auTone(150, 0.10, 0.10 * pw, 'sine', 90); }
+  else if (kind === 'lob') { auNoise(0.12, 'bandpass', 1100, 1.0, 0.14 * pw, 700); auTone(170, 0.10, 0.09 * pw, 'sine', 110); }
+  else if (kind === 'volley') { auNoise(0.07, 'highpass', 1800, 0.7, 0.30 * pw); auTone(320, 0.06, 0.14 * pw, 'triangle', 200); }
+  else if (kind === 'serve') { auNoise(0.10, 'bandpass', 1500 + 900 * pw, 0.8, 0.42 * pw, 800); auTone(210 + 90 * pw, 0.12, 0.26 * pw, 'sine', 110); }
+  else { auNoise(0.09, 'bandpass', 1300 + 800 * pw, 0.8, 0.34 * pw, 750); auTone(190 + 80 * pw, 0.10, 0.20 * pw, 'sine', 105); }
+}
+function sfxBounce(impact) {             // low thud, gain from impact speed
+  var g = clamp((impact || 4) / 14, 0.08, 0.5);
+  auTone(105, 0.11, g * 0.55, 'sine', 58);
+  auNoise(0.05, 'lowpass', 700, 0.7, g * 0.35);
+}
+function sfxNet() {                      // net cord rattle
+  auNoise(0.22, 'bandpass', 2400, 6, 0.20, 1500);
+  auNoise(0.16, 'bandpass', 3200, 8, 0.12, 2000);
+  auTone(420, 0.18, 0.06, 'triangle', 300);
+}
+function sfxCheer(big) {                 // crowd swell + claps
+  if (!AU.ctx || AU.muted) return;
+  var dur = big ? 1.9 : 1.15, t0 = AU.ctx.currentTime;
+  var src = AU.ctx.createBufferSource(); src.buffer = AU.noise; src.loop = true;
+  var f = AU.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 0.45;
+  var g = AU.ctx.createGain();
+  g.gain.setValueAtTime(0.001, t0);
+  g.gain.exponentialRampToValueAtTime(big ? 0.34 : 0.20, t0 + 0.22);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(AU.master);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+  var claps = big ? 16 : 8;
+  for (var i = 0; i < claps; i++)
+    auTone(1400 + Math.random() * 900, 0.045, 0.05 + Math.random() * 0.05, 'triangle', 900, 0.08 + Math.random() * dur * 0.65);
+}
+function sfxClick() { auTone(660, 0.05, 0.10, 'triangle', 520); }
+function updateMuteBtn() { $('muteBtn').textContent = AU.muted ? '🔇' : '🔊'; }
+window.addEventListener('pointerdown', ensureAudio, { passive: true });
+window.addEventListener('keydown', ensureAudio);
 
 /* ================= scoring ================= */
 function pointLabel() {
@@ -254,6 +342,7 @@ function awardPoint(winner, reason, reasonKey) {
   if (reasonKey === 'net') S.stats.nets++;
   if (reasonKey === 'winner' || reasonKey === 'ace') S.stats.winners++;
   S.pts[winner === 'you' ? 0 : 1]++;
+  if (!S.autoBot) sfxCheer(reasonKey === 'winner' || reasonKey === 'ace' || winner === 'you');
   S.ball.held = false;
   var gw = gameWinner();
   if (gw) {
@@ -314,6 +403,7 @@ function setupServe() {
   S.servePhase = 'ready'; S.tossT = 0;
   S.you.cool = 0; S.ai.cool = 0; S.you.swing = -1; S.ai.swing = -1;
   S.you.splitT = S.ai.splitT = 0; S.you.jumpT = S.ai.jumpT = -1; S.you.crouch = S.ai.crouch = 0;
+  S.you.saveT = S.ai.saveT = -1; S.you.saveKind = S.ai.saveKind = '';
   holdBall();
   S.timer = S.server === 'ai' ? rr(0.9, 1.4) : 0;
   if (S.server === 'you' && !S.autoBot) showMsg(S.serveNum === 2 ? t('secondServe') : t('serveHint'), 1.2, S.serveNum === 2 ? 'secondServe' : 'serveHint');
@@ -328,7 +418,7 @@ function startMatch(diff, firstServer) {
   if (diff) S.diff = diff;
   S.pts = [0, 0]; S.games = [0, 0]; S.server = firstServer || 'you'; S.serveNum = 1;
   S.hits = 0; S.pointsPlayed = 0; S.paused = false; S.nextServeOnly = false;
-  S.stats = { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0 };
+  S.stats = { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0, saves: 0, dives: 0 };
   $('pauseBtn').textContent = '⏸';
   $('menu').style.display = 'none';
   setupServe();
@@ -386,6 +476,11 @@ function launch(who, tx, ty, speed, minArc, spin) {
   if (other(who) === 'ai') opp.reactT = DIFF[S.diff].react;
   if (other(who) === 'you') S.botReactT = 0.26;
   opp.splitT = 0.38;   // split step as opponent strikes
+  // desperate-save chance for this ball (per-ball, not per-frame)
+  if (!S.saveArmed) S.saveArmed = {};
+  S.saveArmed[other(who)] = rnd() < (other(who) === 'ai'
+    ? (S.diff === 'easy' ? 0.22 : S.diff === 'hard' ? 0.62 : 0.42) : 0.48);
+  if (!S.autoBot) sfxHit(S.lastHitPower, S.lastHitKind);
 }
 
 function doServe(who, q) {
@@ -406,14 +501,37 @@ function doServe(who, q) {
   var speed = (isHuman(who) ? (S.serveNum === 1 ? 14.5 : 11.5) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.8)) * (0.86 + 0.26 * q);
   S.ball.isServe = true;
   S.mode = 'rally'; S.servePhase = 'ready';
+  S.lastHitKind = 'serve'; S.lastHitPower = clamp(speed / 15, 0.3, 1.15);
   launch(who, tx, ty, speed, 0.12, 'top');
 }
 
+/* Balance at contact: feet set = full power + accuracy; hitting on the run
+   costs power and adds error; full stretch = block it back weak + shallow.
+   This is what makes early positioning worth it. */
+function balanceOf(who) {
+  var b = S.ball, me = player(who);
+  var d = Math.hypot(b.x - me.x, b.y - me.y);
+  var spd = Math.hypot(me.vx, me.vy);
+  var movePen = clamp((spd - 1.0) / 5.5, 0, 1);        // <=1 m/s set, ~6.5 full sprint
+  var reachPen = clamp((d - 1.35) / 1.15, 0, 1);       // beyond comfortable reach
+  var bal = clamp(1 - movePen * 0.45 - reachPen * 0.55, 0.08, 1);
+  if (me.saveKind === 'dive' && me.saveT >= 0) bal = Math.min(bal, 0.28);
+  else if (me.saveKind === 'slide' && me.saveT >= 0) bal = Math.min(bal, 0.45);
+  return { bal: bal, d: d, spd: spd, stretch: clamp(d / 1.7, 0, 1),
+           tier: bal >= 0.75 ? 'set' : bal >= 0.45 ? 'moving' : 'stretched' };
+}
+function swingDurFor(kind, stroke) {   // distinct swing lengths per shot type
+  return kind === 'volley' ? 0.30 : kind === 'slice' ? 0.50 : kind === 'lob' ? 0.52
+       : kind === 'serve' ? 0.55 : kind === 'toss' ? 0.72
+       : stroke === 'back' ? 0.46 : 0.44;
+}
 function doHit(who, kind, q) {
   var b = S.ball, me = player(who), opp = player(other(who)), D = DIFF[S.diff];
   var sgn = who === 'you' ? 1 : -1;                   // target side is -sgn
   var tx, ty, speed, err;
-  var stretch = clamp(Math.hypot(b.x - me.x, b.y - me.y) / 1.7, 0, 1);
+  var balInfo = balanceOf(who), bal = balInfo.bal;
+  me.bal = bal; S.lastBalance = balInfo;
+  var stretch = balInfo.stretch;
   if (q === undefined) q = who === 'ai' ? clamp(D.quality + gauss() * 0.28 - stretch * 0.3, 0.05, 0.98) : 0.65;
   var back = me.stroke === 'back';
   if (isHuman(who)) {
@@ -436,20 +554,28 @@ function doHit(who, kind, q) {
   if (kind === 'lob') { ty = -sgn * rr(9.4, 10.7); err *= 0.7; }
   if (kind === 'slice') { ty = -sgn * rr(6.8, 9.0); err *= 0.75; }        // low, skidding, controlled
   if (kind === 'volley') { tx = clamp(-opp.x * 0.8 + gauss() * 1.2, -3.7, 3.7); ty = -sgn * rr(3.2, 6.2); err *= 0.8; }
-  // timing quality + backhand weakness + rally pace
-  speed *= (0.90 + 0.20 * q) * (back ? 0.94 : 1) * (1 + Math.min(Math.max(S.rallyHits - 4, 0), 20) * 0.045);
-  err *= (1.22 - 0.72 * q) * (back ? 1.10 : 1);
+  // timing quality + backhand weakness + rally pace + balance:
+  // set feet drive it, on-the-run loses pop, stretched just blocks it back
+  speed *= (0.90 + 0.20 * q) * (back ? 0.94 : 1) * (1 + Math.min(Math.max(S.rallyHits - 4, 0), 20) * 0.045)
+         * (0.74 + 0.34 * bal);
+  err *= (1.22 - 0.72 * q) * (back ? 1.10 : 1) * (1.50 - 0.70 * bal);
+  if (bal < 0.50 && kind !== 'lob' && kind !== 'slice') {
+    // stretched block: shallow + toward the middle, opponent can attack it
+    ty = -sgn * Math.min(Math.abs(ty), 5.0 + bal * 6.5);
+    tx *= 0.55 + 0.45 * bal;
+  }
   if (q < 0.35) err *= 1 + (0.35 - q) * 2.4;           // only extreme early/late really sprays
   tx += gauss() * err; ty += gauss() * err * 0.9;
   if (stretch > 0.55) {                                // stretched defensive return: slower + shorter
-    speed *= 1 - (stretch - 0.55) * 0.45;
+    speed *= 1 - (stretch - 0.55) * 0.25;
     ty = -sgn * Math.abs(ty) * (1 - (stretch - 0.55) * 0.35);
   }
-  if (q >= 0.30 && stretch < 1.0) {                   // safety margin: normal contact stays in
+  if (q >= 0.30 || bal >= 0.40) {                     // safety margin: only extreme timing + full stretch sprays out
     tx = clamp(tx, -4.0, 4.0);
     ty = -sgn * clamp(Math.abs(ty), 1.2, 11.3);
   }
   b.isServe = false;
+  S.lastHitKind = kind; S.lastHitPower = clamp(speed / 15, 0.2, 1.15) * (0.55 + 0.45 * bal);
   launch(who, tx, ty, speed, kind === 'lob' ? 1.6 : kind === 'slice' ? 0.07 : kind === 'volley' ? 0.10 : 0.22,
          kind === 'slice' ? 'slice' : kind === 'lob' ? 'lob' : 'top');
 }
@@ -481,7 +607,8 @@ function contactOk(who) {  // at contact moment ball may have travelled a bit
   if (b.isServe && b.bounces === 0) return false;
   var sgn = who === 'you' ? 1 : -1;
   if (sgn * b.y < -0.6 || b.z > 3.1) return false;
-  return Math.hypot(b.x - me.x, b.y - me.y) < 2.9;
+  var reach = me.saveT >= 0 ? (me.saveKind === 'dive' ? 3.5 : 3.25) : 2.9;
+  return Math.hypot(b.x - me.x, b.y - me.y) < reach;
 }
 function strokeOf(who) {  // forehand/backhand auto by ball side (right-handed)
   var b = S.ball, me = player(who);
@@ -498,7 +625,8 @@ function timingQuality(who) {  // 0..1 from contact distance + ball height at pr
 function qualityFeedback(who, kind, q) {
   if (S.autoBot || !isHuman(who)) return;
   var b = S.ball, me = player(who), sgn = who === 'you' ? 1 : -1;
-  var labelKey = q > 0.85 ? 'perfect' : q > 0.55 ? 'good'
+  var labelKey = me.saveT >= 0 ? (me.saveKind === 'dive' ? 'dive' : 'slide')
+    : q > 0.85 ? 'perfect' : q > 0.55 ? 'good'
     : (sgn * (b.y - me.y) > 0.6 ? 'early' : 'late');
   S.quality = { who: who, labelKey: labelKey, kind: kind, stroke: me.stroke, q: q };
   S.qualityTimer = 0.9;
@@ -517,7 +645,7 @@ function tryHit(who, kind) {
   if (S.mode === 'serve' && S.server === who) {
     if (S.servePhase === 'ready') {                    // first press: toss
       S.servePhase = 'toss'; S.tossT = 0;
-      me.swing = 0; me.swingKind = 'toss'; me.stroke = 'fore'; me.cool = 0.25;
+      me.swing = 0; me.swingKind = 'toss'; me.stroke = 'fore'; me.cool = 0.25; me.swingDur = swingDurFor('toss', 'fore');
       S.aiStrikeAt = 0.72 + gauss() * (who === 'ai' && !NET.active ? (1.05 - DIFF[S.diff].quality) * 0.55 : 0);
       if (who === 'you' && !S.autoBot) showMsg(t('tossHint'), 0.9, 'tossHint');
       else if (isOnlineGuest(who)) showMsg('', 0.9, 'tossHint');
@@ -526,7 +654,7 @@ function tryHit(who, kind) {
     if (S.servePhase === 'toss') {                     // second press: strike, timing = quality
       var q = clamp(1 - Math.abs(S.tossT - 0.72) / 0.55, 0.03, 1);
       S.lastQuality = q; S.servePhase = 'struck';
-      me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5; me.jumpT = 0;
+      me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5; me.jumpT = 0; me.swingDur = swingDurFor('serve', 'fore');
       S.pending = { who: who, kind: 'serve', at: 0.10, q: q };
       if (isHuman(who) && !S.autoBot) {
         S.quality = { who: who, labelKey: q > 0.85 ? 'perfect' : q > 0.55 ? 'good' : (S.tossT < 0.72 ? 'early' : 'late'),
@@ -544,12 +672,26 @@ function tryHit(who, kind) {
   me.stroke = strokeOf(who);
   var q2 = isHuman(who) ? timingQuality(who) : clamp(DIFF[S.diff].quality + gauss() * 0.18, 0.15, 0.98);
   S.lastQuality = q2;
-  me.swing = 0; me.swingKind = kind;
+  me.swing = 0; me.swingKind = kind; me.swingDur = swingDurFor(kind, me.stroke);
   if (canHit(who) || nearHit(who)) {
     me.cool = kind === 'volley' ? 0.30 : 0.42;
-    if (isHuman(who)) {  // lunge assist: step toward the ball so near misses connect
-      var dd = Math.hypot(b.x - me.x, b.y - me.y);
-      if (dd > 1.3) { var stepIn = Math.min(0.7, dd - 1.1); me.x += (b.x - me.x) / dd * stepIn; me.y += (b.y - me.y) / dd * stepIn; }
+    var dd = Math.hypot(b.x - me.x, b.y - me.y);
+    /* Desperate save at the reach edge: slide for the near ones, full dive
+       for the far ones. Recovery is deliberately FAST (get up quick, tiny
+       movement penalty) so saving stays fun instead of a death sentence. */
+    if (kind !== 'volley' && dd > 1.85 && me.saveT < 0) {
+      me.saveKind = dd > 2.35 ? 'dive' : 'slide';
+      me.saveT = 0;
+      me.saveDur = me.saveKind === 'dive' ? 0.62 : 0.55;
+      me.saveDir = (b.x - me.x) >= 0 ? 1 : -1;
+      me.cool = Math.max(me.cool, me.saveKind === 'dive' ? 0.48 : 0.44);
+      S.stats.saves++; if (me.saveKind === 'dive') S.stats.dives++;
+      var burst = me.saveKind === 'dive' ? 4.6 : 3.2;
+      if (dd > 0.01) { me.vx = (b.x - me.x) / dd * burst; me.vy = (b.y - me.y) / dd * burst * 0.55; }
+    }
+    if (isHuman(who) || me.saveT >= 0) {  // lunge/save reach: step toward the ball so near misses connect
+      var maxStep = me.saveKind === 'dive' && me.saveT >= 0 ? 1.15 : me.saveT >= 0 ? 0.9 : 0.7;
+      if (dd > 1.3) { var stepIn = Math.min(maxStep, dd - 1.05); me.x += (b.x - me.x) / dd * stepIn; me.y += (b.y - me.y) / dd * stepIn; }
     }
     S.pending = { who: who, kind: kind, at: kind === 'volley' ? 0.04 : 0.07, q: q2 };
     qualityFeedback(who, kind, q2);
@@ -607,7 +749,7 @@ function pressHit(kind) {
     if (S.paused) { sendCtrl({ t: 'pause' }); return; }
     sendCtrl({ t: 'hit', kind: kind });
     // local swing prediction so it feels instant; snapshot confirms
-    S.ai.swing = 0; S.ai.swingKind = kind; S.ai.stroke = strokeOf('ai');
+    S.ai.swing = 0; S.ai.swingKind = kind; S.ai.stroke = strokeOf('ai'); S.ai.swingDur = swingDurFor(kind, S.ai.stroke);
     return;
   }
   if (S.paused) { togglePause(); return; }
@@ -671,6 +813,10 @@ function predictLanding() {  // numeric, same drag/Magnus model as the real flig
    unchanged, so rally balance is preserved. */
 var ACCEL = 30, BRAKE = 40;
 function drivePlayer(p, dvx, dvy, dt) {
+  if (p.saveT >= 0 && p.saveT < 0.5) {   // brief plant while saving, then full speed again (fast get-up)
+    var sf = p.saveKind === 'dive' ? 0.30 : 0.50;
+    dvx *= sf; dvy *= sf;
+  }
   var dv = Math.hypot(dvx - p.vx, dvy - p.vy);
   var cur = Math.hypot(p.vx, p.vy), des = Math.hypot(dvx, dvy);
   var a = (des < cur - 0.5 || (cur > 0.5 && dvx * p.vx + dvy * p.vy < 0)) ? BRAKE : ACCEL;
@@ -718,6 +864,9 @@ function updateAI(dt) {
     if (volleyOk && aiDist < 1.55 && canHit('ai') && ai.cool <= 0) {
       var kind = (S.you.y < 4.5 && rnd() < 0.5) ? 'lob' : (rnd() < 0.18 ? 'slice' : 'hit');
       tryHit('ai', kind);
+    } else if (!landOut && b.bounces > 0 && ai.cool <= 0 && S.saveArmed && S.saveArmed.ai && aiDist >= 2.05 && aiDist < 2.80 && Math.abs(b.x - ai.x) > 1.15 &&
+               b.y < ai.y - 0.9 && (canHit('ai') || nearHit('ai'))) {
+      S.saveArmed.ai = false; tryHit('ai', 'lob');   // beaten ball going past: slide/dive save, lob it back
     }
   } else {
     moveToward(ai, clamp(-S.you.x * 0.35, -2.5, 2.5), -10.7, D.aiSpeed * 0.75, dt);
@@ -748,7 +897,10 @@ function updateBot(dt) {  // test/demo auto-player for the human side
     else { var tg = receiverTarget(1); moveToward(me, tg.x, tg.y, 5.4 * (1 - Math.min(S.rallyHits, 24) * 0.016), dt); }
     var botLandOut = b.bounces === 0 && !b.isServe && (function () { var l = predictLanding();
       return Math.abs(l.x) > COURT.singles + 0.4 || Math.abs(l.y) > COURT.halfLen + 0.4; })();
-    if (!botLandOut && Math.hypot(b.x - me.x, b.y - me.y) < 1.7 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+    var botDist = Math.hypot(b.x - me.x, b.y - me.y);
+    if (!botLandOut && botDist < 1.7 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+    else if (!botLandOut && b.bounces > 0 && me.cool <= 0 && S.saveArmed && S.saveArmed.you && botDist >= 2.05 && botDist < 2.85 && Math.abs(b.x - me.x) > 1.15 &&
+             b.y > me.y + 0.9 && (canHit('you') || nearHit('you'))) { S.saveArmed.you = false; tryHit('you', 'lob'); }   // desperate save
   } else moveToward(me, clamp(-S.ai.x * 0.35, -2.5, 2.5), 10.7, 6, dt);
 }
 
@@ -761,7 +913,8 @@ function step(dt) {
   ['you', 'ai'].forEach(function (w) {
     var p = player(w);
     p.cool = Math.max(0, p.cool - dt);
-    if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    if (p.swing >= 0) { p.swing += dt / (p.swingDur || 0.44); if (p.swing > 1) p.swing = -1; }
+    if (p.saveT >= 0) { p.saveT += dt / (p.saveDur || 0.55); if (p.saveT > 1) { p.saveT = -1; p.saveKind = ''; } }
     if (p.splitT > 0) p.splitT = Math.max(0, p.splitT - dt);
     if (p.jumpT >= 0) { p.jumpT += dt / 0.46; if (p.jumpT > 1) p.jumpT = -1; }
     var sp = Math.hypot(p.vx, p.vy);
@@ -845,6 +998,7 @@ function stepBall(dt, dead) {
     }
     // net collision
     if ((prevY > 0) !== (b.y > 0) && Math.abs(b.x) < 6.4 && b.z < COURT.netH && b.lastHitter) {
+      if (!S.autoBot) sfxNet();
       if (b.isServe) serveNet();   // judge let/fault with pre-collision velocity
       b.y = prevY > 0 ? 0.12 : -0.12; b.vy = -b.vy * 0.15; b.vx *= 0.4; b.vz = Math.min(b.vz, 0);
       if (!b.isServe) awardPoint(other(b.lastHitter), t('net'), 'net');
@@ -877,6 +1031,7 @@ function stepBall(dt, dead) {
 }
 function onBounce() {
   var b = S.ball, hitter = b.lastHitter, sgn = hitter === 'you' ? 1 : -1;
+  if (!S.autoBot && S.mode === 'rally') sfxBounce(Math.abs(b.vz));
   var onReceiverSide = sgn * b.y < 0;
   if (b.isServe && b.bounces === 0) {
     var side = serveSideSign();
@@ -1038,9 +1193,22 @@ function drawPlayer(p, isYou) {
   var shY = gy - h * 0.80 - bob - lift + crouch * 1.25;
   var headY = gy - h * 0.93 - bob - lift + crouch * 1.35;
   var lean = (p.leanX || 0) * h + clamp(svx * 0.008, -0.06, 0.06) * h;
+  /* save pose envelope: extend fast, brief hold, FAST get-up (0.55-1.0) */
+  var saveExt = 0, diveAmt = 0, slideAmt = 0;
+  var saveDirS = (NET.mirror ? -1 : 1) * (p.saveDir || 1);
+  if (p.saveT >= 0) {
+    var st = p.saveT;
+    saveExt = st < 0.35 ? smooth(0, 0.35, st) : st < 0.55 ? 1 : 1 - smooth(0.55, 1, st);
+    if (p.saveKind === 'dive') diveAmt = saveExt; else slideAmt = saveExt;
+    hipY += diveAmt * h * 0.30 + slideAmt * h * 0.13;      // body goes low / horizontal on dive
+    shY += diveAmt * h * 0.40 + slideAmt * h * 0.17;
+    headY += diveAmt * h * 0.42 + slideAmt * h * 0.18;
+    lean += saveDirS * (diveAmt * h * 0.36 + slideAmt * h * 0.16);
+  }
   // shadow (shrinks when airborne)
   ctx.fillStyle = 'rgba(0,0,0,.32)';
-  ctx.beginPath(); ctx.ellipse(x, gy + 2, h * 0.30 * (1 - jump * 0.35), h * 0.07 * (1 - jump * 0.3), 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + saveDirS * diveAmt * h * 0.18, gy + 2,
+    h * (0.30 + diveAmt * 0.30 + slideAmt * 0.12) * (1 - jump * 0.35), h * 0.07 * (1 - jump * 0.3), 0, 0, 7); ctx.fill();
 
   /* ---- feet: shuffle (lateral, feet stay apart) / crossover (fast lateral)
          / stride (forward-back) / split stance / serve tuck ---- */
@@ -1068,6 +1236,13 @@ function drawPlayer(p, isYou) {
       foot[li].x = x + sgn * stance;
       foot[li].y = gy - bounce * h * 0.022 - split * h * 0.012;
     }
+  }
+  if (saveExt > 0) {
+    var lead = saveDirS > 0 ? 1 : 0;
+    foot[lead].x += saveDirS * (slideAmt * h * 0.32 - diveAmt * h * 0.10);  // slide: lead leg shoots out
+    foot[1 - lead].x -= saveDirS * (slideAmt * h * 0.08 + diveAmt * h * 0.30); // dive: feet trail behind
+    foot[0].y -= diveAmt * h * 0.055; foot[1].y -= diveAmt * h * 0.085;    // airborne on the dive
+    foot[lead].y = Math.min(foot[lead].y, gy - slideAmt * h * 0.01);
   }
   var shorts = isYou ? '#f8fafc' : '#111827';
   var shirt = NET.mirror ? (isYou ? '#2563eb' : '#dc2626') : p.shirt;
@@ -1098,35 +1273,50 @@ function drawPlayer(p, isYou) {
   var phi, racketTilt, torsoRot = 0, tossArm = 0;          // phi: arm angle from straight-down, + out to racket side
   if (p.swing >= 0) {
     var s = p.swing;
+    /* Three phases, contact at s~0.2 (when the ball actually leaves):
+       backswing coil (0-0.18) -> whip through contact (0.18-0.32) ->
+       follow-through wrap (0.32-1). Each shot type has its own shape. */
     if (p.swingKind === 'toss') {                          // trophy pose: tossing arm up, racket drops back
       tossArm = smooth(0, 0.55, s);
       phi = 0.55 + smooth(0.1, 1, s) * 1.15; racketTilt = -0.9;
       torsoRot = -0.35 * smooth(0, 1, s);
-    } else if (p.swingKind === 'serve') {                  // up to contact at jump peak, pronate across
-      tossArm = 1 - smooth(0.25, 0.7, s);
-      phi = s < 0.42 ? 1.7 + smooth(0, 0.42, s) * 1.45
-          : 3.15 - smooth(0.42, 1, s) * 2.5;
-      racketTilt = -0.85 + smooth(0.42, 1, s) * 1.1;
-      torsoRot = -0.4 + smooth(0.3, 1, s) * 0.85;
-    } else if (p.swingKind === 'volley') {                 // short punch, firm wrist
-      phi = 0.95 - smooth(0, 0.45, s) * 0.25 - smooth(0.45, 1, s) * 0.55;
-      racketTilt = -0.4; torsoRot = 0.18 * smooth(0, 0.5, s);
-    } else if (p.swingKind === 'slice') {                  // high-to-low chop
-      phi = s < 0.42 ? 0.6 + smooth(0, 0.42, s) * 1.5
-          : 2.1 - smooth(0.42, 0.62, s) * 1.35 - smooth(0.62, 1, s) * 0.55;
-      racketTilt = -0.15 - smooth(0.42, 1, s) * 0.5;
-      torsoRot = -0.5 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 0.75;
-    } else if (p.swingKind === 'lob') {                    // low-to-high lift
-      phi = s < 0.42 ? 0.55 + smooth(0, 0.42, s) * 0.75
-          : 1.3 - smooth(0.42, 0.65, s) * 0.5 + smooth(0.65, 1, s) * 1.5;
-      racketTilt = -0.7 + smooth(0.42, 1, s) * 0.6;
-      torsoRot = -0.45 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 0.8;
-    } else {                                               // groundstroke: coil, whip through, wrap across shoulder
-      phi = s < 0.42 ? 0.55 + smooth(0, 0.42, s) * 1.3
-          : s < 0.60 ? 1.85 - smooth(0.42, 0.60, s) * 1.6
-          : 0.25 - smooth(0.60, 1, s) * 1.75;
-      racketTilt = -0.75 + smooth(0.42, 1, s) * 1.0;
-      torsoRot = -0.62 * smooth(0, 0.42, s) + smooth(0.42, 1, s) * 1.15;
+    } else if (p.swingKind === 'serve') {                  // racket drop, up to contact at jump peak, pronate across
+      tossArm = 1 - smooth(0.1, 0.5, s);
+      phi = s < 0.20 ? 1.7 + smooth(0, 0.20, s) * 1.45
+          : 3.15 - smooth(0.20, 1, s) * 2.5;
+      racketTilt = -0.85 + smooth(0.20, 1, s) * 1.1;
+      torsoRot = -0.4 + smooth(0.15, 1, s) * 0.85;
+    } else if (p.swingKind === 'volley') {                 // short punch, firm wrist, no backswing
+      phi = 0.95 - smooth(0, 0.18, s) * 0.28 - smooth(0.18, 1, s) * 0.30;
+      racketTilt = -0.4; torsoRot = 0.18 * smooth(0, 0.3, s);
+    } else if (p.swingKind === 'slice') {                  // high take-back, chop down through contact, low finish
+      phi = s < 0.18 ? 0.6 + smooth(0, 0.18, s) * 1.5
+          : 2.1 - smooth(0.18, 0.34, s) * 1.35 - smooth(0.34, 1, s) * 0.55;
+      racketTilt = -0.15 - smooth(0.18, 1, s) * 0.5;
+      torsoRot = -0.5 * smooth(0, 0.18, s) + smooth(0.18, 1, s) * 0.75;
+    } else if (p.swingKind === 'lob') {                    // low take-back, lift under the ball, high finish
+      phi = s < 0.18 ? 0.55 + smooth(0, 0.18, s) * 0.55
+          : 1.1 - smooth(0.18, 0.34, s) * 0.55 + smooth(0.34, 1, s) * 1.85;
+      racketTilt = -0.7 + smooth(0.18, 1, s) * 0.6;
+      torsoRot = -0.45 * smooth(0, 0.18, s) + smooth(0.18, 1, s) * 0.8;
+    } else if (p.stroke === 'back') {                      // two-handed backhand: compact coil, drive, shorter wrap
+      phi = s < 0.18 ? 0.5 + smooth(0, 0.18, s) * 0.85
+          : s < 0.32 ? 1.35 - smooth(0.18, 0.32, s) * 1.0
+          : 0.35 - smooth(0.32, 1, s) * 1.25;
+      racketTilt = -0.6 + smooth(0.18, 1, s) * 0.8;
+      torsoRot = -0.55 * smooth(0, 0.18, s) + smooth(0.18, 1, s) * 0.95;
+    } else {                                               // forehand: big coil, whip, wrap across the shoulder
+      phi = s < 0.18 ? 0.55 + smooth(0, 0.18, s) * 1.3
+          : s < 0.32 ? 1.85 - smooth(0.18, 0.32, s) * 1.6
+          : 0.25 - smooth(0.32, 1, s) * 1.75;
+      racketTilt = -0.75 + smooth(0.18, 1, s) * 1.0;
+      torsoRot = -0.62 * smooth(0, 0.18, s) + smooth(0.18, 1, s) * 1.15;
+    }
+    if (saveExt > 0) {                                     // save: arm fully extended toward the ball
+      var targetPhi = saveDirS === side ? 1.52 : -1.52;
+      phi = phi * (1 - saveExt * 0.82) + targetPhi * saveExt * 0.82;
+      racketTilt = racketTilt * (1 - saveExt) - 0.15 * saveExt;
+      torsoRot += saveExt * 0.45;
     }
   } else {
     phi = 0.62 + Math.sin(now * 5.2 + (isYou ? 0 : 2.1)) * 0.045 * (idle ? 1 : 0.3);  // ready racket bounce
@@ -1308,6 +1498,19 @@ document.querySelectorAll('.diffBtn').forEach(function (b) {
 });
 $('startBtn').addEventListener('click', function () { onStartBtn(); });
 $('pauseBtn').addEventListener('click', togglePause);
+updateMuteBtn();
+$('muteBtn').addEventListener('click', function () {
+  ensureAudio();
+  AU.muted = !AU.muted;
+  try { localStorage.setItem('mtlTennisMute', AU.muted ? '1' : '0'); } catch (e) {}
+  if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.55;
+  updateMuteBtn();
+  if (!AU.muted) sfxClick();
+});
+document.querySelectorAll('button').forEach(function (b) {
+  if (b.id === 'muteBtn') return;
+  b.addEventListener('click', function () { ensureAudio(); sfxClick(); });
+});
 
 /* fullscreen + zoom lock */
 $('fsBtn').addEventListener('click', function () {
@@ -1348,7 +1551,7 @@ function onStartBtn() {
   startMatch();
 }
 function r2(v) { return Math.round(v * 100) / 100; }
-function packP(p) { return [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), p.swing, p.swingKind, p.stroke, r2(p.splitT || 0), p.jumpT === undefined ? -1 : r2(p.jumpT)]; }
+function packP(p) { return [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), p.swing, p.swingKind, p.stroke, r2(p.splitT || 0), p.jumpT === undefined ? -1 : r2(p.jumpT), r2(p.swingDur || 0.44), r2(p.saveT), p.saveKind || '', p.saveDir || 1, r2(p.saveDur || 0.55)]; }
 function makeSnapshot() {
   var b = S.ball;
   return { t: 's', seq: ++NET.seq, mode: S.mode, paused: S.paused, pts: S.pts.slice(),
@@ -1373,7 +1576,10 @@ function guestMsgText(m) {
 function onStateMsg(m) {   // guest receives host snapshot
   NET.snaps.push({ at: performance.now(), m: m });
   if (NET.snaps.length > 12) NET.snaps.shift();
+  var prevPts = S.pts[0] + S.pts[1], prevGames = S.games[0] + S.games[1];
   S.mode = m.mode; S.paused = m.paused; S.pts = m.pts; S.games = m.games;
+  if (S.pts[0] + S.pts[1] > prevPts || S.games[0] + S.games[1] > prevGames)
+    sfxCheer(m.msgKey === 'winner' || m.msgKey === 'ace');
   S.server = m.server; S.serveNum = m.serveNum; S.servePhase = m.servePhase; S.tossT = m.tossT;
   $('pauseBtn').textContent = S.paused ? '▶' : '⏸';
   if (S.paused) $('msg').textContent = t('paused');
@@ -1390,13 +1596,16 @@ function unpackP(p, a) {
   p.swing = a[4]; p.swingKind = a[5]; p.stroke = a[6];
   if (a[7] !== undefined) p.splitT = a[7];
   if (a[8] !== undefined) p.jumpT = a[8];
+  if (a[9] !== undefined) p.swingDur = a[9];
+  if (a[10] !== undefined) { p.saveT = a[10]; p.saveKind = a[11] || ''; p.saveDir = a[12] || 1; p.saveDur = a[13] || 0.55; }
 }
 function lerp(a, b, f) { return a + (b - a) * f; }
 function guestStep(dt) {
   if (S.qualityTimer > 0) { S.qualityTimer -= dt; if (S.qualityTimer <= 0) $('quality').textContent = ''; }
   ['you', 'ai'].forEach(function (w) {
     var p = player(w);
-    if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    if (p.swing >= 0) { p.swing += dt / (p.swingDur || 0.44); if (p.swing > 1) p.swing = -1; }
+    if (p.saveT >= 0) { p.saveT += dt / (p.saveDur || 0.55); if (p.saveT > 1) { p.saveT = -1; p.saveKind = ''; } }
     if (p.splitT > 0) p.splitT = Math.max(0, p.splitT - dt);
     if (p.jumpT >= 0) { p.jumpT += dt / 0.46; if (p.jumpT > 1) p.jumpT = -1; }
     var sp = Math.hypot(p.vx, p.vy);
@@ -1667,6 +1876,19 @@ if (params.get('demo')) {
     S.ai.x = -2.4; S.ai.y = -10.4; S.ai.vx = -4.6; S.ai.vy = 0.8; S.ai.run = 4.1; S.ai.crouch = 0.85;
     S.ball.x = 3.4; S.ball.y = 6.5; S.ball.z = 1.1;
   }
+  if (params.get('demo') === 'dive' || params.get('demo') === 'slide') {
+    var dk = params.get('demo');
+    S.you.x = 1.4; S.you.y = 10.6; S.you.vx = 4.2; S.you.vy = 0.4; S.you.run = 2.6;
+    S.you.swing = 0.24; S.you.swingKind = 'lob'; S.you.stroke = 'fore'; S.you.swingDur = swingDurFor('lob', 'fore');
+    S.you.saveKind = dk; S.you.saveT = 0.42; S.you.saveDir = 1; S.you.saveDur = dk === 'dive' ? 0.62 : 0.55;
+    S.ball.x = 3.6; S.ball.y = 8.2; S.ball.z = 1.15; S.ball.trail = [];
+    S.ai.x = -1.2; S.ai.y = -10.4;
+  }
+  if (params.get('demo') === 'backhand') {
+    S.you.x = -0.6; S.you.y = 10.5; S.you.swing = 0.55; S.you.swingKind = 'hit';
+    S.you.stroke = 'back'; S.you.swingDur = swingDurFor('hit', 'back');
+    S.ball.x = -2.4; S.ball.y = 6.0; S.ball.z = 1.5;
+  }
   updateHud();
 }
 if (params.get('test')) {
@@ -1734,6 +1956,50 @@ if (params.get('test')) {
   var mTop = simulateFlight(0, 10.5, 1, 0, -19, 4, SPIN_RATE.top, 0, 0.5);
   var mSlice = simulateFlight(0, 10.5, 1, 0, -19, 4, SPIN_RATE.slice, 0, 0.5);
   out.topDipsBelowSlice = mTop.z < mSlice.z - 0.2;
+  // balance: set > moving > stretched; set shot faster+deeper than stretched block
+  function balSetup(vx, bx) {
+    startMatch('normal'); S.mode = 'rally'; S.autoBot = false;
+    S.you.x = 0; S.you.y = 10.5; S.you.vx = vx; S.you.vy = 0; S.you.saveT = -1; S.you.saveKind = '';
+    S.you.stroke = 'fore'; S.ai.x = 0; S.ai.y = -10.5;
+    S.ball.x = bx; S.ball.y = 9.6; S.ball.z = 1.0; S.ball.held = false;
+    S.ball.lastHitter = 'ai'; S.ball.bounces = 1;
+    return balanceOf('you');
+  }
+  var bSet = balSetup(0, 1.0), bMove = balSetup(4.5, 1.0), bStretch = balSetup(5.5, 2.6);
+  out.balanceOrder = bSet.bal > bMove.bal && bMove.bal > bStretch.bal;
+  out.balanceTiers = bSet.tier === 'set' && bStretch.tier === 'stretched';
+  balSetup(0, 1.0); doHit('you', 'hit', 0.8);
+  var setSpeed = Math.hypot(S.ball.vx, S.ball.vy);
+  balSetup(5.5, 2.6); S.you.saveKind = 'dive'; S.you.saveT = 0.2; doHit('you', 'hit', 0.8);
+  var stretchSpeed = Math.hypot(S.ball.vx, S.ball.vy);
+  var landStretch = predictLanding();
+  out.setFasterThanStretch = setSpeed > stretchSpeed * 1.12;
+  out.stretchBlockShallow = Math.abs(landStretch.y) < 8.2;
+  // save triggers: far ball -> dive, mid ball -> slide; fast get-up
+  function saveSetup(dist) {
+    startMatch('normal'); S.mode = 'rally'; S.autoBot = false;
+    S.you.x = 0; S.you.y = 10.5; S.you.vx = 3; S.you.vy = 0; S.you.cool = 0;
+    S.you.saveT = -1; S.you.saveKind = ''; S.pending = null;
+    S.ball.x = dist; S.ball.y = 10.1; S.ball.z = 1.0; S.ball.held = false;
+    S.ball.vx = 2; S.ball.vy = 6; S.ball.lastHitter = 'ai'; S.ball.bounces = 1; S.ball.isServe = false;
+    tryHit('you', 'lob');
+    return S.you.saveKind;
+  }
+  out.diveTriggers = saveSetup(2.7) === 'dive' && !!S.pending;
+  out.slideTriggers = saveSetup(2.1) === 'slide' && !!S.pending;
+  out.noSaveWhenSet = saveSetup(1.1) === '';
+  saveSetup(2.7);
+  var saveSteps = 0;
+  while (S.you.saveT >= 0 && saveSteps < 120) { step(1 / 60); saveSteps++; }
+  out.fastGetUp = saveSteps / 60 <= 0.70 && S.you.saveKind === '';
+  out.savesCounted = S.stats.saves >= 1 && S.stats.dives >= 1;
+  // swing durations distinct per shot type
+  out.swingDurDistinct = swingDurFor('volley', 'fore') < swingDurFor('hit', 'fore') &&
+    swingDurFor('hit', 'fore') < swingDurFor('slice', 'fore') &&
+    swingDurFor('slice', 'fore') < swingDurFor('serve', 'fore');
+  // audio: engine present, muted toggle state, sfx no-op without ctx (no errors)
+  out.audioNoCtxSafe = (function () { try { sfxHit(0.8, 'hit'); sfxBounce(6); sfxNet(); sfxCheer(true); sfxClick(); return true; } catch (e) { return false; } })();
+  out.muteBtnPresent = !!$('muteBtn');
   S.autoBot = false;
   $('testResults').textContent = JSON.stringify(out);
   document.title = 'TEST ' + JSON.stringify(out);
@@ -1755,7 +2021,21 @@ if (params.get('sim')) {
   document.title = 'SIM ' + JSON.stringify(simOut);
   S.autoBot = false;
 }
-window.TG = { S: S, NET: NET, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected };
+if (params.get('audiotest')) {
+  var aout = {};
+  try {
+    ensureAudio();
+    aout.ctxCreated = !!AU.ctx;
+    aout.state = AU.ctx ? AU.ctx.state : 'none';
+    sfxHit(0.9, 'serve'); sfxHit(0.6, 'hit'); sfxHit(0.5, 'slice'); sfxHit(0.7, 'volley'); sfxHit(0.5, 'lob');
+    sfxBounce(8); sfxNet(); sfxCheer(true); sfxClick();
+    aout.played = true;
+    AU.muted = true; sfxHit(0.9, 'hit'); aout.mutedSafe = true; AU.muted = false;
+  } catch (e) { aout.error = String(e); }
+  $('testResults').textContent = JSON.stringify(aout);
+  document.title = 'AUDIO ' + JSON.stringify(aout);
+}
+window.TG = { S: S, NET: NET, AU: AU, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected };
 </script>
 </body>
 </html>
