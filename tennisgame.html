@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>网球 vs 电脑 / Tennis vs AI</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #e6f4ff;
+    background: #07122e; touch-action: none; user-select: none; -webkit-user-select: none; position: fixed; inset: 0; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .glass { background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.45); border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4); backdrop-filter: blur(8px); }
+  #hud { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; padding: 8px 20px; white-space: nowrap; z-index: 5; }
+  #hud .nm { font-size: 15px; font-weight: 700; }
+  #hud .you { color: #7dd3fc; } #hud .ai { color: #fca5a5; }
+  #hud .pts { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: 1px; }
+  #hud .games { font-size: 14px; color: rgba(230,244,255,.85); }
+  .serveDot { width: 10px; height: 10px; border-radius: 50%; background: #d9f99d; display: inline-block;
+    box-shadow: 0 0 8px #a3e635; vertical-align: middle; }
+  .serveDot.off { visibility: hidden; }
+  #titleBar { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+    padding: 9px 16px; font-size: 16px; font-weight: 700; z-index: 5; }
+  #titleBar a { color: #7dd3fc; text-decoration: none; font-weight: 400; font-size: 14px; margin-right: 8px; }
+  .roundBtn { position: absolute; z-index: 6; width: 42px; height: 42px; border-radius: 50%; flex: 0 0 auto;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.72); color: #e6f4ff; font-size: 18px;
+    display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+  .roundBtn:active { transform: scale(.94); }
+  #fsBtn { right: calc(12px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
+  #pauseBtn { right: calc(62px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); font-size: 15px; }
+  #langBtn { right: calc(112px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top));
+    width: auto; border-radius: 999px; padding: 0 14px; font-size: 13px; font-weight: 700; }
+  #msg { position: absolute; left: 50%; top: 24%; transform: translate(-50%,-50%); z-index: 5;
+    font-size: clamp(26px, 5vw, 46px); font-weight: 800; color: #fff; text-shadow: 0 3px 18px rgba(0,0,0,.7);
+    pointer-events: none; text-align: center; white-space: nowrap; }
+  #hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 7px 18px; font-size: 13px; color: rgba(230,244,255,.9); white-space: nowrap; z-index: 4; pointer-events: none; }
+  /* touch controls */
+  #joy { position: absolute; left: calc(22px + env(safe-area-inset-left)); bottom: calc(34px + env(safe-area-inset-bottom));
+    width: 118px; height: 118px; border-radius: 50%; z-index: 6; touch-action: none;
+    background: rgba(10,16,40,.35); border: 1.5px solid rgba(45,212,191,.4); }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
+    transform: translate(-50%,-50%); background: radial-gradient(circle at 35% 35%, #5eead4, #0d9488);
+    box-shadow: 0 4px 14px rgba(0,0,0,.45); pointer-events: none; }
+  .hitBtn { position: absolute; z-index: 6; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+    color: #fff; font-weight: 800; display: grid; place-items: center; text-align: center; cursor: pointer;
+    touch-action: none; line-height: 1.15; }
+  .hitBtn:active { transform: scale(.93); }
+  #hitBtn { right: calc(24px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom));
+    width: 104px; height: 104px; font-size: 21px;
+    background: radial-gradient(circle at 35% 30%, #f87171, #b91c1c); box-shadow: 0 8px 26px rgba(185,28,28,.5); }
+  #lobBtn { right: calc(140px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom));
+    width: 64px; height: 64px; font-size: 14px;
+    background: radial-gradient(circle at 35% 30%, #fbbf24, #b45309); box-shadow: 0 6px 18px rgba(180,83,9,.5); }
+  #sliceBtn { right: calc(140px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom));
+    width: 64px; height: 64px; font-size: 14px;
+    background: radial-gradient(circle at 35% 30%, #38bdf8, #0369a1); box-shadow: 0 6px 18px rgba(3,105,161,.5); }
+  #quality { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); z-index: 5;
+    font-size: clamp(17px, 3vw, 25px); font-weight: 800; color: #fde68a; pointer-events: none;
+    text-shadow: 0 2px 12px rgba(0,0,0,.75); white-space: nowrap; }
+  /* menu overlay */
+  #menu { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+    background: rgba(4,8,24,.45); }
+  #menuCard { padding: 26px 30px; text-align: center; max-width: min(92vw, 440px); }
+  #menuCard h1 { margin: 0 0 4px; font-size: 28px; color: #fff; }
+  #menuCard .sub { color: rgba(230,244,255,.8); font-size: 14px; margin-bottom: 18px; line-height: 1.6; }
+  .diffRow { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+  .diffBtn { flex: 1; padding: 11px 0; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
+  .diffBtn.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  #startBtn { width: 100%; padding: 14px 0; border: none; border-radius: 14px; cursor: pointer;
+    font-size: 19px; font-weight: 800; color: #06202b; touch-action: manipulation;
+    background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 26px rgba(45,212,191,.4); }
+  #startBtn:active { transform: scale(.97); }
+  #fsToast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 99; max-width: min(92vw,460px); background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.5);
+    color: #e6f4ff; border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.5; text-align: center;
+    display: none; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  @media (max-width: 640px) {
+    #titleBar { display: none; }
+    #hud { gap: 8px; padding: 7px 12px; left: 8px; transform: none; }
+    #hud .pts { font-size: 20px; } #hud .nm { font-size: 13px; } #hud .games { display: none; }
+    #hint { display: none; }
+    #joy { width: 104px; height: 104px; } #hitBtn { width: 92px; height: 92px; font-size: 19px; }
+    #lobBtn, #sliceBtn { right: calc(126px + env(safe-area-inset-right)); width: 58px; height: 58px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="titleBar" class="glass"><a href="games.html" id="backLink">‹ 返回</a><span id="titleTxt">🎾 网球 vs 电脑</span></div>
+<div id="hud" class="glass">
+  <span class="nm you"><span class="serveDot" id="dotYou"></span> <span id="nmYou">你</span></span>
+  <span class="pts" id="ptsTxt">0 — 0</span>
+  <span class="nm ai"><span id="nmAi">电脑</span> <span class="serveDot off" id="dotAi"></span></span>
+  <span class="games" id="gamesTxt">局 0:0</span>
+</div>
+<button class="roundBtn" id="langBtn" type="button">EN</button>
+<button class="roundBtn" id="pauseBtn" type="button">⏸</button>
+<button class="roundBtn" id="fsBtn" type="button">⛶</button>
+<div id="msg"></div>
+<div id="quality"></div>
+<div id="joy"><div id="joyKnob"></div></div>
+<button class="hitBtn" id="lobBtn" type="button">挑高<br>LOB</button>
+<button class="hitBtn" id="sliceBtn" type="button">切削<br>SLICE</button>
+<button class="hitBtn" id="hitBtn" type="button">击球<br>HIT</button>
+<div id="hint" class="glass"></div>
+<div id="menu">
+  <div id="menuCard" class="glass">
+    <h1 id="menuTitle">🎾 网球 vs 电脑</h1>
+    <div class="sub" id="menuSub"></div>
+    <div class="diffRow">
+      <button class="diffBtn" data-diff="easy" type="button"></button>
+      <button class="diffBtn on" data-diff="normal" type="button"></button>
+      <button class="diffBtn" data-diff="hard" type="button"></button>
+    </div>
+    <button id="startBtn" type="button"></button>
+  </div>
+</div>
+<div id="fsToast"></div>
+<div id="testResults" style="display:none"></div>
+<script>
+'use strict';
+/* ================= i18n ================= */
+var STR = {
+  zh: { back:'‹ 返回', title:'🎾 网球 vs 电脑', you:'你', ai:'电脑', games:'局',
+    hint:'摇杆/方向键移动 · A 击球 · B 挑高 · X 切削 · 移动方向决定落点 · 贴网自动截击',
+    menuSub:'先赢 3 局。发球：按击球键抛球，球到最高点再按一次击球（时机越准越快）。击球时机决定质量，方向键瞄准落点；反手稍弱，贴网自动截击。',
+    easy:'简单', normal:'普通', hard:'困难', start:'开始比赛', again:'再来一场',
+    deuce:'平分', advYou:'你占先', advAi:'电脑占先', out:'出界!', net:'下网!', fault:'发球失误',
+    dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
+    gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
+    secondServe:'二发', paused:'已暂停', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
+  en: { back:'‹ Back', title:'🎾 Tennis vs AI', you:'You', ai:'AI', games:'Games',
+    hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
+    menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
+    easy:'Easy', normal:'Normal', hard:'Hard', start:'Start Match', again:'Play Again',
+    deuce:'Deuce', advYou:'Advantage You', advAi:'Advantage AI', out:'Out!', net:'Into the net!', fault:'Fault',
+    dblFault:'Double fault!', ace:'ACE!', winner:'Winner!', yourPoint:'Your point', aiPoint:'AI point',
+    gameYou:'You win the game!', gameAi:'AI wins the game', matchYou:'🏆 You win!', matchAi:'AI wins the match',
+    secondServe:'Second serve', paused:'Paused', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
+};
+var LANG = 'zh';
+try { LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh'; } catch (e) {}
+function t(k) { return STR[LANG][k]; }
+function $(id) { return document.getElementById(id); }
+
+/* ================= seeded RNG (deterministic for tests) ================= */
+var seed = 1234567;
+function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var z = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  z = z + Math.imul(z ^ z >>> 7, 61 | z) ^ z; return ((z ^ z >>> 14) >>> 0) / 4294967296; }
+function rr(a, b) { return a + rnd() * (b - a); }
+function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 1.5; } // -1..1 bell-ish
+
+/* ================= constants ================= */
+var COURT = { halfLen: 11.885, singles: 4.115, doubles: 5.485, service: 6.4, netH: 0.95 };
+var GRAV = 16;
+var DIFF = {
+  easy:   { aiSpeed: 5.0, react: 0.38, err: 0.85, aimErr: 1.15, serveSpeed: 15, volley: 0.1, quality: 0.42, posErr: 0.95 },
+  normal: { aiSpeed: 6.6, react: 0.24, err: 0.45, aimErr: 0.75, serveSpeed: 18, volley: 0.3, quality: 0.60, posErr: 0.55 },
+  hard:   { aiSpeed: 8.1, react: 0.13, err: 0.22, aimErr: 0.45, serveSpeed: 21, volley: 0.55, quality: 0.78, posErr: 0.30 }
+};
+
+/* ================= state ================= */
+var S = {
+  mode: 'menu',            // menu | serve | rally | point | matchEnd
+  paused: false, diff: 'normal', autoBot: false,
+  server: 'you', serveNum: 1, pts: [0, 0], games: [0, 0],
+  timer: 0, msg: '', msgTimer: 0, hits: 0, pointsPlayed: 0, rallyHits: 0,
+  you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0 },
+  ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0 },
+  ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', trail: [] },
+  servePhase: 'ready', tossT: 0, aiStrikeAt: 0.72, qualityTimer: 0, lastQuality: 0,
+  pending: null            // {who, kind, at} swing contact moment
+};
+function other(w) { return w === 'you' ? 'ai' : 'you'; }
+function player(w) { return w === 'you' ? S.you : S.ai; }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+/* ================= scoring ================= */
+function pointLabel() {
+  var a = S.pts[0], b = S.pts[1], names = ['0', '15', '30', '40'];
+  if (a >= 3 && b >= 3) {
+    if (a === b) return t('deuce');
+    return a > b ? t('advYou') : t('advAi');
+  }
+  return names[a] + ' — ' + names[b];
+}
+function gameWinner() {
+  var a = S.pts[0], b = S.pts[1];
+  if (a >= 4 && a - b >= 2) return 'you';
+  if (b >= 4 && b - a >= 2) return 'ai';
+  return null;
+}
+function showMsg(m, dur) { S.msg = m; S.msgTimer = dur || 1.5; $('msg').textContent = m; }
+
+function awardPoint(winner, reason) {
+  S.pointsPlayed++;
+  S.pts[winner === 'you' ? 0 : 1]++;
+  S.ball.held = false;
+  var gw = gameWinner();
+  if (gw) {
+    S.games[gw === 'you' ? 0 : 1]++;
+    S.pts = [0, 0];
+    S.server = other(S.server);           // serve alternates every game
+    if (S.games[0] >= 3 || S.games[1] >= 3) {
+      S.mode = 'matchEnd';
+      showMsg(S.games[0] > S.games[1] ? t('matchYou') : t('matchAi'), 999);
+      $('startBtn').textContent = t('again');
+      $('menu').style.display = 'grid';
+      updateHud(); return;
+    }
+    showMsg(gw === 'you' ? t('gameYou') : t('gameAi'), 2.2);
+  } else {
+    showMsg(reason || (winner === 'you' ? t('yourPoint') : t('aiPoint')), 1.5);
+  }
+  S.mode = 'point'; S.timer = 1.7;
+  updateHud();
+}
+function fault(isDoubleMsg) {
+  if (S.serveNum === 1) {
+    S.serveNum = 2; showMsg(t('fault') + ' · ' + t('secondServe'), 1.4);
+    S.mode = 'point'; S.timer = 1.3; S.nextServeOnly = true;
+  } else {
+    awardPoint(other(S.server), t('dblFault'));
+  }
+  updateHud();
+}
+
+/* ================= serve setup ================= */
+function serveSideSign() { return ((S.pts[0] + S.pts[1]) % 2 === 0) ? 1 : -1; }
+function setupServe() {
+  S.mode = 'serve'; S.rallyHits = 0; S.pending = null;
+  var side = serveSideSign();               // deuce court = +x for human, mirrored for AI
+  var srv = player(S.server), rcv = player(other(S.server));
+  var sgn = S.server === 'you' ? 1 : -1;
+  srv.x = sgn * side * 0.9; srv.y = sgn * 11.3; srv.vx = srv.vy = 0;
+  rcv.x = -sgn * side * 2.0; rcv.y = -sgn * 11.2; rcv.vx = rcv.vy = 0;
+  S.ball.held = true; S.ball.lastHitter = null; S.ball.bounces = 0; S.ball.isServe = false;
+  S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.trail = []; S.ball.spin = 'top';
+  S.servePhase = 'ready'; S.tossT = 0;
+  S.you.cool = 0; S.ai.cool = 0; S.you.swing = -1; S.ai.swing = -1;
+  holdBall();
+  S.timer = S.server === 'ai' ? rr(0.9, 1.4) : 0;
+  if (S.server === 'you' && !S.autoBot) showMsg(S.serveNum === 2 ? t('secondServe') : t('serveHint'), 1.2);
+  updateHud();
+}
+function holdBall() {
+  var srv = player(S.server), sgn = S.server === 'you' ? 1 : -1;
+  S.ball.x = srv.x + 0.35; S.ball.y = srv.y - sgn * 0.4; S.ball.z = 1.05;
+}
+function startMatch(diff) {
+  if (diff) S.diff = diff;
+  S.pts = [0, 0]; S.games = [0, 0]; S.server = 'you'; S.serveNum = 1;
+  S.hits = 0; S.pointsPlayed = 0; S.paused = false; S.nextServeOnly = false;
+  $('menu').style.display = 'none';
+  setupServe();
+}
+
+/* ================= ball launching ================= */
+function launch(who, tx, ty, speed, minArc, spin) {
+  var b = S.ball;
+  var dx = tx - b.x, dy = ty - b.y, dist = Math.hypot(dx, dy);
+  var T = Math.max(0.32, dist / speed);
+  for (var i = 0; i < 8; i++) {                       // ensure net clearance
+    var vz = (0.5 * GRAV * T * T - b.z) / T;
+    if ((b.y > 0) === (ty > 0)) break;                // not crossing net
+    var tNet = Math.abs(b.y) / Math.abs(dy) * T;
+    var zNet = b.z + vz * tNet - 0.5 * GRAV * tNet * tNet;
+    if (zNet >= COURT.netH + (minArc || 0.22)) break;
+    T *= 1.14;
+  }
+  b.vx = dx / T; b.vy = dy / T; b.vz = (0.5 * GRAV * T * T - b.z) / T;
+  b.lastHitter = who; b.bounces = 0; b.held = false; b.spin = spin || 'top';
+  S.hits++; S.rallyHits++;
+  var opp = player(other(who));
+  opp.posErrX = gauss() * (other(who) === 'ai' ? DIFF[S.diff].posErr : 0.22);
+  if (other(who) === 'ai') opp.reactT = DIFF[S.diff].react;
+}
+
+function doServe(who, q) {
+  q = (q === undefined ? 0.7 : q);
+  var side = serveSideSign(), sgn = who === 'you' ? 1 : -1, D = DIFF[S.diff];
+  var aim = who === 'you' ? inputVec().x : gauss() * 0.8;
+  var boxCx = -sgn * side * 2.05;                     // diagonal service box centre
+  var tx = boxCx + clamp(aim, -1, 1) * 1.55;
+  var ty = -sgn * rr(4.6, 5.9);
+  var err = (who === 'you' ? (S.serveNum === 1 ? 0.36 : 0.17) : D.aimErr * (S.serveNum === 1 ? 0.5 : 0.28));
+  err *= (1.95 - 1.55 * q);                            // toss timing: perfect = fast + accurate
+  tx += gauss() * err; ty += gauss() * err * 0.8;
+  var speed = (who === 'you' ? (S.serveNum === 1 ? 21.5 : 16.5) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.80 + 0.38 * q);
+  S.ball.isServe = true;
+  S.mode = 'rally'; S.servePhase = 'ready';
+  launch(who, tx, ty, speed, 0.12, 'top');
+}
+
+function doHit(who, kind, q) {
+  var b = S.ball, me = player(who), opp = player(other(who)), D = DIFF[S.diff];
+  var sgn = who === 'you' ? 1 : -1;                   // target side is -sgn
+  var tx, ty, speed, err;
+  var stretch = clamp(Math.hypot(b.x - me.x, b.y - me.y) / 1.7, 0, 1);
+  if (q === undefined) q = who === 'ai' ? clamp(D.quality + gauss() * 0.28 - stretch * 0.3, 0.05, 0.98) : 0.65;
+  var back = me.stroke === 'back';
+  if (who === 'you') {
+    var iv = inputVec();
+    tx = clamp(b.x * 0.25 + iv.x * 3.7, -4.5, 4.5);
+    if (Math.abs(iv.x) < 0.15) tx = S.autoBot ? clamp((opp.x > 0 ? -1 : 1) * rr(2.7, 4.25), -4.35, 4.35)
+                                              : clamp(-opp.x * 0.55 + gauss() * 0.8, -3.9, 3.9);
+    ty = -sgn * (iv.y < -0.35 ? rr(10.2, 11.2) : iv.y > 0.45 ? rr(4.8, 6.2) : rr(8.6, 10.0));
+    speed = kind === 'lob' ? 11.5 : kind === 'slice' ? 14 : kind === 'volley' ? 21.5 : 22;
+    err = (0.30 + stretch * 0.75) * (1 + S.rallyHits * 0.22);
+  } else {
+    tx = clamp((S.you.x > 0 ? -1 : 1) * rr(2.2, 4.3) + gauss() * 1.2, -4.35, 4.35);
+    ty = -sgn * (rnd() < 0.16 ? rr(5.0, 6.8) : rr(8.8, 11.0));
+    speed = kind === 'lob' ? 11.5 : kind === 'slice' ? 14 : kind === 'volley' ? 21 : rr(18.5, 21.5) + (S.diff === 'hard' ? 2 : 0);
+    err = D.err * 1.7 * (0.45 + stretch) * (1 + S.rallyHits * 0.22);
+  }
+  if (kind === 'lob') { ty = -sgn * rr(9.8, 11.3); err *= 0.7; }
+  if (kind === 'slice') { ty = -sgn * rr(6.8, 9.2); err *= 0.75; }        // low, skidding, controlled
+  if (kind === 'volley') { tx = clamp(-opp.x * 0.8 + gauss() * 1.6, -4.4, 4.4); ty = -sgn * rr(3.2, 6.4); err *= 0.8; }
+  // timing quality + backhand weakness + rally pace
+  speed *= (0.82 + 0.38 * q) * (back ? 0.90 : 1) * (1 + Math.min(S.rallyHits, 14) * 0.012);
+  err *= (1.75 - 1.25 * q) * (back ? 1.28 : 1);
+  tx += gauss() * err; ty += gauss() * err * 0.9;
+  b.isServe = false;
+  launch(who, tx, ty, speed, kind === 'lob' ? 1.6 : kind === 'slice' ? 0.07 : kind === 'volley' ? 0.10 : 0.22,
+         kind === 'slice' ? 'slice' : kind === 'lob' ? 'lob' : 'top');
+}
+
+/* ================= hitting ================= */
+function canHit(who) {
+  var b = S.ball, me = player(who);
+  if (S.mode !== 'rally' || b.held) return false;
+  if (b.lastHitter === who || b.lastHitter === null) return false;
+  if (b.isServe && b.bounces === 0) return false;     // must let serve bounce
+  var sgn = who === 'you' ? 1 : -1;
+  if (sgn * b.y < -0.6) return false;                 // ball still on other side
+  if (b.z > 2.45) return false;
+  var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 1.45 : 1.75);
+}
+function nearHit(who) {  // ball about to enter reach — start swing early
+  var b = S.ball, me = player(who);
+  if (S.mode !== 'rally' || b.held || b.lastHitter === who || b.lastHitter === null) return false;
+  if (b.isServe && b.bounces === 0) return false;
+  var sgn = who === 'you' ? 1 : -1;
+  if (sgn * b.y < -1.5 || sgn * b.vy <= 0 || b.z > 2.6) return false;
+  var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 2.0 : 2.9);
+}
+function contactOk(who) {  // at contact moment ball may have travelled a bit
+  var b = S.ball, me = player(who);
+  if (S.mode !== 'rally' || b.held || b.lastHitter === who || b.lastHitter === null) return false;
+  if (b.isServe && b.bounces === 0) return false;
+  var sgn = who === 'you' ? 1 : -1;
+  if (sgn * b.y < -0.6 || b.z > 2.6) return false;
+  return Math.hypot(b.x - me.x, b.y - me.y) < 2.45;
+}
+function strokeOf(who) {  // forehand/backhand auto by ball side (right-handed)
+  var b = S.ball, me = player(who);
+  if (who === 'you') return b.x >= me.x - 0.15 ? 'fore' : 'back';
+  return b.x <= me.x + 0.15 ? 'fore' : 'back';        // AI faces camera: their right = screen left
+}
+function timingQuality(who) {  // 0..1 from contact distance + ball height at press moment
+  var b = S.ball, me = player(who);
+  var d = Math.hypot(b.x - me.x, b.y - me.y);
+  var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
+  var q = 1 - Math.abs(d - 0.95) / (volleyZone ? 1.05 : 1.55) - Math.abs(b.z - 0.95) / 2.4;
+  return clamp(q, 0.03, 1);
+}
+function qualityFeedback(who, kind, q) {
+  if (who !== 'you' || S.autoBot) return;
+  var b = S.ball, me = S.you, sgn = 1;
+  var label = q > 0.85 ? t('perfect') : q > 0.55 ? t('good')
+    : (sgn * (b.y - me.y) > 0.6 ? t('early') : t('late'));
+  var what = kind === 'volley' ? t('volley') : kind === 'slice' ? t('slice') : kind === 'lob' ? t('lob') : t(me.stroke === 'back' ? 'backhand' : 'forehand');
+  var el = $('quality');
+  el.textContent = label + ' · ' + what;
+  el.style.color = q > 0.85 ? '#a3e635' : q > 0.55 ? '#fde68a' : '#fca5a5';
+  S.qualityTimer = 0.9;
+}
+function tryHit(who, kind) {
+  var me = player(who);
+  if (me.cool > 0) return;
+  if (S.mode === 'serve' && S.server === who) {
+    if (S.servePhase === 'ready') {                    // first press: toss
+      S.servePhase = 'toss'; S.tossT = 0;
+      me.swing = 0; me.swingKind = 'toss'; me.stroke = 'fore'; me.cool = 0.25;
+      S.aiStrikeAt = 0.72 + gauss() * (who === 'ai' ? (1.05 - DIFF[S.diff].quality) * 0.55 : 0);
+      if (who === 'you' && !S.autoBot) showMsg(t('tossHint'), 0.9);
+      return;
+    }
+    if (S.servePhase === 'toss') {                     // second press: strike, timing = quality
+      var q = clamp(1 - Math.abs(S.tossT - 0.72) / 0.55, 0.03, 1);
+      S.lastQuality = q; S.servePhase = 'struck';
+      me.swing = 0; me.swingKind = 'serve'; me.cool = 0.5;
+      S.pending = { who: who, kind: 'serve', at: 0.10, q: q };
+      if (who === 'you' && !S.autoBot) {
+        var el = $('quality');
+        el.textContent = q > 0.85 ? t('perfect') : q > 0.55 ? t('good') : (S.tossT < 0.72 ? t('early') : t('late'));
+        el.style.color = q > 0.85 ? '#a3e635' : q > 0.55 ? '#fde68a' : '#fca5a5';
+        S.qualityTimer = 0.9;
+      }
+      return;
+    }
+    return;
+  }
+  if (S.mode !== 'rally') return;
+  var b = S.ball;
+  if (Math.abs(me.y) < 3.4 && b.bounces === 0 && !b.isServe) kind = 'volley';  // auto-volley at net
+  me.stroke = strokeOf(who);
+  var q2 = timingQuality(who);
+  S.lastQuality = q2;
+  me.swing = 0; me.swingKind = kind; me.cool = kind === 'volley' ? 0.30 : 0.42;
+  if (canHit(who) || nearHit(who)) {
+    S.pending = { who: who, kind: kind, at: kind === 'volley' ? 0.05 : 0.11, q: q2 };
+    qualityFeedback(who, kind, q2);
+  }
+  // else: whiff — swing animation only
+}
+
+/* ================= input ================= */
+var keys = {}, joyVec = { x: 0, y: 0 }, padPrev = [];
+function inputVec() {
+  var x = joyVec.x, y = joyVec.y;
+  if (keys.ArrowLeft || keys.KeyA) x -= 1;
+  if (keys.ArrowRight || keys.KeyD) x += 1;
+  if (keys.ArrowUp || keys.KeyW) y -= 1;
+  if (keys.ArrowDown || keys.KeyS) y += 1;
+  var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (var i = 0; i < pads.length; i++) {
+    var p = pads[i]; if (!p) continue;
+    if (Math.abs(p.axes[0]) > 0.18) x += p.axes[0];
+    if (Math.abs(p.axes[1]) > 0.18) y += p.axes[1];
+    if (p.buttons[14] && p.buttons[14].pressed) x -= 1;
+    if (p.buttons[15] && p.buttons[15].pressed) x += 1;
+    if (p.buttons[12] && p.buttons[12].pressed) y -= 1;
+    if (p.buttons[13] && p.buttons[13].pressed) y += 1;
+    break;
+  }
+  var m = Math.hypot(x, y);
+  if (m > 1) { x /= m; y /= m; }
+  return { x: x, y: y };
+}
+function pollPadButtons() {
+  var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (var i = 0; i < pads.length; i++) {
+    var p = pads[i]; if (!p) continue;
+    [0, 1, 2, 9].forEach(function (bi) {
+      var now = p.buttons[bi] && p.buttons[bi].pressed, was = padPrev[bi];
+      if (now && !was) {
+        if (bi === 0) pressHit('hit');
+        else if (bi === 1) pressHit('lob');
+        else if (bi === 2) pressHit('slice');
+        else togglePause();
+      }
+      padPrev[bi] = now;
+    });
+    break;
+  }
+}
+function pressHit(kind) {
+  if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+  if (S.paused) { togglePause(); return; }
+  tryHit('you', kind);
+}
+window.addEventListener('keydown', function (e) {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code) >= 0) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'KeyJ') pressHit('hit');
+  if (e.code === 'KeyK' || e.code === 'ShiftLeft') pressHit('lob');
+  if (e.code === 'KeyL') pressHit('slice');
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'matchEnd')) startMatch();
+});
+window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+function togglePause() {
+  if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+  S.paused = !S.paused;
+  $('pauseBtn').textContent = S.paused ? '▶' : '⏸';
+  if (S.paused) showMsg(t('paused'), 999); else { S.msgTimer = 0; $('msg').textContent = ''; }
+}
+
+/* touch joystick + buttons */
+(function () {
+  var joy = $('joy'), knob = $('joyKnob'), joyId = null;
+  function setKnob(dx, dy) { knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))'; }
+  function joyMove(e) {
+    var r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy, m = Math.hypot(dx, dy), max = r.width / 2 - 6;
+    if (m > max) { dx *= max / m; dy *= max / m; m = max; }
+    joyVec.x = dx / max; joyVec.y = dy / max;
+    if (Math.hypot(joyVec.x, joyVec.y) < 0.14) { joyVec.x = 0; joyVec.y = 0; }
+    setKnob(dx, dy);
+  }
+  joy.addEventListener('pointerdown', function (e) { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); e.preventDefault(); });
+  joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) joyMove(e); });
+  function joyEnd(e) { if (e.pointerId === joyId) { joyId = null; joyVec.x = joyVec.y = 0; setKnob(0, 0); } }
+  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+  [['hitBtn', 'hit'], ['lobBtn', 'lob'], ['sliceBtn', 'slice']].forEach(function (pair) {
+    $(pair[0]).addEventListener('pointerdown', function (e) { e.preventDefault(); pressHit(pair[1]); });
+  });
+})();
+
+/* ================= AI + bot ================= */
+function predictLanding() {
+  var b = S.ball;
+  var disc = b.vz * b.vz + 2 * GRAV * Math.max(b.z, 0);
+  var tt = (b.vz + Math.sqrt(disc)) / GRAV;
+  return { x: b.x + b.vx * tt, y: b.y + b.vy * tt, t: tt };
+}
+function moveToward(p, tx, ty, speed, dt) {
+  var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+  if (d < 0.08) { p.vx = p.vy = 0; return; }
+  var v = Math.min(speed, d / dt);
+  p.vx = dx / d * v; p.vy = dy / d * v;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+}
+function receiverTarget(sign) {  // sign +1 = human side, -1 = AI side
+  var b = S.ball, land = predictLanding();
+  var me = sign > 0 ? S.you : S.ai;
+  var tx = clamp(land.x + b.vx * 0.12 + (me.posErrX || 0), -6.2, 6.2), ty;
+  if (b.bounces > 0) { tx = clamp(b.x + b.vx * 0.22 + (me.posErrX || 0) * 0.7, -6.2, 6.2); ty = clamp(b.y + sign * 0.5, sign > 0 ? 0.9 : -13.2, sign > 0 ? 13.2 : -0.9); }
+  else if (b.isServe) ty = sign * 11.0;                       // wait behind baseline for serve
+  else if (Math.abs(land.y) < 7.2) ty = clamp(land.y + sign * 1.0, sign > 0 ? 1.4 : -12.5, sign > 0 ? 12.5 : -1.4); // short ball: step in
+  else ty = clamp(land.y + sign * 1.6, sign > 0 ? 2.0 : -12.6, sign > 0 ? 12.6 : -2.0);
+  return { x: tx, y: ty };
+}
+function updateAI(dt) {
+  var ai = S.ai, b = S.ball, D = DIFF[S.diff];
+  ai.reactT = Math.max(0, ai.reactT - dt);
+  if (S.mode === 'serve' && S.server === 'ai') {
+    if (S.servePhase === 'ready') { S.timer -= dt; if (S.timer <= 0) tryHit('ai', 'hit'); }
+    else if (S.servePhase === 'toss' && S.tossT >= S.aiStrikeAt) tryHit('ai', 'hit');
+    return;
+  }
+  if (S.mode !== 'rally') { moveToward(ai, 0, -10.7, D.aiSpeed * 0.6, dt); return; }
+  if (b.lastHitter === 'you' && b.vy < 0) {
+    if (ai.reactT <= 0) {
+      var tg = receiverTarget(-1);
+      moveToward(ai, tg.x, tg.y, D.aiSpeed, dt);
+    }
+    var volleyOk = b.bounces > 0 || rnd() < D.volley * dt * 8;
+    if (volleyOk && (canHit('ai') || nearHit('ai')) && ai.cool <= 0) {
+      var kind = (S.you.y < 4.5 && rnd() < 0.5) ? 'lob' : (rnd() < 0.18 ? 'slice' : 'hit');
+      tryHit('ai', kind);
+    }
+  } else {
+    moveToward(ai, clamp(-S.you.x * 0.35, -2.5, 2.5), -10.7, D.aiSpeed * 0.75, dt);
+  }
+}
+function updateBot(dt) {  // test/demo auto-player for the human side
+  var me = S.you, b = S.ball;
+  if (S.mode === 'serve' && S.server === 'you') {
+    if (S.servePhase === 'ready') { S.timer += dt; if (S.timer > 0.5) { tryHit('you', 'hit'); S.timer = 0; } }
+    else if (S.servePhase === 'toss' && S.tossT >= 0.72 + gauss() * 0.10) tryHit('you', 'hit');
+    return;
+  }
+  if (S.mode !== 'rally') { moveToward(me, 0, 10.7, 6, dt); return; }
+  if (b.lastHitter === 'ai' && b.vy > 0) {
+    var tg = receiverTarget(1);
+    moveToward(me, tg.x, tg.y, 8.2, dt);
+    if ((canHit('you') || nearHit('you')) && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+  } else moveToward(me, clamp(-S.ai.x * 0.35, -2.5, 2.5), 10.7, 6, dt);
+}
+
+/* ================= physics step ================= */
+function step(dt) {
+  if (S.paused) return;
+  if (S.msgTimer > 0 && S.msgTimer < 900) { S.msgTimer -= dt; if (S.msgTimer <= 0) $('msg').textContent = ''; }
+  if (S.qualityTimer > 0) { S.qualityTimer -= dt; if (S.qualityTimer <= 0) $('quality').textContent = ''; }
+  ['you', 'ai'].forEach(function (w) {
+    var p = player(w);
+    p.cool = Math.max(0, p.cool - dt);
+    if (p.swing >= 0) { p.swing += dt / 0.42; if (p.swing > 1) p.swing = -1; }
+    var sp = Math.hypot(p.vx, p.vy);
+    if (sp > 0.4) p.run += dt * sp * 1.6;
+  });
+  if (S.mode === 'point') {
+    S.timer -= dt; stepBall(dt, true);
+    if (S.timer <= 0) { if (!S.nextServeOnly) S.serveNum = 1; S.nextServeOnly = false; setupServe(); }
+    return;
+  }
+  if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+
+  // human movement
+  if (S.autoBot) updateBot(dt);
+  else {
+    var iv = inputVec(), me = S.you, spd = 8.0;
+    me.vx = iv.x * spd; me.vy = iv.y * spd;
+    me.x = clamp(me.x + me.vx * dt, -6.8, 6.8);
+    me.y = clamp(me.y + me.vy * dt, 0.7, 13.6);
+  }
+  updateAI(dt);
+  S.ai.x = clamp(S.ai.x, -6.8, 6.8); S.ai.y = clamp(S.ai.y, -13.6, -0.7);
+
+  if (S.mode === 'serve') {
+    if (S.servePhase === 'toss' || S.servePhase === 'struck') {
+      S.tossT += dt;
+      var srv = player(S.server), sgn2 = S.server === 'you' ? 1 : -1;
+      var tt = Math.min(S.tossT, 1.44);
+      S.ball.x = srv.x + 0.35; S.ball.y = srv.y - sgn2 * 0.5;
+      S.ball.z = 1.05 + 1.9 * (1 - Math.pow((tt - 0.72) / 0.72, 2));   // parabola, peak 2.95 at t=0.72
+      if (S.tossT > 1.44 && S.servePhase === 'toss') {                  // caught it — re-toss, no fault
+        S.servePhase = 'ready'; S.tossT = 0; holdBall();
+        if (S.server === 'ai') S.timer = rr(0.4, 0.8);
+        else if (!S.autoBot) showMsg(t('serveHint'), 1.0);
+      }
+    } else holdBall();
+  }
+  // auto-volley: at net, ball very close and not yet bounced -> swing automatically
+  if (S.mode === 'rally' && !S.autoBot) {
+    var bb = S.ball, mm = S.you;
+    if (Math.abs(mm.y) < 3.4 && bb.bounces === 0 && !bb.isServe && bb.lastHitter === 'ai' &&
+        mm.cool <= 0 && !S.pending && bb.z > 0.35 && bb.z < 1.9 &&
+        Math.hypot(bb.x - mm.x, bb.y - mm.y) < 1.05) tryHit('you', 'volley');
+  }
+  if (S.pending) {
+    S.pending.at -= dt;
+    if (S.pending.at <= 0) {
+      var pd = S.pending; S.pending = null;
+      if (pd.kind === 'serve') { if (S.mode === 'serve') doServe(pd.who, pd.q); }
+      else if (contactOk(pd.who)) doHit(pd.who, pd.kind, pd.q);
+    }
+  }
+  if (S.mode === 'rally') stepBall(dt, false);
+}
+function stepBall(dt, dead) {
+  var b = S.ball;
+  if (b.held) return;
+  var prevY = b.y;
+  b.vz -= GRAV * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  b.trail.push({ x: b.x, y: b.y, z: b.z });
+  if (b.trail.length > 14) b.trail.shift();
+  if (dead) { if (b.z < 0) { b.z = 0; b.vz = Math.abs(b.vz) * 0.5; b.vx *= 0.8; b.vy *= 0.8; } return; }
+
+  // net collision
+  if ((prevY > 0) !== (b.y > 0) && Math.abs(b.x) < 6.4 && b.z < COURT.netH && b.lastHitter) {
+    b.y = prevY > 0 ? 0.12 : -0.12; b.vy = -b.vy * 0.15; b.vx *= 0.4; b.vz = Math.min(b.vz, 0);
+    if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('net'));
+    return;
+  }
+  if (b.z <= 0 && b.vz < 0) {
+    b.z = 0;
+    onBounce();
+    if (S.mode === 'rally') {
+      if (b.spin === 'slice') { b.vz = Math.abs(b.vz) * 0.42; b.vx *= 0.97; b.vy *= 1.0; }
+      else if (b.spin === 'lob') { b.vz = Math.abs(b.vz) * 0.80; b.vx *= 0.92; b.vy *= 0.92; }
+      else { b.vz = Math.abs(b.vz) * 0.72; b.vx *= 0.94; b.vy *= 0.94; }
+    }
+  }
+  if (S.mode === 'rally' && (Math.abs(b.y) > 17 || Math.abs(b.x) > 11)) {
+    // flew out without bouncing in — hitter loses (or fault)
+    if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'));
+  }
+}
+function onBounce() {
+  var b = S.ball, hitter = b.lastHitter, sgn = hitter === 'you' ? 1 : -1;
+  var onReceiverSide = sgn * b.y < 0;
+  if (b.isServe && b.bounces === 0) {
+    var side = serveSideSign();
+    var boxSign = -sgn * side;                        // required x sign of service box
+    var inBox = onReceiverSide && Math.sign(b.x) === boxSign &&
+      Math.abs(b.x) <= COURT.singles && Math.abs(b.y) <= COURT.service;
+    if (inBox) { b.bounces = 1; b.isServe = false; }
+    else fault();
+    return;
+  }
+  if (b.bounces === 0) {
+    var inCourt = onReceiverSide && Math.abs(b.x) <= COURT.singles && Math.abs(b.y) <= COURT.halfLen;
+    if (inCourt) b.bounces = 1;
+    else awardPoint(other(hitter), t('out'));
+  } else {
+    awardPoint(hitter, S.rallyHits <= 1 ? t('ace') : t('winner'));
+  }
+}
+
+/* ================= projection (behind-player perspective) ================= */
+var cv = $('cv'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+}
+window.addEventListener('resize', resize); resize();
+function project(x, y, z) {
+  var yn = clamp((y + COURT.halfLen) / (2 * COURT.halfLen), -0.12, 1.12); // 0 far, 1 near
+  var p = Math.pow(clamp(yn, 0, 1), 1.45);
+  var sy = H * (0.315 + 0.655 * p);
+  var halfW = W * (0.36 + 0.26 * Math.pow(clamp(yn, 0, 1), 1.25));
+  var sx = W / 2 + (x / 7.2) * halfW;
+  var scale = 0.5 + 0.55 * Math.pow(clamp(yn, 0, 1), 1.2);
+  return { x: sx, y: sy - (z || 0) * H * 0.030 * scale, groundY: sy, scale: scale, yn: yn };
+}
+
+/* ================= drawing ================= */
+var crowd = [];
+(function () { var s = 999; function r() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+  for (var i = 0; i < 900; i++) crowd.push({ x: r(), y: r(), c: ['#7dd3fc','#fca5a5','#fde68a','#e6f4ff','#5eead4'][i % 5], r: 0.8 + r() * 1.6 });
+})();
+function poly(pts, fill) {
+  ctx.beginPath(); pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function line3(x1, y1, x2, y2, w, color) {
+  var a = project(x1, y1, 0), b = project(x2, y2, 0);
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+  ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
+}
+function drawCourt() {
+  // sky / stands
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a1738'); g.addColorStop(0.3, '#0d2150'); g.addColorStop(1, '#07122e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  crowd.forEach(function (d) {
+    ctx.globalAlpha = 0.5; ctx.fillStyle = d.c;
+    ctx.beginPath(); ctx.arc(d.x * W, H * 0.085 + d.y * H * 0.13, d.r, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  // ad boards
+  ctx.fillStyle = '#083344'; ctx.fillRect(0, H * 0.225, W, H * 0.035);
+  ctx.fillStyle = '#67e8f9'; ctx.font = '700 ' + Math.max(11, H * 0.02) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  for (var i = 0; i < 5; i++) ctx.fillText('MTL · TENNIS', W * (0.1 + i * 0.2), H * 0.25);
+  // surround + court surface
+  poly([project(-9.5, -14.5, 0), project(9.5, -14.5, 0), project(9.5, 14.5, 0), project(-9.5, 14.5, 0)], '#166534');
+  poly([project(-7.2, -13.4, 0), project(7.2, -13.4, 0), project(7.2, 13.4, 0), project(-7.2, 13.4, 0)], '#15803d');
+  poly([project(-COURT.doubles, -COURT.halfLen, 0), project(COURT.doubles, -COURT.halfLen, 0),
+        project(COURT.doubles, COURT.halfLen, 0), project(-COURT.doubles, COURT.halfLen, 0)], '#1d6fd1');
+  var L = 'rgba(255,255,255,.92)';
+  line3(-COURT.doubles, -COURT.halfLen, COURT.doubles, -COURT.halfLen, 2.5, L);
+  line3(-COURT.doubles, COURT.halfLen, COURT.doubles, COURT.halfLen, 3.5, L);
+  line3(-COURT.doubles, -COURT.halfLen, -COURT.doubles, COURT.halfLen, 2, L);
+  line3(COURT.doubles, -COURT.halfLen, COURT.doubles, COURT.halfLen, 2, L);
+  line3(-COURT.singles, -COURT.halfLen, -COURT.singles, COURT.halfLen, 2, L);
+  line3(COURT.singles, -COURT.halfLen, COURT.singles, COURT.halfLen, 2, L);
+  line3(-COURT.singles, -COURT.service, COURT.singles, -COURT.service, 2, L);
+  line3(-COURT.singles, COURT.service, COURT.singles, COURT.service, 2, L);
+  line3(0, -COURT.service, 0, COURT.service, 2, L);
+  line3(0, -COURT.halfLen, 0, -COURT.halfLen + 0.45, 2.5, L);
+  line3(0, COURT.halfLen, 0, COURT.halfLen - 0.45, 2.5, L);
+}
+function drawNet() {
+  var a = project(-6.4, 0, 0), b = project(6.4, 0, 0);
+  var aT = project(-6.4, 0, 1.07), bT = project(6.4, 0, 1.07);
+  ctx.fillStyle = 'rgba(8,20,40,.45)';
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(bT.x, bT.y); ctx.lineTo(aT.x, aT.y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(220,240,255,.35)'; ctx.lineWidth = 1;
+  for (var i = 0; i <= 24; i++) {
+    var x = -6.4 + i * (12.8 / 24), p1 = project(x, 0, 0), p2 = project(x, 0, 1.0);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  for (var j = 1; j <= 3; j++) {
+    var z = j * 0.27, q1 = project(-6.4, 0, z), q2 = project(6.4, 0, z);
+    ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
+  }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, H * 0.006);
+  ctx.beginPath(); ctx.moveTo(aT.x, aT.y); ctx.lineTo(bT.x, bT.y); ctx.stroke();
+  ctx.fillStyle = '#111827';
+  [a, b].forEach(function (p) { ctx.fillRect(p.x - 3, p.y - H * 0.045, 6, H * 0.045); });
+}
+
+/* Player: small on court; right arm reaches the grip, arm+racket rotate together in the swing. */
+function drawPlayer(p, isYou) {
+  var pr = project(p.x, p.y, 0);
+  var h = H * 0.118 * pr.scale;                       // near ≈12% of screen height (mockup was ~38%)
+  var x = pr.x, gy = pr.y;
+  var moving = Math.hypot(p.vx, p.vy) > 0.5;
+  var bob = moving ? Math.abs(Math.sin(p.run)) * h * 0.035 : Math.sin(performance.now() / 480 + (isYou ? 0 : 2)) * h * 0.012;
+  var hipY = gy - h * 0.46 - bob, shY = gy - h * 0.80 - bob, headY = gy - h * 0.92 - bob;
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.32)';
+  ctx.beginPath(); ctx.ellipse(x, gy + 2, h * 0.30, h * 0.07, 0, 0, 7); ctx.fill();
+  var legSwing = moving ? Math.sin(p.run) * h * 0.16 : h * 0.13;
+  var shorts = isYou ? '#f8fafc' : '#111827';
+  // legs + shoes
+  [-1, 1].forEach(function (s) {
+    var fx = x + s * h * 0.13 + (s > 0 ? legSwing : -legSwing) * 0.7;
+    ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.085; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + s * h * 0.09, hipY + h * 0.04);
+    ctx.lineTo((x + s * h * 0.11 + fx) / 2, (hipY + gy) / 2); ctx.lineTo(fx, gy - h * 0.03); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(fx, gy - h * 0.015, h * 0.085, h * 0.032, 0, 0, 7); ctx.fill();
+  });
+  // shorts
+  ctx.fillStyle = shorts;
+  ctx.beginPath();
+  ctx.moveTo(x - h * 0.17, hipY - h * 0.10); ctx.lineTo(x + h * 0.17, hipY - h * 0.10);
+  ctx.lineTo(x + h * 0.15, hipY + h * 0.10); ctx.lineTo(x + h * 0.03, hipY + h * 0.10);
+  ctx.lineTo(x, hipY); ctx.lineTo(x - h * 0.03, hipY + h * 0.10); ctx.lineTo(x - h * 0.15, hipY + h * 0.10);
+  ctx.closePath(); ctx.fill();
+  // torso (shirt), slight lean into movement
+  var lean = clamp(p.vx * 0.012, -0.1, 0.1) * h;
+  ctx.fillStyle = p.shirt;
+  ctx.beginPath();
+  ctx.moveTo(x - h * 0.20 + lean, shY); ctx.lineTo(x + h * 0.20 + lean, shY);
+  ctx.lineTo(x + h * 0.16, hipY - h * 0.08); ctx.lineTo(x - h * 0.16, hipY - h * 0.08);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  ctx.fillRect(x - h * 0.20 + lean, shY + h * 0.05, h * 0.40, h * 0.035);
+  // head + cap (back view for you, front for AI)
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(x + lean, headY, h * 0.105, 0, 7); ctx.fill();
+  ctx.fillStyle = isYou ? '#1e40af' : '#991b1b';
+  ctx.beginPath(); ctx.arc(x + lean, headY - h * 0.015, h * 0.115, Math.PI, 0); ctx.fill();
+  if (!isYou) { ctx.fillRect(x + lean - h * 0.13, headY - h * 0.03, h * 0.26, h * 0.03); } // cap brim toward camera
+  else { ctx.fillRect(x + lean - h * 0.05, headY + h * 0.055, h * 0.10, h * 0.045); }     // cap strap at back
+
+  /* ---- racket arm: shoulder -> elbow -> hand(grip); swing rotates the whole chain ---- */
+  var baseSide = isYou ? 1 : -1;                      // racket on screen-right for you, screen-left for AI (their right)
+  var side = (p.swing >= 0 && p.stroke === 'back') ? -baseSide : baseSide;  // backhand flips arm side
+  var shX = x + lean + side * h * 0.19, shYY = shY + h * 0.03;
+  var phi, racketTilt;                                // phi: arm angle from straight-down, + = out to racket side
+  if (p.swing >= 0) {
+    var s = p.swing;                                  // 0..1
+    if (p.swingKind === 'toss') {
+      phi = 0.5 + Math.min(s * 2, 1) * 2.2;           // arm rises as ball goes up
+      racketTilt = -0.3;
+    } else if (p.swingKind === 'serve') {
+      phi = s < 0.45 ? (0.5 + (s / 0.45) * 2.5) : (3.0 - ((s - 0.45) / 0.55) * 2.1);   // toss up -> overhead -> down
+      racketTilt = -0.25;
+    } else if (p.swingKind === 'volley') {
+      phi = s < 0.4 ? (0.9 - s * 0.5) : (0.7 - (s - 0.4) * 0.8);   // short punch, no backswing
+      racketTilt = -0.35;
+    } else {
+      // backswing (out+up) -> contact (side, waist) -> follow-through across body
+      phi = s < 0.38 ? (0.55 + (s / 0.38) * 1.25)
+          : s < 0.62 ? (1.8 - ((s - 0.38) / 0.24) * 1.55)
+          : (0.25 - ((s - 0.62) / 0.38) * 1.35);
+      racketTilt = -0.55 + s * 0.5;
+    }
+  } else {
+    phi = 0.62 + Math.sin(performance.now() / 600 + (isYou ? 0 : 3)) * 0.05;  // ready position
+    racketTilt = -0.55;
+  }
+  var armLen = h * 0.34;
+  var handX = shX + side * Math.sin(phi) * armLen;
+  var handY = shYY + Math.cos(phi) * armLen;
+  var elbX = shX + side * Math.sin(phi * 0.82) * armLen * 0.55;
+  var elbY = shYY + Math.cos(phi * 0.82) * armLen * 0.55 + h * 0.02;
+  // left arm (balance)
+  var lPhi = p.swing >= 0 ? -0.9 : -0.45;
+  ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.075; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + lean - side * h * 0.19, shYY);
+  ctx.lineTo(x + lean - side * h * 0.19 + side * Math.sin(lPhi) * armLen * 0.85, shYY + Math.cos(lPhi) * armLen * 0.85); ctx.stroke();
+  // racket: handle starts exactly at the hand; head beyond it, same rotation as arm
+  var rAng = Math.atan2(handY - shYY, handX - shX) + racketTilt * side;
+  var gripLen = h * 0.17, headRx = h * 0.155, headRy = h * 0.20;
+  var throatX = handX + Math.cos(rAng) * gripLen, throatY = handY + Math.sin(rAng) * gripLen;
+  var headCx = throatX + Math.cos(rAng) * headRy * 0.92, headCy = throatY + Math.sin(rAng) * headRy * 0.92;
+  // strings
+  ctx.save(); ctx.translate(headCx, headCy); ctx.rotate(rAng + Math.PI / 2);
+  ctx.beginPath(); ctx.ellipse(0, 0, headRx, headRy, 0, 0, 7);
+  ctx.fillStyle = 'rgba(230,244,255,.14)'; ctx.fill();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(230,244,255,.55)'; ctx.lineWidth = Math.max(0.6, h * 0.008);
+  for (var gx = -3; gx <= 3; gx++) { ctx.beginPath(); ctx.moveTo(gx * headRx / 3.4, -headRy); ctx.lineTo(gx * headRx / 3.4, headRy); ctx.stroke(); }
+  for (var gz = -4; gz <= 4; gz++) { ctx.beginPath(); ctx.moveTo(-headRx, gz * headRy / 4.4); ctx.lineTo(headRx, gz * headRy / 4.4); ctx.stroke(); }
+  ctx.restore();
+  // frame + throat + grip
+  ctx.save(); ctx.translate(headCx, headCy); ctx.rotate(rAng + Math.PI / 2);
+  ctx.beginPath(); ctx.ellipse(0, 0, headRx, headRy, 0, 0, 7);
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = h * 0.032; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, headRx, headRy, 0, -0.7, 0.7);
+  ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = h * 0.034; ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = h * 0.026; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(handX, handY);
+  ctx.lineTo(headCx - Math.cos(rAng) * headRy * 0.55 + Math.sin(rAng) * headRx * 0.45,
+             headCy - Math.sin(rAng) * headRy * 0.55 - Math.cos(rAng) * headRx * 0.45);
+  ctx.moveTo(handX, handY);
+  ctx.lineTo(headCx - Math.cos(rAng) * headRy * 0.55 - Math.sin(rAng) * headRx * 0.45,
+             headCy - Math.sin(rAng) * headRy * 0.55 + Math.cos(rAng) * headRx * 0.45);
+  ctx.stroke();
+  ctx.strokeStyle = '#374151'; ctx.lineWidth = h * 0.045;
+  ctx.beginPath(); ctx.moveTo(handX - Math.cos(rAng) * h * 0.05, handY - Math.sin(rAng) * h * 0.05);
+  ctx.lineTo(throatX, throatY); ctx.stroke();
+  // racket arm over grip, hand wrapped on handle
+  ctx.strokeStyle = p.shirt; ctx.lineWidth = h * 0.095;
+  ctx.beginPath(); ctx.moveTo(shX, shYY); ctx.lineTo(elbX, elbY); ctx.stroke();
+  ctx.strokeStyle = p.skin; ctx.lineWidth = h * 0.072;
+  ctx.beginPath(); ctx.moveTo(elbX, elbY); ctx.lineTo(handX, handY); ctx.stroke();
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(handX, handY, h * 0.048, 0, 7); ctx.fill();
+}
+function drawBall() {
+  var b = S.ball;
+  b.trail.forEach(function (tp, i) {
+    var pr = project(tp.x, tp.y, tp.z);
+    ctx.globalAlpha = i / b.trail.length * 0.35;
+    ctx.fillStyle = '#d9f99d';
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(2, H * 0.006 * pr.scale), 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  var sh = project(b.x, b.y, 0);
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, H * 0.014 * sh.scale, H * 0.0045 * sh.scale, 0, 0, 7); ctx.fill();
+  var pr = project(b.x, b.y, b.z), r = Math.max(3.5, H * 0.0105 * pr.scale);
+  var g = ctx.createRadialGradient(pr.x - r * 0.35, pr.y - r * 0.35, r * 0.2, pr.x, pr.y, r);
+  g.addColorStop(0, '#f7fee7'); g.addColorStop(0.55, '#d9f99d'); g.addColorStop(1, '#84cc16');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, r * 0.16);
+  ctx.beginPath(); ctx.arc(pr.x - r * 0.95, pr.y, r * 0.8, -0.9, 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(pr.x + r * 0.95, pr.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawCourt();
+  drawPlayer(S.ai, false);
+  drawNet();
+  drawPlayer(S.you, true);
+  drawBall();
+  if (S.mode === 'serve' && S.servePhase === 'toss') {   // timing ring shrinks to ball at peak
+    var pr = project(S.ball.x, S.ball.y, S.ball.z);
+    var off = Math.abs(S.tossT - 0.72) / 0.72;
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, 14 + off * 46, 0, 7);
+    ctx.strokeStyle = off < 0.14 ? '#a3e635' : off < 0.4 ? '#fde68a' : 'rgba(230,244,255,.55)';
+    ctx.lineWidth = 3; ctx.stroke();
+  }
+}
+
+/* ================= HUD / language ================= */
+function updateHud() {
+  $('ptsTxt').textContent = pointLabel();
+  $('gamesTxt').textContent = t('games') + ' ' + S.games[0] + ':' + S.games[1] +
+    (S.mode === 'serve' || S.mode === 'rally' ? (S.serveNum === 2 ? ' · ' + t('secondServe') : '') : '');
+  $('dotYou').className = 'serveDot' + (S.server === 'you' ? '' : ' off');
+  $('dotAi').className = 'serveDot' + (S.server === 'ai' ? '' : ' off');
+}
+function applyLang() {
+  $('backLink').textContent = t('back');
+  $('titleTxt').textContent = t('title');
+  $('nmYou').textContent = t('you'); $('nmAi').textContent = t('ai');
+  $('hint').textContent = t('hint');
+  $('menuTitle').textContent = t('title');
+  $('menuSub').textContent = t('menuSub');
+  document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
+  $('startBtn').textContent = S.mode === 'matchEnd' ? t('again') : t('start');
+  $('hitBtn').innerHTML = t('hit') + '<br>HIT';
+  $('lobBtn').innerHTML = t('lob') + '<br>LOB';
+  $('sliceBtn').innerHTML = t('slice') + '<br>SLICE';
+  $('langBtn').textContent = LANG === 'zh' ? 'EN' : '中文';
+  document.title = t('title');
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  updateHud();
+}
+$('langBtn').addEventListener('click', function () {
+  LANG = LANG === 'zh' ? 'en' : 'zh';
+  try { localStorage.setItem('mtlToolsLang', LANG); } catch (e) {}
+  applyLang();
+});
+document.querySelectorAll('.diffBtn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.diffBtn').forEach(function (o) { o.classList.remove('on'); });
+    b.classList.add('on'); S.diff = b.dataset.diff;
+  });
+});
+$('startBtn').addEventListener('click', function () { startMatch(); });
+$('pauseBtn').addEventListener('click', togglePause);
+
+/* fullscreen + zoom lock */
+$('fsBtn').addEventListener('click', function () {
+  var el = document.documentElement;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      var rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!rq) throw 0;
+      var p = rq.call(el); if (p && p.catch) p.catch(function () { fsToast(); });
+    }
+  } catch (e) { fsToast(); }
+});
+function fsToast() {
+  var el = $('fsToast'); el.textContent = t('fsNo'); el.style.display = 'block';
+  clearTimeout(el._h); el._h = setTimeout(function () { el.style.display = 'none'; }, 4500);
+}
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+/* ================= main loop ================= */
+var lastTs = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  pollPadButtons();
+  step(dt);
+  render();
+}
+applyLang();
+setupServe(); S.mode = 'menu'; $('menu').style.display = 'grid';
+requestAnimationFrame(frame);
+
+/* ================= demo / test hooks ================= */
+var params = new URLSearchParams(location.search);
+if (params.get('demo')) {
+  $('menu').style.display = 'none';
+  startMatch('normal');
+  S.pts = [2, 1]; S.games = [2, 1]; S.server = 'you';
+  S.mode = 'rally';
+  S.you.x = -1.6; S.you.y = 10.4; S.ai.x = 1.8; S.ai.y = -10.5;
+  S.ball.held = false; S.ball.x = 1.2; S.ball.y = 2.5; S.ball.z = 1.6;
+  S.ball.vx = 1.5; S.ball.vy = -14; S.ball.vz = 2; S.ball.lastHitter = 'you'; S.ball.bounces = 0;
+  S.you.swing = 0.62; S.you.stroke = 'fore'; S.ai.stroke = 'fore';
+  S.msgTimer = 0; $('msg').textContent = ''; S.paused = true;
+  for (var i = 0; i < 12; i++) S.ball.trail.push({ x: 1.2 - i * 0.06, y: 2.5 + i * 0.55, z: 1.6 - i * 0.05 });
+  updateHud();
+}
+if (params.get('test')) {
+  var out = {};
+  seed = 424242;
+  // scoring: deuce / advantage / game + serve alternation
+  startMatch('normal');
+  S.pts = [3, 3]; out.deuce = pointLabel();
+  awardPoint('you', 'x'); out.adv = pointLabel();
+  S.mode = 'rally'; awardPoint('ai', 'x'); out.backToDeuce = pointLabel();
+  var srvBefore = S.server;
+  S.mode = 'rally'; awardPoint('you', 'x'); S.mode = 'rally'; awardPoint('you', 'x');
+  out.gameWon = S.games[0] === 1 && S.pts[0] === 0 && S.pts[1] === 0;
+  out.serveAlternates = S.server !== srvBefore;
+  // full bot-vs-AI simulation
+  seed = 777; startMatch('normal'); S.autoBot = true;
+  var maxRally = 0, steps = 0;
+  while (steps < 60 * 240 && S.mode !== 'matchEnd') {
+    step(1 / 60); steps++;
+    if (S.rallyHits > maxRally) maxRally = S.rallyHits;
+    if (!isFinite(S.ball.x + S.ball.y + S.ball.z)) { out.nan = true; break; }
+  }
+  out.simSeconds = Math.round(steps / 60);
+  out.totalHits = S.hits; out.pointsPlayed = S.pointsPlayed; out.maxRally = maxRally;
+  out.games = S.games.slice(); out.mode = S.mode;
+  out.rallyOk = S.hits >= 30 && maxRally >= 4;
+  out.pointsOk = S.pointsPlayed >= 8;
+  // hard AI also completes points
+  seed = 31337; startMatch('hard'); S.autoBot = true; steps = 0;
+  while (steps < 60 * 120 && S.pointsPlayed < 6 && S.mode !== 'matchEnd') { step(1 / 60); steps++; }
+  out.hardPoints = S.pointsPlayed; out.hardHits = S.hits;
+  // mechanics: stroke detection, timing quality, slice spin, volley convert, toss quality
+  startMatch('normal'); S.mode = 'rally';
+  S.you.x = 0; S.you.y = 10; S.ball.x = -1.2; S.ball.y = 10.2; S.ball.z = 1; S.ball.lastHitter = 'ai'; S.ball.bounces = 1; S.ball.held = false;
+  out.backhandDetected = strokeOf('you') === 'back';
+  S.ball.x = 0.9; out.forehandDetected = strokeOf('you') === 'fore';
+  out.qualityHigh = timingQuality('you') > 0.7;
+  S.ball.x = 2.6; out.qualityLow = timingQuality('you') < timingQuality('you') + 1 && timingQuality('you') < 0.45;
+  S.you.x = 0; S.you.y = 2.0; S.ball.x = 0.5; S.ball.y = 1.6; S.ball.z = 1.2; S.ball.bounces = 0; S.ball.isServe = false; S.you.cool = 0; S.pending = null;
+  tryHit('you', 'hit'); out.volleyAuto = !!S.pending && S.pending.kind === 'volley';
+  S.pending = null; S.you.y = 10; S.ball.y = 9.6; S.ball.bounces = 1; S.you.cool = 0;
+  tryHit('you', 'slice'); out.slicePending = !!S.pending && S.pending.kind === 'slice';
+  startMatch('normal'); tryHit('you', 'hit'); out.tossStarted = S.servePhase === 'toss';
+  S.tossT = 0.72; S.you.cool = 0; tryHit('you', 'hit');
+  out.tossPerfectQ = !!S.pending && S.pending.q > 0.95;
+  S.autoBot = false;
+  $('testResults').textContent = JSON.stringify(out);
+  document.title = 'TEST ' + JSON.stringify(out);
+}
+window.TG = { S: S, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel };
+</script>
+</body>
+</html>
