@@ -91,6 +91,19 @@
   .joinRow .onlineBtn { flex: 1; width: auto; }
   #onlineMsg { font-size: 13px; color: rgba(230,244,255,.85); margin-top: 10px; min-height: 18px; line-height: 1.5; }
   #disconnectBtn { margin-top: 10px; }
+  .trainBox { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(45,212,191,.3); text-align: left; }
+  .trainTitle { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; text-align: center; }
+  .trainSub { font-size: 12.5px; color: rgba(230,244,255,.75); text-align: center; margin-bottom: 10px; line-height: 1.5; }
+  .trainRow { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .trainRow .lab { flex: 0 0 62px; font-size: 13px; font-weight: 700; color: rgba(230,244,255,.9); }
+  .chip { flex: 1; padding: 8px 2px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 700;
+    border: 1px solid rgba(45,212,191,.5); background: rgba(10,16,40,.6); color: #e6f4ff; touch-action: manipulation; }
+  .chip.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; border-color: transparent; }
+  #trainStartBtn { width: 100%; padding: 12px 0; margin-top: 4px; border: none; border-radius: 12px; cursor: pointer;
+    font-size: 17px; font-weight: 800; color: #06202b; touch-action: manipulation;
+    background: linear-gradient(90deg,#a3e635,#2dd4bf); box-shadow: 0 8px 26px rgba(163,230,53,.3); }
+  #trainSummary { font-size: 13px; color: #a3e635; text-align: center; margin-top: 8px; min-height: 0; line-height: 1.5; }
+  #trainExitBtn { left: calc(12px + env(safe-area-inset-left)); top: calc(62px + env(safe-area-inset-top)); display: none; font-size: 15px; }
   #menuCard { max-height: 94vh; overflow-y: auto; }
   #fsToast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     z-index: 99; max-width: min(92vw,460px); background: rgba(10,16,40,.92); border: 1px solid rgba(45,212,191,.5);
@@ -120,6 +133,7 @@
 <button class="roundBtn" id="pauseBtn" type="button">⏸</button>
 <button class="roundBtn" id="fsBtn" type="button">⛶</button>
 <button class="roundBtn" id="muteBtn" type="button" aria-label="sound">🔊</button>
+<button class="roundBtn" id="trainExitBtn" type="button" aria-label="exit training">✕</button>
 <div id="msg"></div>
 <div id="quality"></div>
 <div id="joy"><div id="joyKnob"></div></div>
@@ -137,6 +151,28 @@
       <button class="diffBtn" data-diff="hard" type="button"></button>
     </div>
     <button id="startBtn" type="button"></button>
+    <div class="trainBox" id="trainBox">
+      <div class="trainTitle" id="trainTitle"></div>
+      <div class="trainSub" id="trainSub"></div>
+      <div class="trainRow"><span class="lab" id="labPlace"></span>
+        <button class="chip" data-train="pattern" data-val="fixed" type="button"></button>
+        <button class="chip on" data-train="pattern" data-val="alt" type="button"></button>
+        <button class="chip" data-train="pattern" data-val="random" type="button"></button></div>
+      <div class="trainRow"><span class="lab" id="labSpeed"></span>
+        <button class="chip" data-train="speed" data-val="9.5" type="button"></button>
+        <button class="chip on" data-train="speed" data-val="11.5" type="button"></button>
+        <button class="chip" data-train="speed" data-val="14" type="button"></button></div>
+      <div class="trainRow"><span class="lab" id="labInterval"></span>
+        <button class="chip" data-train="interval" data-val="2.0" type="button"></button>
+        <button class="chip on" data-train="interval" data-val="1.3" type="button"></button>
+        <button class="chip" data-train="interval" data-val="0.7" type="button"></button></div>
+      <div class="trainRow"><span class="lab" id="labTimer"></span>
+        <button class="chip on" data-train="duration" data-val="0" type="button"></button>
+        <button class="chip" data-train="duration" data-val="60" type="button"></button>
+        <button class="chip" data-train="duration" data-val="120" type="button"></button></div>
+      <button id="trainStartBtn" type="button"></button>
+      <div id="trainSummary"></div>
+    </div>
     <div class="onlineBox" id="onlineBox">
       <div class="onlineTitle" id="onlineTitle"></div>
       <button class="onlineBtn" id="createBtn" type="button"></button>
@@ -163,7 +199,7 @@ var STR = {
     deuce:'平分', advYou:'你占先', advAi:'电脑占先', out:'出界!', net:'下网!', fault:'发球失误',
     dblFault:'双误!', ace:'ACE!', winner:'制胜分!', yourPoint:'你得分', aiPoint:'电脑得分',
     gameYou:'你赢下这一局!', gameAi:'电脑赢下这一局', matchYou:'🏆 你赢了!', matchAi:'电脑获胜',
-    secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', save:'救球!', dive:'鱼跃救球!', slide:'滑步救球!', setShot:'站稳发力', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
+    secondServe:'二发', paused:'已暂停', let:'擦网重发!', opponent:'对手', oppPoint:'对方得分', gameOpp:'对方赢下这一局', matchOpp:'对方获胜', advOpp:'对方占先', oppServe:'对方发球', onlineTitle:'🌐 双机联机', createRoom:'创建房间', joinRoom:'加入房间', codePh:'4位码', connecting:'连接中…', waitPeer:'把房间码告诉对方，等对方加入…', connectedHost:'已连接! 你在近场(蓝)', connectedGuest:'已连接! 你在近场(蓝)', peerLeft:'对方已断开', signalFail:'连接服务失败，稍后再试', roomNotFound:'房间不存在或已过期', badCode:'请输入4位房间码', disconnect:'断开联机', rematch:'再来一场', onlineHint:'联机:摇杆/方向键移动 · A 击球 · B 挑高 · X 切削', titleOnline:'🎾 网球联机', serveHint:'按击球键抛球', tossHint:'最高点再按击球!', hit:'击球', lob:'挑高', slice:'切削', volley:'截击', forehand:'正手', backhand:'反手', perfect:'完美!', good:'好球', early:'早了', late:'晚了', save:'救球!', dive:'鱼跃救球!', slide:'滑步救球!', setShot:'站稳发力', trainTitle:'🏋️ 训练模式', trainSub:'对面发球机不停喂球，把球打进发光的目标区得分。', labPlace:'落点', labSpeed:'球速', labInterval:'间隔', labTimer:'计时', pFixed:'定点', pAlt:'左右交替', pRandom:'随机', slow:'慢', mid:'中', fast:'快', noTimer:'不限时', sec60:'60秒', sec120:'120秒', trainStart:'开始训练', machine:'发球机', trainHint:'训练:移动接球 · 方向瞄准目标区 · A 击球 B 挑高 X 切削', targetHit:'🎯 命中目标!', inCourt:'回球成功', trainMiss:'没接到', trainOut:'出界了', trainNet:'下网了', streak:'连击', timeLeft:'剩余', trainDone:'训练结束', trainStats:'喂球 {fed} · 回球 {hits} · 命中目标 {targets} · 最高连击 {best}', fsNo:'iPhone Safari 不支持网页全屏。点分享 → 添加到主屏幕，再从主屏幕打开即可全屏。' },
   en: { back:'‹ Back', title:'🎾 Tennis vs AI', you:'You', ai:'AI', games:'Games',
     hint:'Stick/arrows move · A hit · B lob · X slice · direction aims · auto-volley at net',
     menuSub:'First to 3 games. Serve: press HIT to toss, press again at the peak (timing = power). Hit timing sets quality, direction aims; backhand is weaker, net play auto-volleys.',
@@ -171,7 +207,7 @@ var STR = {
     deuce:'Deuce', advYou:'Advantage You', advAi:'Advantage AI', out:'Out!', net:'Into the net!', fault:'Fault',
     dblFault:'Double fault!', ace:'ACE!', winner:'Winner!', yourPoint:'Your point', aiPoint:'AI point',
     gameYou:'You win the game!', gameAi:'AI wins the game', matchYou:'🏆 You win!', matchAi:'AI wins the match',
-    secondServe:'Second serve', paused:'Paused', let:'Let! Replay serve', opponent:'Opponent', oppPoint:'Opponent point', gameOpp:'Opponent wins the game', matchOpp:'Opponent wins the match', advOpp:'Advantage Opponent', oppServe:'Opponent to serve', onlineTitle:'🌐 Online 2-Device', createRoom:'Create Room', joinRoom:'Join Room', codePh:'Code', connecting:'Connecting…', waitPeer:'Share the code, waiting for opponent…', connectedHost:'Connected! You are near court (blue)', connectedGuest:'Connected! You are near court (blue)', peerLeft:'Opponent disconnected', signalFail:'Signaling failed, try again', roomNotFound:'Room not found or expired', badCode:'Enter the 4-digit code', disconnect:'Disconnect', rematch:'Rematch', onlineHint:'Online: stick/arrows move · A hit · B lob · X slice', titleOnline:'🎾 Tennis Online', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', save:'Saved!', dive:'Diving save!', slide:'Sliding save!', setShot:'Set & drive', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
+    secondServe:'Second serve', paused:'Paused', let:'Let! Replay serve', opponent:'Opponent', oppPoint:'Opponent point', gameOpp:'Opponent wins the game', matchOpp:'Opponent wins the match', advOpp:'Advantage Opponent', oppServe:'Opponent to serve', onlineTitle:'🌐 Online 2-Device', createRoom:'Create Room', joinRoom:'Join Room', codePh:'Code', connecting:'Connecting…', waitPeer:'Share the code, waiting for opponent…', connectedHost:'Connected! You are near court (blue)', connectedGuest:'Connected! You are near court (blue)', peerLeft:'Opponent disconnected', signalFail:'Signaling failed, try again', roomNotFound:'Room not found or expired', badCode:'Enter the 4-digit code', disconnect:'Disconnect', rematch:'Rematch', onlineHint:'Online: stick/arrows move · A hit · B lob · X slice', titleOnline:'🎾 Tennis Online', serveHint:'Press HIT to toss', tossHint:'Hit at the peak!', hit:'HIT', lob:'LOB', slice:'SLICE', volley:'Volley', forehand:'Forehand', backhand:'Backhand', perfect:'Perfect!', good:'Good', early:'Early', late:'Late', save:'Saved!', dive:'Diving save!', slide:'Sliding save!', setShot:'Set & drive', trainTitle:'🏋️ Training', trainSub:'Ball machine feeds non-stop. Return into the glowing target zone to score.', labPlace:'Feed', labSpeed:'Speed', labInterval:'Interval', labTimer:'Timer', pFixed:'Fixed', pAlt:'Alternate', pRandom:'Random', slow:'Slow', mid:'Med', fast:'Fast', noTimer:'No limit', sec60:'60s', sec120:'120s', trainStart:'Start Training', machine:'Machine', trainHint:'Training: move to the ball · aim at target · A hit B lob X slice', targetHit:'🎯 Target!', inCourt:'Good return', trainMiss:'Missed', trainOut:'Out', trainNet:'Net', streak:'Streak', timeLeft:'Left', trainDone:'Training done', trainStats:'Fed {fed} · Returns {hits} · Targets {targets} · Best streak {best}', fsNo:'Fullscreen is not supported in iPhone Safari. Tap Share → Add to Home Screen, then open it from the home screen.' }
 };
 var LANG = 'zh';
 try { LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh'; } catch (e) {}
@@ -212,7 +248,10 @@ var S = {
   ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', spinRate: 0, sideSpin: 0, trail: [] },
   servePhase: 'ready', tossT: 0, aiStrikeAt: 0.72, qualityTimer: 0, lastQuality: 0,
   pending: null,           // {who, kind, at} swing contact moment
-  stats: { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0, saves: 0, dives: 0 }
+  stats: { hitsYou: 0, hitsAi: 0, outs: 0, nets: 0, faults: 0, winners: 0, saves: 0, dives: 0 },
+  train: { active: false, pattern: 'alt', speed: 11.5, interval: 1.3, duration: 0,
+    elapsed: 0, wait: 0, fed: 0, hits: 0, targets: 0, streak: 0, best: 0, misses: 0,
+    side: 1, targetSide: 1, feedFlash: 0, target: { x: 2.4, y: -9.2, w: 2.6, h: 3.0 } }
 };
 function other(w) { return w === 'you' ? 'ai' : 'you'; }
 function player(w) { return w === 'you' ? S.you : S.ai; }
@@ -331,6 +370,12 @@ function gameWinner() {
 function showMsg(m, dur, key) { S.msg = m; S.msgKey = key || ''; S.msgTimer = dur || 1.5; $('msg').textContent = m; }
 
 function awardPoint(winner, reason, reasonKey) {
+  if (S.train.active) {
+    if (reasonKey === 'net') trainResolve(S.ball.lastHitter === 'you' ? 'net' : 'miss');
+    else if (reasonKey === 'out') trainResolve('out');
+    else trainResolve(winner === 'you' ? 'in' : 'miss');
+    return;
+  }
   S.pointsPlayed++;
   if (reasonKey === 'out') { S.stats.outs++;
     var ob = S.ball;
@@ -389,6 +434,114 @@ function fault(isDoubleMsg) {
   updateHud();
 }
 
+
+/* ================= training: ball machine ================= */
+function trainTargetFor(side) {
+  S.train.targetSide = side;
+  S.train.target = { x: side * 2.35, y: -9.3, w: 2.7, h: 3.1 };
+}
+function startTraining() {
+  if (NET.active) return;
+  var tr = S.train;
+  tr.active = true; tr.elapsed = 0; tr.fed = 0; tr.hits = 0; tr.targets = 0;
+  tr.streak = 0; tr.best = 0; tr.misses = 0; tr.side = 1; tr.feedFlash = 0;
+  S.paused = false; S.pending = null; S.hitBuffer = null; S.rallyHits = 0;
+  S.you.x = 0; S.you.y = 10.8; S.you.vx = S.you.vy = 0; S.you.swing = -1; S.you.cool = 0;
+  S.ai.x = 0; S.ai.y = -12.4; S.ai.vx = S.ai.vy = 0; S.ai.swing = -1;
+  trainTargetFor(1);
+  $('pauseBtn').textContent = '⏸';
+  $('menu').style.display = 'none';
+  $('trainExitBtn').style.display = 'grid';
+  $('trainSummary').textContent = '';
+  S.mode = 'trainWait'; tr.wait = 0.9;
+  S.ball.held = true; S.ball.x = 0; S.ball.y = -12.4; S.ball.z = 1.15; S.ball.trail = [];
+  S.ball.lastHitter = null; S.ball.bounces = 0; S.ball.isServe = false;
+  showMsg(t('trainTitle'), 1.2);
+  applyLang(); updateHud();
+}
+function endTraining(finished) {
+  var tr = S.train;
+  tr.active = false;
+  S.mode = 'menu'; S.paused = false;
+  $('trainExitBtn').style.display = 'none';
+  $('menu').style.display = 'grid';
+  $('trainSummary').textContent = t('trainDone') + ' · ' + t('trainStats')
+    .replace('{fed}', tr.fed).replace('{hits}', tr.hits)
+    .replace('{targets}', tr.targets).replace('{best}', tr.best);
+  setupServe(); S.mode = 'menu';
+  applyLang(); updateHud();
+}
+function feedBall() {
+  var tr = S.train, tx, ty;
+  if (tr.pattern === 'fixed') { tx = 1.9; ty = 9.4; }
+  else if (tr.pattern === 'alt') { tr.side = -tr.side; tx = tr.side * rr(2.3, 3.1); ty = rr(8.6, 10.4); }
+  else { tx = rr(-3.4, 3.4); ty = rr(7.2, 10.7); }
+  trainTargetFor(rnd() < 0.5 ? -1 : 1);
+  S.ball.x = 0; S.ball.y = -12.4; S.ball.z = 1.15; S.ball.trail = [];
+  S.ball.isServe = false; S.rallyHits = 0; S.pending = null;
+  S.lastHitKind = 'hit'; S.lastHitPower = clamp(tr.speed / 15, 0.3, 1);
+  tr.fed++; tr.feedFlash = 0.28;
+  S.mode = 'rally';
+  launch('ai', tx, ty, tr.speed, 0.30, 'top');
+  updateHud();
+}
+function trainResolve(kind) {  // 'target' | 'in' | 'miss' | 'out' | 'net'
+  var tr = S.train;
+  if (kind === 'target') { tr.targets++; tr.streak++; showMsg(t('targetHit'), 1.1); if (!S.autoBot) sfxCheer(true); }
+  else if (kind === 'in') { tr.streak++; showMsg(t('inCourt'), 0.9); }
+  else {
+    tr.misses++; tr.streak = 0;
+    showMsg(t(kind === 'out' ? 'trainOut' : kind === 'net' ? 'trainNet' : 'trainMiss'), 1.0);
+  }
+  tr.best = Math.max(tr.best, tr.streak);
+  S.mode = 'trainWait'; tr.wait = tr.interval;
+  S.pending = null; S.hitBuffer = null;
+  updateHud();
+}
+function trainStep(dt) {
+  var tr = S.train;
+  tr.elapsed += dt;
+  if (tr.feedFlash > 0) tr.feedFlash -= dt;
+  if (tr.duration > 0 && tr.elapsed >= tr.duration && S.mode === 'trainWait') { endTraining(true); return; }
+  // player movement (same controls)
+  if (S.autoBot) updateBot(dt);
+  else {
+    var iv = inputVec(), me = S.you;
+    drivePlayer(me, iv.x * 7.0, iv.y * 7.0, dt);
+    me.x = clamp(me.x, -6.8, 6.8); me.y = clamp(me.y, 0.7, 13.6);
+  }
+  if (S.mode === 'trainWait') {
+    stepBall(dt, true);
+    tr.wait -= dt;
+    if (tr.wait <= 0) {
+      if (tr.duration > 0 && tr.elapsed >= tr.duration) { endTraining(true); return; }
+      feedBall();
+    }
+    updateHud();
+    return;
+  }
+  // rally: auto-volley + input buffer + pending contact (same as match)
+  var bb = S.ball, mm = S.you;
+  if (!S.autoBot && Math.abs(mm.y) < 3.4 && bb.bounces === 0 && bb.lastHitter === 'ai' &&
+      mm.cool <= 0 && !S.pending && bb.z > 0.35 && bb.z < 1.9 &&
+      Math.hypot(bb.x - mm.x, bb.y - mm.y) < 1.05) tryHit('you', 'volley');
+  if (S.hitBuffer) {
+    S.hitBuffer.t -= dt;
+    var hb = S.hitBuffer;
+    if (hb.t <= 0 || S.mode !== 'rally') S.hitBuffer = null;
+    else if (player(hb.who).cool <= 0 && (canHit(hb.who) || nearHit(hb.who))) { S.hitBuffer = null; tryHit(hb.who, hb.kind); }
+  }
+  if (S.pending) {
+    S.pending.at -= dt;
+    if (S.pending.at <= 0) {
+      var pd = S.pending; S.pending = null;
+      if (contactOk(pd.who)) doHit(pd.who, pd.kind, pd.q);
+    }
+  }
+  if (S.mode === 'rally') stepBall(dt, false);
+  updateHud();
+}
+
 /* ================= serve setup ================= */
 function serveSideSign() { return ((S.pts[0] + S.pts[1]) % 2 === 0) ? 1 : -1; }
 function setupServe() {
@@ -415,6 +568,7 @@ function holdBall() {
   S.ball.x = srv.x + 0.35; S.ball.y = srv.y - sgn * 0.4; S.ball.z = 1.05;
 }
 function startMatch(diff, firstServer) {
+  S.train.active = false; $('trainExitBtn').style.display = 'none';
   if (diff) S.diff = diff;
   S.pts = [0, 0]; S.games = [0, 0]; S.server = firstServer || 'you'; S.serveNum = 1;
   S.hits = 0; S.pointsPlayed = 0; S.paused = false; S.nextServeOnly = false;
@@ -575,6 +729,7 @@ function doHit(who, kind, q) {
     ty = -sgn * clamp(Math.abs(ty), 1.2, 11.3);
   }
   b.isServe = false;
+  if (S.train.active && who === 'you') S.train.hits++;
   S.lastHitKind = kind; S.lastHitPower = clamp(speed / 15, 0.2, 1.15) * (0.55 + 0.45 * bal);
   launch(who, tx, ty, speed, kind === 'lob' ? 1.6 : kind === 'slice' ? 0.07 : kind === 'volley' ? 0.10 : 0.22,
          kind === 'slice' ? 'slice' : kind === 'lob' ? 'lob' : 'top');
@@ -931,6 +1086,7 @@ function step(dt) {
     return;
   }
   if (S.mode === 'menu' || S.mode === 'matchEnd') return;
+  if (S.train.active) { trainStep(dt); return; }
 
   // human movement
   if (S.autoBot) updateBot(dt);
@@ -1032,6 +1188,19 @@ function stepBall(dt, dead) {
 function onBounce() {
   var b = S.ball, hitter = b.lastHitter, sgn = hitter === 'you' ? 1 : -1;
   if (!S.autoBot && S.mode === 'rally') sfxBounce(Math.abs(b.vz));
+  if (S.train.active) {
+    if (hitter === 'ai') {                       // machine feed
+      if (b.bounces === 0) b.bounces = 1;
+      else trainResolve('miss');                 // player never returned it
+    } else if (hitter === 'you' && b.bounces === 0) {
+      var tg = S.train.target;
+      var inT = Math.abs(b.x - tg.x) <= tg.w / 2 && Math.abs(b.y - tg.y) <= tg.h / 2;
+      var inC = b.y < 0 && Math.abs(b.x) <= COURT.singles && Math.abs(b.y) <= COURT.halfLen;
+      b.bounces = 1;
+      trainResolve(inT ? 'target' : inC ? 'in' : 'out');
+    }
+    return;
+  }
   var onReceiverSide = sgn * b.y < 0;
   if (b.isServe && b.bounces === 0) {
     var side = serveSideSign();
@@ -1415,6 +1584,125 @@ function drawPlayer(p, isYou) {
   ctx.beginPath(); ctx.arc(handX, handY, h * 0.048, 0, 7); ctx.fill();
   if (twoHand) { ctx.beginPath(); ctx.arc(lHandX, lHandY, h * 0.044, 0, 7); ctx.fill(); }
 }
+
+function drawTargetZone() {
+  if (!S.train.active) return;
+  var tg = S.train.target, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 280);
+  var c = [project(tg.x - tg.w/2, tg.y - tg.h/2, 0), project(tg.x + tg.w/2, tg.y - tg.h/2, 0),
+           project(tg.x + tg.w/2, tg.y + tg.h/2, 0), project(tg.x - tg.w/2, tg.y + tg.h/2, 0)];
+  poly(c, 'rgba(163,230,53,' + (0.20 + pulse * 0.16) + ')');
+  ctx.beginPath(); c.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(217,249,157,' + (0.75 + pulse * 0.25) + ')';
+  ctx.lineWidth = 3; ctx.stroke();
+  var ctr = project(tg.x, tg.y, 0);
+  ctx.fillStyle = '#ecfccb'; ctx.textAlign = 'center';
+  ctx.font = '800 ' + Math.max(13, H * 0.028 * ctr.scale + 6) + 'px sans-serif';
+  ctx.fillText('🎯', ctr.x, ctr.y + 6);
+}
+function drawBallMachine() {
+  var base = project(0, -12.4, 0), sc = base.scale;
+  var u = H * 0.215 * sc;                       // machine unit size
+  var x = base.x, gy = base.groundY;
+  var flash = S.train.feedFlash > 0;
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(x, gy + 3, u * 0.62, u * 0.16, 0, 0, 7); ctx.fill();
+  // tripod legs + wheels
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = Math.max(2, u * 0.07); ctx.lineCap = 'round';
+  [[-0.42, 0], [0.42, 0], [0, 0.10]].forEach(function (o) {
+    ctx.beginPath(); ctx.moveTo(x, gy - u * 0.55); ctx.lineTo(x + o[0] * u, gy + o[1] * u); ctx.stroke();
+  });
+  ctx.fillStyle = '#111827';
+  [-0.42, 0.42].forEach(function (o) {
+    ctx.beginPath(); ctx.arc(x + o * u, gy, u * 0.11, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(x + o * u, gy, u * 0.045, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111827';
+  });
+  // body (rounded box, teal machine)
+  var bw = u * 0.95, bh = u * 0.78, bx = x - bw / 2, by = gy - u * 1.32;
+  var grd = ctx.createLinearGradient(bx, by, bx, by + bh);
+  grd.addColorStop(0, '#14b8a6'); grd.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, u * 0.14); else ctx.rect(bx, by, bw, bh);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(6,32,43,.65)'; ctx.lineWidth = Math.max(1.5, u * 0.035); ctx.stroke();
+  // two spinning wheels visible in front opening
+  [-0.20, 0.20].forEach(function (o) {
+    ctx.fillStyle = '#134e4a';
+    ctx.beginPath(); ctx.arc(x + o * u, by + bh * 0.58, u * 0.17, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#5eead4'; ctx.lineWidth = Math.max(1.5, u * 0.04);
+    var a0 = performance.now() / 90 + (o > 0 ? 1.5 : 0);
+    for (var k = 0; k < 3; k++) {
+      var aa = a0 + k * 2.09;
+      ctx.beginPath(); ctx.moveTo(x + o * u, by + bh * 0.58);
+      ctx.lineTo(x + o * u + Math.cos(aa) * u * 0.14, by + bh * 0.58 + Math.sin(aa) * u * 0.14); ctx.stroke();
+    }
+  });
+  // barrel / muzzle toward player, flashes on feed
+  ctx.fillStyle = flash ? '#fde68a' : '#0b2b33';
+  ctx.beginPath(); ctx.ellipse(x, by + bh * 0.30, u * 0.17, u * 0.13, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#5eead4'; ctx.lineWidth = Math.max(1.5, u * 0.035); ctx.stroke();
+  if (flash) {
+    ctx.strokeStyle = 'rgba(253,230,138,.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, by + bh * 0.30, u * (0.30 + (0.28 - S.train.feedFlash) * 1.2), 0, 7); ctx.stroke();
+  }
+  // hopper basket on top full of balls
+  ctx.strokeStyle = 'rgba(230,244,255,.8)'; ctx.lineWidth = Math.max(1.2, u * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(x - u * 0.46, by - u * 0.34); ctx.lineTo(x + u * 0.46, by - u * 0.34);
+  ctx.lineTo(x + u * 0.30, by + u * 0.02); ctx.lineTo(x - u * 0.30, by + u * 0.02);
+  ctx.closePath(); ctx.stroke();
+  for (var vi = -2; vi <= 2; vi++) {
+    ctx.beginPath(); ctx.moveTo(x + vi * u * 0.18, by - u * 0.34);
+    ctx.lineTo(x + vi * u * 0.12, by + u * 0.02); ctx.stroke();
+  }
+  [[-0.28,-0.40],[-0.05,-0.46],[0.20,-0.40],[-0.16,-0.30],[0.08,-0.31],[0.32,-0.29]].forEach(function (o) {
+    ctx.fillStyle = '#d9f99d';
+    ctx.beginPath(); ctx.arc(x + o[0] * u, by + o[1] * u, u * 0.105, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x + o[0] * u - u * 0.07, by + o[1] * u, u * 0.08, -0.9, 0.9); ctx.stroke();
+  });
+  // blinking ready light + label
+  var blink = Math.sin(performance.now() / 240) > 0;
+  ctx.fillStyle = flash ? '#fde68a' : blink ? '#a3e635' : '#365314';
+  ctx.beginPath(); ctx.arc(bx + bw - u * 0.13, by + u * 0.14, u * 0.055, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(236,253,245,.95)'; ctx.textAlign = 'center';
+  ctx.font = '800 ' + Math.max(10, u * 0.17) + 'px sans-serif';
+  ctx.fillText(t('machine'), x, by + bh + u * 0.24);
+}
+function drawBallShadow() {
+  var b = S.ball;
+  /* Ground shadow / projection: clear ellipse directly under the ball.
+     Higher ball = larger, softer, fainter shadow + projection ring, so the
+     landing spot is easy to judge; low ball = small, dark, sharp shadow. */
+  var sh = project(b.x, b.y, 0);
+  var hz = clamp(b.z, 0, 4);
+  var shRx = H * 0.021 * sh.scale * (1 + hz * 0.45);
+  var shRy = shRx * 0.34;
+  var shA = clamp(0.60 - hz * 0.09, 0.20, 0.60);
+  var prBall = project(b.x, b.y, b.z);
+  if (hz > 0.45 && !b.held) {                    // faint drop line ball -> shadow
+    ctx.save();
+    ctx.setLineDash([3, 5]);
+    ctx.strokeStyle = 'rgba(217,249,157,' + clamp(0.34 - hz * 0.045, 0.10, 0.34) + ')';
+    ctx.lineWidth = Math.max(1, H * 0.0016 * sh.scale);
+    ctx.beginPath(); ctx.moveTo(prBall.x, prBall.y); ctx.lineTo(sh.x, sh.groundY + 2); ctx.stroke();
+    ctx.restore();
+  }
+  var shGrad = ctx.createRadialGradient(sh.x, sh.groundY + 2, shRx * 0.1, sh.x, sh.groundY + 2, shRx);
+  shGrad.addColorStop(0, 'rgba(0,0,0,' + shA + ')');
+  shGrad.addColorStop(0.65, 'rgba(0,0,0,' + (shA * 0.55) + ')');
+  shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shGrad;
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, shRx, shRy, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(217,249,157,' + clamp(0.55 - hz * 0.07, 0.22, 0.55) + ')';
+  ctx.lineWidth = Math.max(1.2, H * 0.0022 * sh.scale);
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, shRx * 0.72, shRy * 0.72, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,' + clamp(shA + 0.18, 0, 0.68) + ')';
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, shRx * 0.34, shRy * 0.34, 0, 0, 7); ctx.fill();
+}
 function drawBall() {
   var b = S.ball;
   b.trail.forEach(function (tp, i) {
@@ -1424,9 +1712,6 @@ function drawBall() {
     ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(2, H * 0.006 * pr.scale), 0, 7); ctx.fill();
   });
   ctx.globalAlpha = 1;
-  var sh = project(b.x, b.y, 0);
-  ctx.fillStyle = 'rgba(0,0,0,.35)';
-  ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, H * 0.014 * sh.scale, H * 0.0045 * sh.scale, 0, 0, 7); ctx.fill();
   var pr = project(b.x, b.y, b.z), r = Math.max(3.5, H * 0.0105 * pr.scale * clamp(W / H, 0.7, 1));
   var g = ctx.createRadialGradient(pr.x - r * 0.35, pr.y - r * 0.35, r * 0.2, pr.x, pr.y, r);
   g.addColorStop(0, '#f7fee7'); g.addColorStop(0.55, '#d9f99d'); g.addColorStop(1, '#84cc16');
@@ -1440,7 +1725,10 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   updateCamera();
   drawCourt();
-  if (NET.mirror) { drawPlayer(S.you, false); drawNet(); drawPlayer(S.ai, true); }
+  drawTargetZone();
+  drawBallShadow();
+  if (S.train.active) { drawBallMachine(); drawNet(); drawPlayer(S.you, true); }
+  else if (NET.mirror) { drawPlayer(S.you, false); drawNet(); drawPlayer(S.ai, true); }
   else { drawPlayer(S.ai, false); drawNet(); drawPlayer(S.you, true); }
   drawBall();
   if (S.mode === 'serve' && S.servePhase === 'toss') {   // timing ring shrinks to ball at peak
@@ -1454,6 +1742,17 @@ function render() {
 
 /* ================= HUD / language ================= */
 function updateHud() {
+  if (S.train.active) {
+    var tr = S.train;
+    $('ptsTxt').textContent = '🎯 ' + tr.targets + ' / ' + tr.hits;
+    var timeTxt = tr.duration > 0
+      ? ' · ' + t('timeLeft') + ' ' + Math.max(0, Math.ceil(tr.duration - tr.elapsed)) + 's'
+      : ' · ' + Math.floor(tr.elapsed / 60) + ':' + ('0' + Math.floor(tr.elapsed % 60)).slice(-2);
+    $('gamesTxt').textContent = t('streak') + ' ' + tr.streak + ' · ' + t('machine') + ' ' + tr.fed + timeTxt;
+    $('dotYou').className = 'serveDot off';
+    $('dotAi').className = 'serveDot';
+    return;
+  }
   $('ptsTxt').textContent = pointLabel();
   var g0 = NET.mirror ? S.games[1] : S.games[0], g1 = NET.mirror ? S.games[0] : S.games[1];
   $('gamesTxt').textContent = t('games') + ' ' + g0 + ':' + g1 +
@@ -1464,11 +1763,23 @@ function updateHud() {
 }
 function applyLang() {
   $('backLink').textContent = t('back');
-  $('titleTxt').textContent = NET.active ? t('titleOnline') : t('title');
-  $('nmYou').textContent = t('you'); $('nmAi').textContent = NET.active ? t('opponent') : t('ai');
-  $('hint').textContent = NET.active ? t('onlineHint') : t('hint');
+  $('titleTxt').textContent = S.train.active ? t('trainTitle') : NET.active ? t('titleOnline') : t('title');
+  $('nmYou').textContent = t('you'); $('nmAi').textContent = S.train.active ? t('machine') : NET.active ? t('opponent') : t('ai');
+  $('hint').textContent = S.train.active ? t('trainHint') : NET.active ? t('onlineHint') : t('hint');
   $('menuTitle').textContent = NET.active ? t('titleOnline') : t('title');
   $('onlineTitle').textContent = t('onlineTitle');
+  $('trainTitle').textContent = t('trainTitle');
+  $('trainSub').textContent = t('trainSub');
+  $('labPlace').textContent = t('labPlace'); $('labSpeed').textContent = t('labSpeed');
+  $('labInterval').textContent = t('labInterval'); $('labTimer').textContent = t('labTimer');
+  $('trainStartBtn').textContent = t('trainStart');
+  document.querySelectorAll('.chip').forEach(function (c) {
+    var k = c.dataset.train, v = c.dataset.val;
+    c.textContent = k === 'pattern' ? t(v === 'fixed' ? 'pFixed' : v === 'alt' ? 'pAlt' : 'pRandom')
+      : k === 'duration' ? t(v === '0' ? 'noTimer' : v === '60' ? 'sec60' : 'sec120')
+      : t(c.parentNode.querySelector('.chip') === c ? 'slow' : c.nextElementSibling && c.nextElementSibling.classList.contains('chip') ? 'mid' : 'fast');
+  });
+  $('trainBox').style.display = NET.active ? 'none' : 'block';
   $('createBtn').textContent = t('createRoom');
   $('joinBtn').textContent = t('joinRoom');
   $('joinCode').placeholder = t('codePh');
@@ -1497,6 +1808,16 @@ document.querySelectorAll('.diffBtn').forEach(function (b) {
   });
 });
 $('startBtn').addEventListener('click', function () { onStartBtn(); });
+document.querySelectorAll('.chip').forEach(function (c) {
+  c.addEventListener('click', function () {
+    var k = c.dataset.train;
+    document.querySelectorAll('.chip[data-train="' + k + '"]').forEach(function (o) { o.classList.remove('on'); });
+    c.classList.add('on');
+    S.train[k] = k === 'pattern' ? c.dataset.val : parseFloat(c.dataset.val);
+  });
+});
+$('trainStartBtn').addEventListener('click', function () { ensureAudio(); startTraining(); });
+$('trainExitBtn').addEventListener('click', function () { if (S.train.active) endTraining(false); });
 $('pauseBtn').addEventListener('click', togglePause);
 updateMuteBtn();
 $('muteBtn').addEventListener('click', function () {
@@ -1864,6 +2185,17 @@ if (params.get('demo')) {
   S.you.swing = 0.62; S.you.stroke = 'fore'; S.ai.stroke = 'fore';
   S.msgTimer = 0; $('msg').textContent = ''; S.paused = true;
   for (var i = 0; i < 12; i++) S.ball.trail.push({ x: 1.2 - i * 0.06, y: 2.5 + i * 0.55, z: 1.6 - i * 0.05 });
+  if (params.get('demo') === 'train') {
+    startTraining();
+    S.train.fed = 6; S.train.hits = 5; S.train.targets = 3; S.train.streak = 3; S.train.best = 3;
+    S.train.elapsed = 42; S.mode = 'rally';
+    S.you.x = 1.7; S.you.y = 10.5; S.you.swing = -1;
+    S.ball.held = false; S.ball.x = 1.9; S.ball.y = 5.2; S.ball.z = 1.85;
+    S.ball.vx = 0.4; S.ball.vy = 11; S.ball.vz = 1; S.ball.lastHitter = 'ai'; S.ball.bounces = 0;
+    S.ball.trail = [];
+    for (var ti = 0; ti < 12; ti++) S.ball.trail.push({ x: 1.9 - ti * 0.03, y: 5.2 - ti * 0.62, z: 1.85 - ti * 0.035 });
+    S.paused = true; S.msgTimer = 0; $('msg').textContent = ''; updateHud();
+  }
   if (params.get('demo') === 'guest') { NET.active = true; NET.mirror = true; NET.role = 'guest'; }
   if (params.get('demo') === 'serve') {
     S.mode = 'serve'; S.servePhase = 'toss'; S.tossT = 0.66; S.server = 'you';
@@ -1997,6 +2329,21 @@ if (params.get('test')) {
   out.swingDurDistinct = swingDurFor('volley', 'fore') < swingDurFor('hit', 'fore') &&
     swingDurFor('hit', 'fore') < swingDurFor('slice', 'fore') &&
     swingDurFor('slice', 'fore') < swingDurFor('serve', 'fore');
+  // training: ball machine feeds, bot returns, targets/streak counted, timer ends
+  seed = 2026; S.autoBot = true;
+  S.train.pattern = 'alt'; S.train.speed = 11.5; S.train.interval = 0.7; S.train.duration = 0;
+  startTraining();
+  var trSteps = 0;
+  while (trSteps < 60 * 90 && S.train.fed < 8) { step(1 / 60); trSteps++; }
+  out.trainFed = S.train.fed; out.trainHits = S.train.hits;
+  out.trainTargets = S.train.targets; out.trainBest = S.train.best;
+  out.trainFeeds = S.train.fed >= 8 && S.train.hits >= 3;
+  out.trainNoOpponentScore = S.pts[0] === 0 && S.pts[1] === 0;
+  S.train.duration = 1; S.train.elapsed = 2; S.mode = 'trainWait'; S.train.wait = 0.01;
+  step(1 / 60); step(1 / 60);
+  out.trainTimerEnds = !S.train.active && S.mode === 'menu';
+  out.trainSummaryShown = $('trainSummary').textContent.length > 5;
+  S.autoBot = false;
   // audio: engine present, muted toggle state, sfx no-op without ctx (no errors)
   out.audioNoCtxSafe = (function () { try { sfxHit(0.8, 'hit'); sfxBounce(6); sfxNet(); sfxCheer(true); sfxClick(); return true; } catch (e) { return false; } })();
   out.muteBtnPresent = !!$('muteBtn');
@@ -2035,7 +2382,7 @@ if (params.get('audiotest')) {
   $('testResults').textContent = JSON.stringify(aout);
   document.title = 'AUDIO ' + JSON.stringify(aout);
 }
-window.TG = { S: S, NET: NET, AU: AU, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected };
+window.TG = { S: S, NET: NET, AU: AU, balanceOf: balanceOf, swingDurFor: swingDurFor, ensureAudio: ensureAudio, sfxHit: sfxHit, startMatch: startMatch, step: step, tryHit: tryHit, awardPoint: awardPoint, pointLabel: pointLabel, makeSnapshot: makeSnapshot, onStateMsg: onStateMsg, onCtrlMsg: onCtrlMsg, guestStep: guestStep, disconnectOnline: disconnectOnline, onStartBtn: onStartBtn, project: project, onConnected: onConnected, startTraining: startTraining, endTraining: endTraining, feedBall: feedBall };
 </script>
 </body>
 </html>
