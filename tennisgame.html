@@ -1070,12 +1070,12 @@ var camX = 0, lastDt = 0.016;
 function project(x, y, z) {
   if (NET.mirror) { x = -x; y = -y; }   // guest sees themselves at near court
   var t = clamp((y - VIEW.yFar) / (VIEW.yNear - VIEW.yFar), 0, 1);   // 0 far fence, 1 near fence
-  var p = Math.pow(t, 1.22);                                        // compressed far court
+  var p = Math.pow(t, 1.12);                                        // mild compression, far court stays tall
   var sy = H * (VIEW.top + (VIEW.bottom - VIEW.top) * p);
   var Weff = Math.min(W, H * 1.55);
-  var pxPerM = Weff * (0.030 + 0.046 * Math.pow(t, 1.55));           // court ~71% wide at near baseline, ~36% far
+  var pxPerM = Weff * (0.036 + 0.038 * Math.pow(t, 1.35));           // court ~72% wide at near baseline, ~43% far
   var sx = W / 2 + (x - camX * 0.55) * pxPerM;                      // gentle camera pan with near player
-  var scale = clamp(7.6 / (19.2 - y), 0.27, 1.12);                  // near player large, far player readable
+  var scale = 0.38 + 0.62 * Math.pow(t, 1.35);                      // gentle foreshortening: near ~0.88, far ~0.43 (ratio ~2x, was ~4x)
   return { x: sx, y: sy - (z || 0) * H * 0.105 * scale, groundY: sy, scale: scale, yn: t };
 }
 function updateCamera() {
