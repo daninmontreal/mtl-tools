@@ -35,28 +35,30 @@
   #msg { position: absolute; left: 50%; top: 24%; transform: translate(-50%,-50%); z-index: 5;
     font-size: clamp(26px, 5vw, 46px); font-weight: 800; color: #fff; text-shadow: 0 3px 18px rgba(0,0,0,.7);
     pointer-events: none; text-align: center; white-space: nowrap; }
-  #hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-    padding: 7px 18px; font-size: 13px; color: rgba(230,244,255,.9); white-space: nowrap; z-index: 4; pointer-events: none; }
-  /* touch controls */
-  #joy { position: absolute; left: calc(22px + env(safe-area-inset-left)); bottom: calc(34px + env(safe-area-inset-bottom));
-    width: 118px; height: 118px; border-radius: 50%; z-index: 6; touch-action: none;
-    background: rgba(10,16,40,.35); border: 1.5px solid rgba(45,212,191,.4); }
-  #joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
-    transform: translate(-50%,-50%); background: radial-gradient(circle at 35% 35%, #5eead4, #0d9488);
-    box-shadow: 0 4px 14px rgba(0,0,0,.45); pointer-events: none; }
-  .hitBtn { position: absolute; z-index: 6; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+  #hint { position: absolute; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 4px 12px; font-size: 12px; color: rgba(230,244,255,.85); white-space: nowrap; z-index: 4; pointer-events: none;
+    background: rgba(10,16,40,.42); }
+  /* touch controls: smaller + translucent, tucked into the corners outside the court */
+  #joy { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 96px; height: 96px; border-radius: 50%; z-index: 6; touch-action: none; opacity: .72;
+    background: rgba(10,16,40,.22); border: 1.5px solid rgba(45,212,191,.35); }
+  #joy:active { opacity: .95; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; border-radius: 50%;
+    transform: translate(-50%,-50%); background: radial-gradient(circle at 35% 35%, rgba(94,234,212,.9), rgba(13,148,136,.85));
+    box-shadow: 0 4px 14px rgba(0,0,0,.4); pointer-events: none; }
+  .hitBtn { position: absolute; z-index: 6; border-radius: 50%; border: 2px solid rgba(255,255,255,.3);
     color: #fff; font-weight: 800; display: grid; place-items: center; text-align: center; cursor: pointer;
-    touch-action: none; line-height: 1.15; }
-  .hitBtn:active { transform: scale(.93); }
-  #hitBtn { right: calc(24px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom));
-    width: 104px; height: 104px; font-size: 21px;
-    background: radial-gradient(circle at 35% 30%, #f87171, #b91c1c); box-shadow: 0 8px 26px rgba(185,28,28,.5); }
-  #lobBtn { right: calc(140px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom));
-    width: 64px; height: 64px; font-size: 14px;
-    background: radial-gradient(circle at 35% 30%, #fbbf24, #b45309); box-shadow: 0 6px 18px rgba(180,83,9,.5); }
-  #sliceBtn { right: calc(140px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom));
-    width: 64px; height: 64px; font-size: 14px;
-    background: radial-gradient(circle at 35% 30%, #38bdf8, #0369a1); box-shadow: 0 6px 18px rgba(3,105,161,.5); }
+    touch-action: none; line-height: 1.15; opacity: .78; }
+  .hitBtn:active { transform: scale(.93); opacity: 1; }
+  #hitBtn { right: calc(18px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 84px; height: 84px; font-size: 18px;
+    background: radial-gradient(circle at 35% 30%, rgba(248,113,113,.88), rgba(185,28,28,.85)); box-shadow: 0 6px 20px rgba(185,28,28,.4); }
+  #lobBtn { right: calc(112px + env(safe-area-inset-right)); bottom: calc(86px + env(safe-area-inset-bottom));
+    width: 54px; height: 54px; font-size: 13px;
+    background: radial-gradient(circle at 35% 30%, rgba(251,191,36,.88), rgba(180,83,9,.85)); box-shadow: 0 5px 14px rgba(180,83,9,.4); }
+  #sliceBtn { right: calc(112px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 54px; height: 54px; font-size: 13px;
+    background: radial-gradient(circle at 35% 30%, rgba(56,189,248,.88), rgba(3,105,161,.85)); box-shadow: 0 5px 14px rgba(3,105,161,.4); }
   #quality { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); z-index: 5;
     font-size: clamp(17px, 3vw, 25px); font-weight: 800; color: #fde68a; pointer-events: none;
     text-shadow: 0 2px 12px rgba(0,0,0,.75); white-space: nowrap; }
@@ -83,8 +85,9 @@
     #hud { gap: 8px; padding: 7px 12px; left: 8px; transform: none; }
     #hud .pts { font-size: 20px; } #hud .nm { font-size: 13px; } #hud .games { display: none; }
     #hint { display: none; }
-    #joy { width: 104px; height: 104px; } #hitBtn { width: 92px; height: 92px; font-size: 19px; }
-    #lobBtn, #sliceBtn { right: calc(126px + env(safe-area-inset-right)); width: 58px; height: 58px; }
+    #joy { width: 88px; height: 88px; } #hitBtn { width: 76px; height: 76px; font-size: 17px; }
+    #lobBtn, #sliceBtn { right: calc(102px + env(safe-area-inset-right)); width: 50px; height: 50px; }
+    #lobBtn { bottom: calc(78px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
@@ -103,9 +106,9 @@
 <div id="msg"></div>
 <div id="quality"></div>
 <div id="joy"><div id="joyKnob"></div></div>
-<button class="hitBtn" id="lobBtn" type="button">挑高<br>LOB</button>
-<button class="hitBtn" id="sliceBtn" type="button">切削<br>SLICE</button>
-<button class="hitBtn" id="hitBtn" type="button">击球<br>HIT</button>
+<button class="hitBtn" id="lobBtn" type="button">挑高</button>
+<button class="hitBtn" id="sliceBtn" type="button">切削</button>
+<button class="hitBtn" id="hitBtn" type="button">击球</button>
 <div id="hint" class="glass"></div>
 <div id="menu">
   <div id="menuCard" class="glass">
@@ -157,10 +160,14 @@ function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 1.5; } // -1..1 bell-i
 /* ================= constants ================= */
 var COURT = { halfLen: 11.885, singles: 4.115, doubles: 5.485, service: 6.4, netH: 0.95 };
 var GRAV = 16;
+/* Ball aerodynamics (custom, tuned): quadratic air drag + Magnus from spin.
+   spinRate > 0 topspin (dips), < 0 slice/backspin (floats); sideSpin curves the ball sideways. */
+var DRAG_K = 0.0085, MAGNUS_K = 0.15;
+var SPIN_RATE = { top: 1.0, slice: -0.95, lob: 0.35 };
 var DIFF = {
-  easy:   { aiSpeed: 5.0, react: 0.38, err: 0.85, aimErr: 1.15, serveSpeed: 15, volley: 0.1, quality: 0.42, posErr: 0.95 },
-  normal: { aiSpeed: 6.6, react: 0.24, err: 0.45, aimErr: 0.75, serveSpeed: 18, volley: 0.3, quality: 0.60, posErr: 0.55 },
-  hard:   { aiSpeed: 8.1, react: 0.13, err: 0.22, aimErr: 0.45, serveSpeed: 21, volley: 0.55, quality: 0.78, posErr: 0.30 }
+  easy:   { aiSpeed: 5.6, react: 0.30, err: 1.05, aimErr: 1.0, serveSpeed: 13.5, volley: 0.1, quality: 0.50, posErr: 0.70 },
+  normal: { aiSpeed: 6.8, react: 0.18, err: 0.80, aimErr: 0.65, serveSpeed: 16, volley: 0.3, quality: 0.55, posErr: 0.45 },
+  hard:   { aiSpeed: 8.4, react: 0.10, err: 0.45, aimErr: 0.42, serveSpeed: 18.5, volley: 0.55, quality: 0.80, posErr: 0.22 }
 };
 
 /* ================= state ================= */
@@ -171,7 +178,7 @@ var S = {
   timer: 0, msg: '', msgTimer: 0, hits: 0, pointsPlayed: 0, rallyHits: 0,
   you:  { x: 0, y: 10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: 1, shirt: '#2563eb', skin: '#f2c49b', posErrX: 0 },
   ai:   { x: 0, y: -10.8, vx: 0, vy: 0, swing: -1, swingKind: 'hit', stroke: 'fore', cool: 0, run: 0, face: -1, shirt: '#dc2626', skin: '#e8b08a', reactT: 0, posErrX: 0 },
-  ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', trail: [] },
+  ball: { x: 0, y: 10.8, z: 1, vx: 0, vy: 0, vz: 0, lastHitter: null, bounces: 0, isServe: false, held: true, spin: 'top', spinRate: 0, sideSpin: 0, trail: [] },
   servePhase: 'ready', tossT: 0, aiStrikeAt: 0.72, qualityTimer: 0, lastQuality: 0,
   pending: null            // {who, kind, at} swing contact moment
 };
@@ -239,7 +246,7 @@ function setupServe() {
   srv.x = sgn * side * 0.9; srv.y = sgn * 11.3; srv.vx = srv.vy = 0;
   rcv.x = -sgn * side * 2.0; rcv.y = -sgn * 11.2; rcv.vx = rcv.vy = 0;
   S.ball.held = true; S.ball.lastHitter = null; S.ball.bounces = 0; S.ball.isServe = false;
-  S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.trail = []; S.ball.spin = 'top';
+  S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.trail = []; S.ball.spin = 'top'; S.ball.spinRate = 0; S.ball.sideSpin = 0;
   S.servePhase = 'ready'; S.tossT = 0;
   S.you.cool = 0; S.ai.cool = 0; S.you.swing = -1; S.ai.swing = -1;
   holdBall();
@@ -259,21 +266,52 @@ function startMatch(diff) {
   setupServe();
 }
 
-/* ================= ball launching ================= */
+/* ================= ball launching =================
+   Flight is integrated with drag + Magnus, so launch() solves for the initial
+   velocity numerically (shooting): simulate, compare landing with the target,
+   correct, repeat. Target accuracy is preserved; the ball just flies a
+   realistic curve — topspin dips, slice floats, angled shots bend sideways. */
+function ballAccel(vx, vy, vz, spinRate, sideSpin, out) {
+  var sp = Math.hypot(vx, vy, vz), hs = Math.hypot(vx, vy);
+  out.x = -DRAG_K * sp * vx + 1.6 * sideSpin * (hs / 22);
+  out.y = -DRAG_K * sp * vy;
+  out.z = -GRAV - DRAG_K * sp * vz - MAGNUS_K * spinRate * hs;
+  return out;
+}
+var _acc = { x: 0, y: 0, z: 0 };
+function simulateFlight(x, y, z, vx, vy, vz, spinRate, sideSpin, T) {
+  var dt = 1 / 240, steps = Math.max(1, Math.round(T / dt)), netZ = null, prevY = y;
+  for (var i = 0; i < steps; i++) {
+    ballAccel(vx, vy, vz, spinRate, sideSpin, _acc);
+    vx += _acc.x * dt; vy += _acc.y * dt; vz += _acc.z * dt;
+    x += vx * dt; y += vy * dt; z += vz * dt;
+    if (netZ === null && (prevY > 0) !== (y > 0)) netZ = z;   // height crossing the net plane
+    prevY = y;
+  }
+  return { x: x, y: y, z: z, netZ: netZ };
+}
 function launch(who, tx, ty, speed, minArc, spin) {
   var b = S.ball;
   var dx = tx - b.x, dy = ty - b.y, dist = Math.hypot(dx, dy);
-  var T = Math.max(0.32, dist / speed);
-  for (var i = 0; i < 8; i++) {                       // ensure net clearance
-    var vz = (0.5 * GRAV * T * T - b.z) / T;
+  var spinRate = SPIN_RATE[spin || 'top'];
+  var sideSpin = clamp(dx / Math.max(dist, 1), -1, 1) * 0.35 * (spin === 'slice' ? 0.4 : 1);
+  var T = Math.max(0.32, dist / speed), vx = 0, vy = 0, vz = 0;
+  for (var i = 0; i < 8; i++) {                       // lengthen flight until net clearance is met
+    vx = dx / T; vy = dy / T; vz = (0.5 * GRAV * T * T - b.z) / T;
+    var sim = null;
+    for (var k = 0; k < 6; k++) {                     // shooting: land on (tx, ty, 0) at time T
+      sim = simulateFlight(b.x, b.y, b.z, vx, vy, vz, spinRate, sideSpin, T);
+      var ex = tx - sim.x, ey = ty - sim.y, ez = 0 - sim.z;
+      if (Math.abs(ex) < 0.01 && Math.abs(ey) < 0.01 && Math.abs(ez) < 0.01) break;
+      vx += ex / T * 0.92; vy += ey / T * 0.92; vz += ez / T * 0.92;
+    }
     if ((b.y > 0) === (ty > 0)) break;                // not crossing net
-    var tNet = Math.abs(b.y) / Math.abs(dy) * T;
-    var zNet = b.z + vz * tNet - 0.5 * GRAV * tNet * tNet;
-    if (zNet >= COURT.netH + (minArc || 0.22)) break;
+    if (sim.netZ !== null && sim.netZ >= COURT.netH + (minArc || 0.22)) break;
     T *= 1.14;
   }
-  b.vx = dx / T; b.vy = dy / T; b.vz = (0.5 * GRAV * T * T - b.z) / T;
+  b.vx = vx; b.vy = vy; b.vz = vz;
   b.lastHitter = who; b.bounces = 0; b.held = false; b.spin = spin || 'top';
+  b.spinRate = spinRate; b.sideSpin = sideSpin;
   S.hits++; S.rallyHits++;
   var opp = player(other(who));
   opp.posErrX = gauss() * (other(who) === 'ai' ? DIFF[S.diff].posErr : 0.22);
@@ -290,7 +328,7 @@ function doServe(who, q) {
   var err = (who === 'you' ? (S.serveNum === 1 ? 0.36 : 0.17) : D.aimErr * (S.serveNum === 1 ? 0.5 : 0.28));
   err *= (1.95 - 1.55 * q);                            // toss timing: perfect = fast + accurate
   tx += gauss() * err; ty += gauss() * err * 0.8;
-  var speed = (who === 'you' ? (S.serveNum === 1 ? 21.5 : 16.5) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.80 + 0.38 * q);
+  var speed = (who === 'you' ? (S.serveNum === 1 ? 19 : 15) : D.serveSpeed * (S.serveNum === 1 ? 1 : 0.78)) * (0.84 + 0.30 * q);
   S.ball.isServe = true;
   S.mode = 'rally'; S.servePhase = 'ready';
   launch(who, tx, ty, speed, 0.12, 'top');
@@ -305,24 +343,24 @@ function doHit(who, kind, q) {
   var back = me.stroke === 'back';
   if (who === 'you') {
     var iv = inputVec();
-    tx = clamp(b.x * 0.25 + iv.x * 3.7, -4.5, 4.5);
+    tx = clamp(b.x * 0.25 + iv.x * 3.1, -4.0, 4.0);
     if (Math.abs(iv.x) < 0.15) tx = S.autoBot ? clamp((opp.x > 0 ? -1 : 1) * rr(2.7, 4.25), -4.35, 4.35)
                                               : clamp(-opp.x * 0.55 + gauss() * 0.8, -3.9, 3.9);
     ty = -sgn * (iv.y < -0.35 ? rr(10.2, 11.2) : iv.y > 0.45 ? rr(4.8, 6.2) : rr(8.6, 10.0));
-    speed = kind === 'lob' ? 11.5 : kind === 'slice' ? 14 : kind === 'volley' ? 21.5 : 22;
-    err = (0.30 + stretch * 0.75) * (1 + S.rallyHits * 0.22);
+    speed = kind === 'lob' ? 10.5 : kind === 'slice' ? 12 : kind === 'volley' ? 18 : 18;
+    err = (0.18 + stretch * 0.35) * (1 + S.rallyHits * 0.20);
   } else {
-    tx = clamp((S.you.x > 0 ? -1 : 1) * rr(2.2, 4.3) + gauss() * 1.2, -4.35, 4.35);
+    tx = clamp((S.you.x > 0 ? -1 : 1) * rr(2.0, 3.9) + gauss() * 1.0, -4.2, 4.2);
     ty = -sgn * (rnd() < 0.16 ? rr(5.0, 6.8) : rr(8.8, 11.0));
-    speed = kind === 'lob' ? 11.5 : kind === 'slice' ? 14 : kind === 'volley' ? 21 : rr(18.5, 21.5) + (S.diff === 'hard' ? 2 : 0);
-    err = D.err * 1.7 * (0.45 + stretch) * (1 + S.rallyHits * 0.22);
+    speed = kind === 'lob' ? 10.5 : kind === 'slice' ? 12 : kind === 'volley' ? 17.5 : rr(15.5, 18) + (S.diff === 'hard' ? 1.5 : 0);
+    err = D.err * 1.7 * (0.45 + stretch) * (1 + S.rallyHits * 0.20);
   }
   if (kind === 'lob') { ty = -sgn * rr(9.8, 11.3); err *= 0.7; }
   if (kind === 'slice') { ty = -sgn * rr(6.8, 9.2); err *= 0.75; }        // low, skidding, controlled
   if (kind === 'volley') { tx = clamp(-opp.x * 0.8 + gauss() * 1.6, -4.4, 4.4); ty = -sgn * rr(3.2, 6.4); err *= 0.8; }
   // timing quality + backhand weakness + rally pace
-  speed *= (0.82 + 0.38 * q) * (back ? 0.90 : 1) * (1 + Math.min(S.rallyHits, 14) * 0.012);
-  err *= (1.75 - 1.25 * q) * (back ? 1.28 : 1);
+  speed *= (0.88 + 0.24 * q) * (back ? 0.92 : 1) * (1 + Math.min(S.rallyHits, 14) * 0.012);
+  err *= (1.55 - 1.05 * q) * (back ? 1.18 : 1);
   tx += gauss() * err; ty += gauss() * err * 0.9;
   b.isServe = false;
   launch(who, tx, ty, speed, kind === 'lob' ? 1.6 : kind === 'slice' ? 0.07 : kind === 'volley' ? 0.10 : 0.22,
@@ -337,26 +375,26 @@ function canHit(who) {
   if (b.isServe && b.bounces === 0) return false;     // must let serve bounce
   var sgn = who === 'you' ? 1 : -1;
   if (sgn * b.y < -0.6) return false;                 // ball still on other side
-  if (b.z > 2.45) return false;
+  if (b.z > 3.0) return false;
   var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
-  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 1.45 : 1.75);
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 1.9 : 2.35);
 }
 function nearHit(who) {  // ball about to enter reach — start swing early
   var b = S.ball, me = player(who);
   if (S.mode !== 'rally' || b.held || b.lastHitter === who || b.lastHitter === null) return false;
   if (b.isServe && b.bounces === 0) return false;
   var sgn = who === 'you' ? 1 : -1;
-  if (sgn * b.y < -1.5 || sgn * b.vy <= 0 || b.z > 2.6) return false;
+  if (sgn * b.y < -1.5 || sgn * b.vy <= 0 || b.z > 3.1) return false;
   var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
-  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 2.0 : 2.9);
+  return Math.hypot(b.x - me.x, b.y - me.y) < (volleyZone ? 2.6 : 3.8);
 }
 function contactOk(who) {  // at contact moment ball may have travelled a bit
   var b = S.ball, me = player(who);
   if (S.mode !== 'rally' || b.held || b.lastHitter === who || b.lastHitter === null) return false;
   if (b.isServe && b.bounces === 0) return false;
   var sgn = who === 'you' ? 1 : -1;
-  if (sgn * b.y < -0.6 || b.z > 2.6) return false;
-  return Math.hypot(b.x - me.x, b.y - me.y) < 2.45;
+  if (sgn * b.y < -0.6 || b.z > 3.1) return false;
+  return Math.hypot(b.x - me.x, b.y - me.y) < 3.4;
 }
 function strokeOf(who) {  // forehand/backhand auto by ball side (right-handed)
   var b = S.ball, me = player(who);
@@ -367,8 +405,8 @@ function timingQuality(who) {  // 0..1 from contact distance + ball height at pr
   var b = S.ball, me = player(who);
   var d = Math.hypot(b.x - me.x, b.y - me.y);
   var volleyZone = Math.abs(me.y) < 3.4 && b.bounces === 0;
-  var q = 1 - Math.abs(d - 0.95) / (volleyZone ? 1.05 : 1.55) - Math.abs(b.z - 0.95) / 2.4;
-  return clamp(q, 0.03, 1);
+  var q = 1 - Math.abs(d - 1.15) / (volleyZone ? 1.8 : 2.8) - Math.abs(b.z - 1.0) / 3.5;
+  return clamp(q, 0.30, 1);
 }
 function qualityFeedback(who, kind, q) {
   if (who !== 'you' || S.autoBot) return;
@@ -411,11 +449,15 @@ function tryHit(who, kind) {
   var b = S.ball;
   if (Math.abs(me.y) < 3.4 && b.bounces === 0 && !b.isServe) kind = 'volley';  // auto-volley at net
   me.stroke = strokeOf(who);
-  var q2 = timingQuality(who);
+  var q2 = who === 'ai' ? clamp(DIFF[S.diff].quality + gauss() * 0.18, 0.15, 0.98) : timingQuality(who);
   S.lastQuality = q2;
   me.swing = 0; me.swingKind = kind; me.cool = kind === 'volley' ? 0.30 : 0.42;
   if (canHit(who) || nearHit(who)) {
-    S.pending = { who: who, kind: kind, at: kind === 'volley' ? 0.05 : 0.11, q: q2 };
+    if (who === 'you') {  // lunge assist: step toward the ball so near misses connect
+      var dd = Math.hypot(b.x - me.x, b.y - me.y);
+      if (dd > 1.3) { var stepIn = Math.min(0.7, dd - 1.1); me.x += (b.x - me.x) / dd * stepIn; me.y += (b.y - me.y) / dd * stepIn; }
+    }
+    S.pending = { who: who, kind: kind, at: kind === 'volley' ? 0.04 : 0.07, q: q2 };
     qualityFeedback(who, kind, q2);
   }
   // else: whiff — swing animation only
@@ -506,11 +548,16 @@ function togglePause() {
 })();
 
 /* ================= AI + bot ================= */
-function predictLanding() {
-  var b = S.ball;
-  var disc = b.vz * b.vz + 2 * GRAV * Math.max(b.z, 0);
-  var tt = (b.vz + Math.sqrt(disc)) / GRAV;
-  return { x: b.x + b.vx * tt, y: b.y + b.vy * tt, t: tt };
+function predictLanding() {  // numeric, same drag/Magnus model as the real flight
+  var b = S.ball, x = b.x, y = b.y, z = Math.max(b.z, 0.01);
+  var vx = b.vx, vy = b.vy, vz = b.vz, dt = 1 / 120, t = 0;
+  while (t < 3) {
+    ballAccel(vx, vy, vz, b.spinRate, b.sideSpin, _acc);
+    vx += _acc.x * dt; vy += _acc.y * dt; vz += _acc.z * dt;
+    x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+    if (z <= 0 && vz < 0) break;
+  }
+  return { x: x, y: y, t: t };
 }
 function moveToward(p, tx, ty, speed, dt) {
   var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
@@ -544,7 +591,8 @@ function updateAI(dt) {
       moveToward(ai, tg.x, tg.y, D.aiSpeed, dt);
     }
     var volleyOk = b.bounces > 0 || rnd() < D.volley * dt * 8;
-    if (volleyOk && (canHit('ai') || nearHit('ai')) && ai.cool <= 0) {
+    var aiDist = Math.hypot(b.x - ai.x, b.y - ai.y);
+    if (volleyOk && aiDist < 1.95 && canHit('ai') && ai.cool <= 0) {
       var kind = (S.you.y < 4.5 && rnd() < 0.5) ? 'lob' : (rnd() < 0.18 ? 'slice' : 'hit');
       tryHit('ai', kind);
     }
@@ -563,7 +611,7 @@ function updateBot(dt) {  // test/demo auto-player for the human side
   if (b.lastHitter === 'ai' && b.vy > 0) {
     var tg = receiverTarget(1);
     moveToward(me, tg.x, tg.y, 8.2, dt);
-    if ((canHit('you') || nearHit('you')) && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
+    if (Math.hypot(b.x - me.x, b.y - me.y) < 2.2 && canHit('you') && me.cool <= 0) tryHit('you', rnd() < 0.12 ? 'lob' : rnd() < 0.15 ? 'slice' : 'hit');
   } else moveToward(me, clamp(-S.ai.x * 0.35, -2.5, 2.5), 10.7, 6, dt);
 }
 
@@ -589,7 +637,7 @@ function step(dt) {
   // human movement
   if (S.autoBot) updateBot(dt);
   else {
-    var iv = inputVec(), me = S.you, spd = 8.0;
+    var iv = inputVec(), me = S.you, spd = 8.6;
     me.vx = iv.x * spd; me.vy = iv.y * spd;
     me.x = clamp(me.x + me.vx * dt, -6.8, 6.8);
     me.y = clamp(me.y + me.vy * dt, 0.7, 13.6);
@@ -631,32 +679,44 @@ function step(dt) {
 function stepBall(dt, dead) {
   var b = S.ball;
   if (b.held) return;
-  var prevY = b.y;
-  b.vz -= GRAV * dt;
-  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  // fixed 240 Hz substeps so flight matches the launch solver at any frame rate
+  var n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+  for (var i = 0; i < n; i++) {
+    var prevY = b.y;
+    ballAccel(b.vx, b.vy, b.vz, b.spinRate, b.sideSpin, _acc);
+    b.vx += _acc.x * h; b.vy += _acc.y * h; b.vz += _acc.z * h;
+    b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
+    if (dead) {
+      if (b.z < 0) { b.z = 0; b.vz = Math.abs(b.vz) * 0.5; b.vx *= 0.8; b.vy *= 0.8; b.spinRate *= 0.7; }
+      continue;
+    }
+    // net collision
+    if ((prevY > 0) !== (b.y > 0) && Math.abs(b.x) < 6.4 && b.z < COURT.netH && b.lastHitter) {
+      b.y = prevY > 0 ? 0.12 : -0.12; b.vy = -b.vy * 0.15; b.vx *= 0.4; b.vz = Math.min(b.vz, 0);
+      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('net'));
+      break;
+    }
+    if (b.z <= 0 && b.vz < 0) {
+      b.z = 0;
+      onBounce();
+      if (S.mode === 'rally') {
+        // bounce friction + spin: topspin grips and kicks up/through,
+        // slice skids low and fast, lob checks and sits up
+        if (b.spin === 'slice') { b.vz = Math.abs(b.vz) * 0.40; b.vx *= 0.99; b.vy *= 0.99; b.spinRate = 0.25; }
+        else if (b.spin === 'lob') { b.vz = Math.abs(b.vz) * 0.78; b.vx *= 0.86; b.vy *= 0.86; b.spinRate *= 0.6; }
+        else { b.vz = Math.abs(b.vz) * 0.76; b.vx *= 0.95; b.vy *= 0.97; b.spinRate *= 0.75; }
+        b.sideSpin *= 0.4;
+      }
+    }
+    if (S.mode === 'rally' && (Math.abs(b.y) > 17 || Math.abs(b.x) > 11)) {
+      // flew out without bouncing in — hitter loses (or fault)
+      if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'));
+      break;
+    }
+    if (S.mode !== 'rally') break;
+  }
   b.trail.push({ x: b.x, y: b.y, z: b.z });
   if (b.trail.length > 14) b.trail.shift();
-  if (dead) { if (b.z < 0) { b.z = 0; b.vz = Math.abs(b.vz) * 0.5; b.vx *= 0.8; b.vy *= 0.8; } return; }
-
-  // net collision
-  if ((prevY > 0) !== (b.y > 0) && Math.abs(b.x) < 6.4 && b.z < COURT.netH && b.lastHitter) {
-    b.y = prevY > 0 ? 0.12 : -0.12; b.vy = -b.vy * 0.15; b.vx *= 0.4; b.vz = Math.min(b.vz, 0);
-    if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('net'));
-    return;
-  }
-  if (b.z <= 0 && b.vz < 0) {
-    b.z = 0;
-    onBounce();
-    if (S.mode === 'rally') {
-      if (b.spin === 'slice') { b.vz = Math.abs(b.vz) * 0.42; b.vx *= 0.97; b.vy *= 1.0; }
-      else if (b.spin === 'lob') { b.vz = Math.abs(b.vz) * 0.80; b.vx *= 0.92; b.vy *= 0.92; }
-      else { b.vz = Math.abs(b.vz) * 0.72; b.vx *= 0.94; b.vy *= 0.94; }
-    }
-  }
-  if (S.mode === 'rally' && (Math.abs(b.y) > 17 || Math.abs(b.x) > 11)) {
-    // flew out without bouncing in — hitter loses (or fault)
-    if (b.isServe) fault(); else awardPoint(other(b.lastHitter), t('out'));
-  }
 }
 function onBounce() {
   var b = S.ball, hitter = b.lastHitter, sgn = hitter === 'you' ? 1 : -1;
@@ -687,14 +747,20 @@ function resize() {
   cv.width = W * DPR; cv.height = H * DPR;
 }
 window.addEventListener('resize', resize); resize();
+/* Camera pulled back like a real broadcast view: the frame includes the
+   runback behind BOTH baselines (~5.5 m) and the side space, so the court
+   itself sits smaller in frame and players/controls stop covering it.
+   World y: -17.5 (far fence) .. +17 (near fence); gameplay coords unchanged. */
+var VIEW = { yFar: -17.5, yNear: 17.0, top: 0.255, bottom: 0.99 };
 function project(x, y, z) {
-  var yn = clamp((y + COURT.halfLen) / (2 * COURT.halfLen), -0.12, 1.12); // 0 far, 1 near
-  var p = Math.pow(clamp(yn, 0, 1), 1.45);
-  var sy = H * (0.315 + 0.655 * p);
-  var halfW = W * (0.36 + 0.26 * Math.pow(clamp(yn, 0, 1), 1.25));
-  var sx = W / 2 + (x / 7.2) * halfW;
-  var scale = 0.5 + 0.55 * Math.pow(clamp(yn, 0, 1), 1.2);
-  return { x: sx, y: sy - (z || 0) * H * 0.030 * scale, groundY: sy, scale: scale, yn: yn };
+  var t = clamp((y - VIEW.yFar) / (VIEW.yNear - VIEW.yFar), 0, 1);   // 0 far fence, 1 near fence
+  var p = Math.pow(t, 1.35);
+  var sy = H * (VIEW.top + (VIEW.bottom - VIEW.top) * p);
+  var Weff = Math.min(W, H * 1.55);
+  var pxPerM = Weff * (0.025 + 0.023 * Math.pow(t, 1.2));            // metres -> px, grows toward camera
+  var sx = W / 2 + x * pxPerM;
+  var scale = 0.38 + 0.62 * Math.pow(t, 1.15);
+  return { x: sx, y: sy - (z || 0) * H * 0.028 * scale, groundY: sy, scale: scale, yn: t };
 }
 
 /* ================= drawing ================= */
@@ -723,12 +789,28 @@ function drawCourt() {
   ctx.globalAlpha = 1;
   // ad boards
   ctx.fillStyle = '#083344'; ctx.fillRect(0, H * 0.225, W, H * 0.035);
-  ctx.fillStyle = '#67e8f9'; ctx.font = '700 ' + Math.max(11, H * 0.02) + 'px sans-serif';
+  ctx.fillStyle = '#67e8f9'; ctx.font = '700 ' + Math.max(11, Math.min(H, W) * 0.02) + 'px sans-serif';
   ctx.textAlign = 'center';
   for (var i = 0; i < 5; i++) ctx.fillText('MTL · TENNIS', W * (0.1 + i * 0.2), H * 0.25);
-  // surround + court surface
-  poly([project(-9.5, -14.5, 0), project(9.5, -14.5, 0), project(9.5, 14.5, 0), project(-9.5, 14.5, 0)], '#166534');
-  poly([project(-7.2, -13.4, 0), project(7.2, -13.4, 0), project(7.2, 13.4, 0), project(-7.2, 13.4, 0)], '#15803d');
+  // surround: full runback behind both baselines + side space, like a real court
+  poly([project(-9.6, -17.4, 0), project(9.6, -17.4, 0), project(9.6, 16.9, 0), project(-9.6, 16.9, 0)], '#14532d');
+  // mowing stripes on the apron
+  for (var si = 0; si < 6; si++) {
+    var y0 = -17.4 + si * 5.72;
+    if (si % 2) poly([project(-9.6, y0, 0), project(9.6, y0, 0), project(9.6, y0 + 5.72, 0), project(-9.6, y0 + 5.72, 0)], 'rgba(255,255,255,.045)');
+  }
+  poly([project(-7.8, -15.6, 0), project(7.8, -15.6, 0), project(7.8, 15.6, 0), project(-7.8, 15.6, 0)], '#15803d');
+  // back fence + side fences
+  ctx.strokeStyle = 'rgba(190,230,255,.28)'; ctx.lineWidth = 1.5;
+  var f1 = project(-9.6, -17.2, 0), f2 = project(9.6, -17.2, 0);
+  var f1t = project(-9.6, -17.2, 2.6), f2t = project(9.6, -17.2, 2.6);
+  ctx.fillStyle = 'rgba(10,30,60,.18)';
+  ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f2t.x, f2t.y); ctx.lineTo(f1t.x, f1t.y); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(f1t.x, f1t.y); ctx.lineTo(f2t.x, f2t.y); ctx.stroke();
+  [-9.6, 9.6].forEach(function (fx) {
+    var a = project(fx, -17.2, 2.6), b = project(fx, 16.9, 2.6);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  });
   poly([project(-COURT.doubles, -COURT.halfLen, 0), project(COURT.doubles, -COURT.halfLen, 0),
         project(COURT.doubles, COURT.halfLen, 0), project(-COURT.doubles, COURT.halfLen, 0)], '#1d6fd1');
   var L = 'rgba(255,255,255,.92)';
@@ -767,7 +849,7 @@ function drawNet() {
 /* Player: small on court; right arm reaches the grip, arm+racket rotate together in the swing. */
 function drawPlayer(p, isYou) {
   var pr = project(p.x, p.y, 0);
-  var h = H * 0.118 * pr.scale;                       // near ≈12% of screen height (mockup was ~38%)
+  var h = H * 0.105 * pr.scale * clamp(W / H, 0.62, 1); // near ≈9% of height landscape, smaller in portrait
   var x = pr.x, gy = pr.y;
   var moving = Math.hypot(p.vx, p.vy) > 0.5;
   var bob = moving ? Math.abs(Math.sin(p.run)) * h * 0.035 : Math.sin(performance.now() / 480 + (isYou ? 0 : 2)) * h * 0.012;
@@ -900,7 +982,7 @@ function drawBall() {
   var sh = project(b.x, b.y, 0);
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.beginPath(); ctx.ellipse(sh.x, sh.groundY + 2, H * 0.014 * sh.scale, H * 0.0045 * sh.scale, 0, 0, 7); ctx.fill();
-  var pr = project(b.x, b.y, b.z), r = Math.max(3.5, H * 0.0105 * pr.scale);
+  var pr = project(b.x, b.y, b.z), r = Math.max(3.5, H * 0.0105 * pr.scale * clamp(W / H, 0.7, 1));
   var g = ctx.createRadialGradient(pr.x - r * 0.35, pr.y - r * 0.35, r * 0.2, pr.x, pr.y, r);
   g.addColorStop(0, '#f7fee7'); g.addColorStop(0.55, '#d9f99d'); g.addColorStop(1, '#84cc16');
   ctx.fillStyle = g;
@@ -942,9 +1024,9 @@ function applyLang() {
   $('menuSub').textContent = t('menuSub');
   document.querySelectorAll('.diffBtn').forEach(function (b) { b.textContent = t(b.dataset.diff); });
   $('startBtn').textContent = S.mode === 'matchEnd' ? t('again') : t('start');
-  $('hitBtn').innerHTML = t('hit') + '<br>HIT';
-  $('lobBtn').innerHTML = t('lob') + '<br>LOB';
-  $('sliceBtn').innerHTML = t('slice') + '<br>SLICE';
+  $('hitBtn').textContent = t('hit');
+  $('lobBtn').textContent = t('lob');
+  $('sliceBtn').textContent = t('slice');
   $('langBtn').textContent = LANG === 'zh' ? 'EN' : '中文';
   document.title = t('title');
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
@@ -1049,7 +1131,7 @@ if (params.get('test')) {
   out.backhandDetected = strokeOf('you') === 'back';
   S.ball.x = 0.9; out.forehandDetected = strokeOf('you') === 'fore';
   out.qualityHigh = timingQuality('you') > 0.7;
-  S.ball.x = 2.6; out.qualityLow = timingQuality('you') < timingQuality('you') + 1 && timingQuality('you') < 0.45;
+  S.ball.x = 2.6; out.qualityLow = timingQuality('you') < timingQuality('you') + 1 && timingQuality('you') < 0.55;
   S.you.x = 0; S.you.y = 2.0; S.ball.x = 0.5; S.ball.y = 1.6; S.ball.z = 1.2; S.ball.bounces = 0; S.ball.isServe = false; S.you.cool = 0; S.pending = null;
   tryHit('you', 'hit'); out.volleyAuto = !!S.pending && S.pending.kind === 'volley';
   S.pending = null; S.you.y = 10; S.ball.y = 9.6; S.ball.bounces = 1; S.you.cool = 0;
@@ -1057,6 +1139,27 @@ if (params.get('test')) {
   startMatch('normal'); tryHit('you', 'hit'); out.tossStarted = S.servePhase === 'toss';
   S.tossT = 0.72; S.you.cool = 0; tryHit('you', 'hit');
   out.tossPerfectQ = !!S.pending && S.pending.q > 0.95;
+  // aerodynamics: solver lands on target despite drag/Magnus; topspin dips below slice
+  function flightTest(spin) {
+    startMatch('normal'); S.mode = 'rally';
+    S.ball.x = 0; S.ball.y = 10.5; S.ball.z = 1.0; S.ball.held = false;
+    launch('you', 2.0, -9.0, 20, 0.22, spin);
+    var v0 = Math.hypot(S.ball.vx, S.ball.vy), midZ = 0, guard = 0;
+    while (guard++ < 60 * 3 && S.mode === 'rally' && S.ball.bounces === 0) {
+      stepBall(1 / 60, false);
+      if (Math.abs(S.ball.y) < 0.4) midZ = S.ball.z;
+    }
+    return { err: Math.hypot(S.ball.x - 2.0, S.ball.y + 9.0), v0: v0,
+             vLand: Math.hypot(S.ball.vx, S.ball.vy), midZ: midZ };
+  }
+  var ft = flightTest('top'), fs = flightTest('slice');
+  out.topLandErr = Math.round(ft.err * 100) / 100;
+  out.sliceLandErr = Math.round(fs.err * 100) / 100;
+  out.dragSlows = ft.vLand < ft.v0 * 0.9;
+  // same initial velocity: topspin Magnus pulls down, slice lift holds it up
+  var mTop = simulateFlight(0, 10.5, 1, 0, -19, 4, SPIN_RATE.top, 0, 0.5);
+  var mSlice = simulateFlight(0, 10.5, 1, 0, -19, 4, SPIN_RATE.slice, 0, 0.5);
+  out.topDipsBelowSlice = mTop.z < mSlice.z - 0.2;
   S.autoBot = false;
   $('testResults').textContent = JSON.stringify(out);
   document.title = 'TEST ' + JSON.stringify(out);
