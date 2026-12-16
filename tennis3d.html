@@ -30,16 +30,9 @@
   #startBtn{width:100%;padding:14px 0;border:0;border-radius:14px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-size:18px;font-weight:800;cursor:pointer}
   #startBtn:active{transform:scale(.98)}
   .ctl{position:fixed;z-index:6;bottom:calc(52px + env(safe-area-inset-bottom))}
-  #wheel{left:calc(16px + env(safe-area-inset-left));width:152px;height:152px;border-radius:50%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 6px 16px rgba(0,0,0,.45))}
-  #wheel.held{cursor:grabbing}
-  #wheel svg{width:100%;height:100%;display:block;overflow:visible}
-  #wheel .rim{fill:rgba(10,16,40,.5);stroke:rgba(230,244,255,.85);stroke-width:13}
-  #wheel.held .rim{stroke:#2dd4bf}
-  #wheel .spoke{stroke:rgba(230,244,255,.85);stroke-width:11;stroke-linecap:round}
-  #wheel.held .spoke{stroke:#2dd4bf}
-  #wheel .hub{fill:rgba(10,16,40,.85);stroke:rgba(45,212,191,.8);stroke-width:3}
-  #wheel .mark{fill:#facc15}
-  #wheel .hubArrow{fill:#2dd4bf;font-size:17px;font-weight:800;text-anchor:middle}
+  #joy{left:calc(16px + env(safe-area-inset-left));width:112px;height:112px;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:.8;background:rgba(10,16,40,.28);border:1.5px solid rgba(45,212,191,.45);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  #joy:active{opacity:.97}
+  #joyKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 35%,rgba(94,234,212,.95),rgba(13,148,136,.9));box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
   #btns{right:calc(16px + env(safe-area-inset-right));display:grid;grid-template-columns:56px 84px;grid-template-rows:56px 84px;gap:10px;align-items:end;justify-items:end}
   .hbtn{border-radius:50%;border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:800;cursor:pointer;backdrop-filter:blur(4px)}
   .hbtn:active{transform:scale(.93)}
@@ -47,6 +40,22 @@
   #btnLob{grid-column:2;grid-row:1;width:56px;height:56px;background:rgba(245,158,11,.78);font-size:13px}
   #btnSlice{grid-column:1;grid-row:2;width:56px;height:56px;background:rgba(2,132,199,.78);font-size:13px}
   @media (pointer:fine){.ctl{opacity:.55}}
+  @media (max-width:640px){
+    .cbtn{width:28px;height:28px;font-size:12px;opacity:.8}
+    .corner{gap:5px}
+    .score{font-size:13px;padding:5px 9px;opacity:.9}
+    .score .g{display:none}
+    .ctl{bottom:calc(38px + env(safe-area-inset-bottom))}
+    #joy{width:76px;height:76px;opacity:.55}
+    #joy:active{opacity:.85}
+    #joyKnob{width:32px;height:32px}
+    #btns{grid-template-columns:44px 64px;grid-template-rows:44px 64px;gap:8px}
+    .hbtn{opacity:.68}
+    .hbtn:active{opacity:.95}
+    #btnHit{width:64px;height:64px;font-size:14px}
+    #btnLob,#btnSlice{width:44px;height:44px;font-size:11px}
+    #hint{font-size:10.5px;max-width:92vw;opacity:.85}
+  }
 </style>
 </head>
 <body>
@@ -55,19 +64,7 @@
 <div id="msg"></div>
 <div class="corner l"><a class="cbtn" href="games.html" title="Back">‹</a><button class="cbtn" id="pauseBtn" title="Pause">⏸</button></div>
 <div class="corner r"><button class="cbtn" id="muteBtn">🔊</button><button class="cbtn" id="langBtn" style="font-size:13px;font-weight:700">EN</button><button class="cbtn" id="fsBtn">⛶</button></div>
-<div class="ctl" id="wheel" role="slider" aria-label="Steering wheel" aria-valuemin="-135" aria-valuemax="135" aria-valuenow="0">
-  <svg viewBox="0 0 152 152" aria-hidden="true">
-    <g id="wheelRotor">
-      <circle class="rim" cx="76" cy="76" r="64"/>
-      <line class="spoke" x1="76" y1="76" x2="16" y2="70"/>
-      <line class="spoke" x1="76" y1="76" x2="136" y2="70"/>
-      <line class="spoke" x1="76" y1="76" x2="76" y2="138"/>
-      <path class="mark" d="M76 2 L86 20 L66 20 Z"/>
-    </g>
-    <circle class="hub" cx="76" cy="76" r="24"/>
-    <text class="hubArrow" x="76" y="83">▲</text>
-  </svg>
-</div>
+<div class="ctl" id="joy" aria-label="Joystick"><div id="joyKnob"></div></div>
 <div class="ctl" id="btns">
   <button class="hbtn" id="btnLob"></button>
   <button class="hbtn" id="btnSlice"></button>
@@ -92,9 +89,9 @@
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var STR = {
   zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，球到身边按键击球，方向键瞄准落点。',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
-    hint:'按住方向盘跑动，左右转方向 · A/空格击球 · B挑高 · X切削',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',paused:'已暂停'},
+    hint:'摇杆跑动 · A/空格击球 · B挑高 · X切削',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',paused:'已暂停'},
   en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Move into position, press hit as the ball arrives, aim with direction.',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
-    hint:'Hold the wheel to run, turn to steer · A/Space hit · B lob · X slice',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',paused:'Paused'}
+    hint:'Joystick to run · A/Space hit · B lob · X slice',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',paused:'Paused'}
 };
 function t(k){return STR[LANG][k]}
 function $(id){return document.getElementById(id)}
@@ -617,7 +614,9 @@ function mocapSample(clip,t,mirror){
 }
 function basisQuat(rx,ry,rz,ux,uy,uz,out){
   _v1.set(rx,ry,rz).normalize();_v2.set(ux,uy,uz).normalize();
-  _v3.crossVectors(_v1,_v2).normalize();          // forward
+  _v3.crossVectors(_v1,_v2);
+  if(_v3.lengthSq()<1e-4)_v3.set(0,0,1);           // right parallel up: fallback
+  _v3.normalize();                                 // forward
   _v1.crossVectors(_v2,_v3).normalize();          // right (orthonormal)
   _m1.makeBasis(_v1,_v2,_v3);out.setFromRotationMatrix(_m1);return out;
 }
@@ -636,11 +635,14 @@ function applyMocap(p,s){
   if(kind==='slice'||kind==='lob')w*=0.55;
   if(w<0.01)return;
   var q=p.parts;
-  q.hips.position.y+=(0.98+k[1]-q.hips.position.y)*w;
+  q.hips.position.y+=(0.98+clamp(k[1],-0.25,0.12)-q.hips.position.y)*w;
+  // Clamp the mocap up-vector: baseball pitch follow-through bends the trunk
+  // far forward; never let hips/torso up tilt past ~63deg from vertical.
+  var ux=k[8],uy=Math.max(k[9],0.45),uz=k[10];
   // hips + torso basis
-  var hipQ=basisQuat(k[2],k[3],k[4],k[8],k[9],k[10],new THREE.Quaternion());
+  var hipQ=basisQuat(k[2],k[3],k[4],ux,uy,uz,new THREE.Quaternion());
   blendTo(q.hips,hipQ,w*0.8);
-  var torsoQ=basisQuat(k[5],k[6],k[7],k[8],k[9],k[10],new THREE.Quaternion());
+  var torsoQ=basisQuat(k[5],k[6],k[7],ux,uy,uz,new THREE.Quaternion());
   _q1.copy(hipQ).invert().multiply(torsoQ);
   blendTo(q.torso,_q1,w);
   // arms: shoulder aim in root space, elbow relative to shoulder
@@ -673,7 +675,12 @@ function posePlayer(p,dt,faceSign){
   if(p.splitT>0)p.splitT-=dt;
   var idleBounce=speed<0.4&&p.swing<0?Math.abs(Math.sin(performance.now()/240))*0.035:0;
   q.root.position.set(p.x,jump,p.y);
-  q.root.rotation.y=faceSign>0?Math.PI:0; // you face -z, AI faces +z
+  q.root.rotation.set(0,faceSign>0?Math.PI:0,0); // you face -z, AI faces +z
+  // Reset every joint before posing: mocap blending writes quaternions, and
+  // overwriting only some Euler components next frame reconstructs a flipped
+  // orientation from the leftover components (player upside-down bug).
+  [q.hips,q.torso,q.head,q.armL.sh,q.armL.el,q.armR.sh,q.armR.el,
+   q.legL.hip,q.legL.knee,q.legR.hip,q.legR.knee].forEach(function(o){o.rotation.set(0,0,0)});
   q.blob.position.x=p.x;q.blob.position.z=p.y;
   var bs=1-jump*0.5;q.blob.scale.set(bs,bs,1);
   q.hips.position.y=0.98-crouch+idleBounce;
@@ -778,52 +785,26 @@ function readInput(){
   var m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
   input.x=x;input.y=y;
 }
-// steering wheel (touch/mouse): hold to run forward, drag left/right to
-// turn the heading like a car. Heading 0 = up-court (toward the net);
-// +/-135deg lets you run sideways or back diagonally. Release: throttle
-// decays (player slows to a stop) and the wheel springs back to centre.
-var steer={angle:0,target:0,throttle:0,held:false,pointerId:null,startX:0,startTarget:0};
-var STEER_MAX=2.36; // 135 degrees
-function steerUpdate(dt){
-  if(!steer.held)steer.target=0;
-  var k=1-Math.pow(0.0001,dt); // fast, smooth follow
-  steer.angle+=(steer.target-steer.angle)*k;
-  if(Math.abs(steer.angle)<0.001&&!steer.held)steer.angle=0;
-  steer.throttle=clamp(steer.throttle+(steer.held?6:-4.5)*dt,0,1);
-  joyVec.x=Math.sin(steer.angle)*steer.throttle;
-  joyVec.y=-Math.cos(steer.angle)*steer.throttle;
-  var deg=steer.angle*180/Math.PI;
-  $('wheelRotor').setAttribute('transform','rotate('+deg.toFixed(1)+' 76 76)');
-  $('wheel').setAttribute('aria-valuenow',Math.round(deg));
-}
+// analog touch joystick (same as 2D tennisgame): drag knob, direction +
+// magnitude = run velocity; dead zone in the middle, release to stop.
 (function(){
-  var el=$('wheel');
-  el.addEventListener('pointerdown',function(e){
-    e.preventDefault();audioInit();
-    if(steer.held)return;
-    steer.held=true;steer.pointerId=e.pointerId;
-    try{el.setPointerCapture(e.pointerId)}catch(err){}
-    el.classList.add('held');
-    var r=el.getBoundingClientRect(),cx=r.left+r.width/2;
-    // grabbing the left/right side of the wheel steers that way at once;
-    // grabbing the middle/top goes straight. Then drag to adjust.
-    steer.startTarget=clamp((e.clientX-cx)/(r.width/2),-1,1)*1.9;
-    steer.startX=e.clientX;
-    steer.target=steer.startTarget;
-  });
-  el.addEventListener('pointermove',function(e){
-    if(!steer.held||e.pointerId!==steer.pointerId)return;
-    e.preventDefault();
-    steer.target=clamp(steer.startTarget+(e.clientX-steer.startX)*0.011,-STEER_MAX,STEER_MAX);
-  });
-  function release(e){
-    if(!steer.held||e.pointerId!==steer.pointerId)return;
-    steer.held=false;steer.pointerId=null;
-    el.classList.remove('held');
+  var joy=$('joy'),knob=$('joyKnob'),joyId=null;
+  function setKnob(dx,dy){knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))'}
+  function joyMove(e){
+    var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    var dx=e.clientX-cx,dy=e.clientY-cy,m=Math.hypot(dx,dy),max=r.width/2-6;
+    if(m>max){dx*=max/m;dy*=max/m}
+    joyVec.x=dx/max;joyVec.y=dy/max;
+    if(Math.hypot(joyVec.x,joyVec.y)<0.14){joyVec.x=0;joyVec.y=0}
+    setKnob(dx,dy);
   }
-  el.addEventListener('pointerup',release);
-  el.addEventListener('pointercancel',release);
-  el.addEventListener('contextmenu',function(e){e.preventDefault()});
+  joy.addEventListener('pointerdown',function(e){e.preventDefault();audioInit();
+    if(joyId!==null)return;joyId=e.pointerId;
+    try{joy.setPointerCapture(joyId)}catch(err){}joyMove(e)});
+  joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});
+  function joyEnd(e){if(e.pointerId===joyId){joyId=null;joyVec.x=joyVec.y=0;setKnob(0,0)}}
+  joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+  joy.addEventListener('contextmenu',function(e){e.preventDefault()});
   [['btnHit','hit'],['btnLob','lob'],['btnSlice','slice']].forEach(function(cfg){
     $(cfg[0]).addEventListener('pointerdown',function(e){e.preventDefault();pressHit(cfg[1])});
   });
@@ -917,7 +898,6 @@ function step(dt){
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min((now-lastT)/1000,0.05);lastT=now;
-  steerUpdate(dt);
   step(dt);
   renderer.render(scene,camera);
 }
@@ -926,7 +906,7 @@ applyLang();
 resetPositions();
 requestAnimationFrame(frame);
 /* test hook: ?test=1 auto-plays bot vs AI; __T3.sim(seconds) fast-forwards */
-window.__T3={S:S,step:step,startMatch:startMatch,steer:steer,steerUpdate:steerUpdate,
+window.__T3={S:S,step:step,startMatch:startMatch,joyVec:joyVec,
   pose:function(kind,stroke,s){S.mode='rally';S.paused=true;var p=S.you;p.x=0;p.y=10.8;p.vx=p.vy=0;
     p.swing=s;p.swingKind=kind;p.stroke=stroke;posePlayer(p,0,1);posePlayer(S.ai,0,-1);camera.position.set(0,6.3,19.8);camera.lookAt(0,0.9,-5.5);
     renderer.render(scene,camera);return 'posed'},
