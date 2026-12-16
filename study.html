@@ -66,9 +66,9 @@
   .colorPop button.on { box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
   #colorBtn, #cropColorBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   @media (max-width: 600px) { /* 手机：dock 全部按钮一屏放下，不横滑找 ⋯ */
-    .bar { gap: 2px; padding: 5px 6px; }
-    .bar button { width: 34px; height: 34px; font-size: 16px; }
-    .bar .pgbtn { width: 26px; }
+    .bar { gap: 1px; padding: 5px 5px; }
+    .bar button { width: 31px; height: 34px; font-size: 15px; }
+    .bar .pgbtn { width: 22px; }
     .bar .dot { width: 22px; height: 22px; margin: 0 2px; }
     .bar #dockHideBtn { width: 20px; }
     .bar .vsep { margin: 0 1px; }
@@ -264,6 +264,7 @@
     <button class="dot" id="colorBtn" style="background:#1e40af" aria-label="color"></button>
     <button id="undoBtn">↩</button>
     <button id="cropBtn">✂️</button>
+    <button id="lockBtn">🔓</button>
     <span class="vsep vsep-pdf"></span>
     <button id="prevBtn" class="pgbtn">‹</button>
     <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
@@ -277,10 +278,8 @@
     <button id="clearBtn"><span class="mi">🗑</span><span class="ml" id="clearLbl"></span></button>
     <button id="boardBtn"><span class="mi">🧮</span><span class="ml" id="boardLbl"></span></button>
     <button id="swapBtn"><span class="mi">⇄</span><span class="ml" id="swapLbl"></span></button>
-    <button id="lockBtn"><span class="mi" id="lockIcon">🔓</span><span class="ml" id="lockLbl"></span></button>
     <button id="moreBgBtn"><span class="mi">🎨</span><span class="ml" id="bgLbl"></span></button>
     <button id="morePrintBtn"><span class="mi">🖨</span><span class="ml" id="printLbl"></span></button>
-    <button id="fsBtn"><span class="mi">⛶</span><span class="ml">全屏</span></button>
     <button id="nextDocBtn" style="display:none"><span class="mi">⏭</span><span class="ml" id="nextDocLbl"></span></button>
   </div>
   <div class="colorPop" id="colorPop">
@@ -335,7 +334,6 @@
       <button id="cropClearBtn"><span class="mi">🧹</span><span class="ml" id="cropClearLbl"></span></button>
       <button id="cropBgBtn"><span class="mi">🎨</span><span class="ml" id="cropBgLbl"></span></button>
       <button id="cropHomeBtn"><span class="mi">⌂</span><span class="ml" id="cropHomeLbl"></span></button>
-      <button id="cropFsBtn"><span class="mi">⛶</span><span class="ml">全屏</span></button>
     </div>
     <div class="colorPop" id="cropColorPop">
       <button class="cdot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
@@ -676,8 +674,7 @@ function applyLang() {
    ['cropHomeBtn',d.wbHome],['cropCloseBtn',d.cropClose]
   ].forEach(function (pr) { $(pr[0]).title = pr[1]; $(pr[0]).setAttribute('aria-label', pr[1]); });
   if (typeof renderCropSheets === 'function' && cropOpen) renderCropSheets();
-  $('lockIcon').textContent = locked ? '🔒' : '🔓';
-  $('lockLbl').textContent = locked ? d.unlockShort : d.lockShort;
+  $('lockBtn').textContent = locked ? '🔒' : '🔓'; // lock 常驻 dock，只显图标
   $('lockBtn').title = locked ? d.unlock : d.lock;
   $('lockBtn').setAttribute('aria-label', $('lockBtn').title);
   $('clearLbl').textContent = boardOnly ? d.wbClear : d.clear;
@@ -890,7 +887,9 @@ function relayoutKeepPlace() { // 开关白板/换边/窗口变化：保持当�
 function openPdf(source, key, label) {
   fileKey = key; pageNum = 1; zoom = 1; pages = [];
   boardOpenedOnce = false; // 分屏白板默认关，用户从 ⋯ 菜单打开时首次默认移动
-  setBoard(false); // 打开 PDF（含切换文档）默认不打开白板，任何屏幕尺寸
+  collapseSide = ''; try { sessionStorage.removeItem('studyCollapse'); } catch (e) {}
+  document.body.classList.remove('collapse-pdf', 'collapse-board', 'board-on');
+  setBoard(false); // 打开 PDF（含切换文档）默认不打开白板，任何屏幕尺寸/旧会话状态
   setMode(locked ? 'pen' : 'move'); // 打开 PDF 默认移动，防误写；锁定则笔
   $('ptitle').textContent = label;
   $('emptyBox').style.display = 'none';
@@ -1394,6 +1393,12 @@ $('wbBgBtn').onclick = function () {
   $('status').textContent = I18N[LANG].bgNames[WB_BG_MODES.indexOf(wbBgMode)];
 };
 applyWbBgClass();
+/* 白板默认关加固：后退缓存（bfcache）恢复时页面状态原样回来，
+   上次手动开着的白板会跟着恢复，看着像默认开；恢复时关掉（纯白板除外）。
+   旧会话的折叠状态（sessionStorage studyCollapse）也一并清掉。 */
+window.addEventListener('pageshow', function (e) {
+  if (e.persisted && !boardOnly) { boardOpenedOnce = false; setBoard(false); }
+});
 $('wbHomeBtn').onclick = function () { if (locked) return; // 回到原点：默认缩放/位置
   wbPage().view = wbDefaultView();
   redrawBoard(); saveWb();
@@ -2385,6 +2390,12 @@ cropCv.addEventListener('wheel', function (e) {
   scheduleCrop(); saveCrop();
 }, { passive: false });
 applyWbBgClass();
+/* 白板默认关加固：后退缓存（bfcache）恢复时页面状态原样回来，
+   上次手动开着的白板会跟着恢复，看着像默认开；恢复时关掉（纯白板除外）。
+   旧会话的折叠状态（sessionStorage studyCollapse）也一并清掉。 */
+window.addEventListener('pageshow', function (e) {
+  if (e.persisted && !boardOnly) { boardOpenedOnce = false; setBoard(false); }
+});
 
 
 applyLang();
