@@ -7,8 +7,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  ::selection { background: transparent; }
+  input::selection, textarea::selection { background: rgba(56,189,248,.45); }
+  body { overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
   main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
@@ -466,7 +470,7 @@ function hasScratch(f) {
     var d = JSON.parse(s); return !!(d && d.strokes && d.strokes.length); } catch (e) { return false; }
 }
 var S = { idx: -1, strokes: [], view: { s: 1, tx: 0, ty: 0 }, mode: 'pen', color: '#1d4ed8',
-          pointers: {}, gesture: null, drawing: null, penUntil: 0, raf: 0, clearArm: 0 };
+          pointers: {}, gesture: null, drawing: null, penUntil: 0, penId: null, penAt: 0, raf: 0, clearArm: 0 };
 var scratchEl = document.getElementById('scratch');
 var gridCv = document.getElementById('sgrid'), inkCv = document.getElementById('sink');
 
@@ -571,8 +575,28 @@ function drawScratch() {
   });
 }
 /* ---- 输入：统一 down/move/up，id 区分来源 ---- */
+function penBusyS() { return S.penId !== null && Date.now() - S.penAt < 15000; }
+function resetScratchInput() { /* 丢事件自愈：清指针/手势，进行中笔画保存不丢 */
+  S.pointers = {}; S.gesture = null; S.penId = null;
+  if (S.drawing) { S.drawing = null; saveScratch(); }
+}
+window.addEventListener('blur', resetScratchInput);
+document.addEventListener('visibilitychange', function () { if (document.hidden) resetScratchInput(); });
+setInterval(function () {
+  var now = Date.now(), stale = false;
+  Object.keys(S.pointers).forEach(function (id) {
+    if (S.pointers[id].at && now - S.pointers[id].at > 12000) stale = true;
+  });
+  if (stale) resetScratchInput();
+  if (S.penId !== null && now - S.penAt > 15000) S.penId = null; /* 抬笔丢失不锁死手指 */
+}, 5000);
 function sDown(id, x, y) {
-  S.pointers[id] = { x: x, y: y };
+  var now = Date.now();
+  Object.keys(S.pointers).forEach(function (k) { /* 2.5 秒没动静的旧指针=残留，清掉免得新笔变双指手势 */
+    if (k !== id && S.pointers[k].at && now - S.pointers[k].at > 2500) delete S.pointers[k];
+  });
+  if (Object.keys(S.pointers).length < 2 && S.gesture && !S.gesture.pan) S.gesture = null;
+  S.pointers[id] = { x: x, y: y, at: now };
   var ids = Object.keys(S.pointers);
   if (ids.length === 2) { /* 第二指落下：取消刚起的笔划，转双指平移/缩放 */
     if (S.drawing) { S.strokes.pop(); S.drawing = null; }
@@ -591,7 +615,7 @@ function sDown(id, x, y) {
 }
 function sMove(id, x, y) {
   if (!S.pointers[id]) return;
-  S.pointers[id] = { x: x, y: y };
+  S.pointers[id] = { x: x, y: y, at: Date.now() };
   if (S.gesture && S.gesture.pan) {
     S.view.tx = S.gesture.view.tx + (x - S.gesture.mx);
     S.view.ty = S.gesture.view.ty + (y - S.gesture.my);
@@ -625,7 +649,7 @@ function sUp(id) {
 ['touchstart', 'touchmove'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     e.preventDefault();
-    if (Date.now() < S.penUntil) return; /* 笔在写：手指=手掌，忽略 */
+    if (penBusyS() || Date.now() < S.penUntil) return; /* 笔在写/刚抬笔：手指=手掌，忽略 */
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i];
       if (type === 'touchstart') sDown('t' + t.identifier, t.clientX, t.clientY);
       else sMove('t' + t.identifier, t.clientX, t.clientY); }
@@ -641,15 +665,17 @@ function sUp(id) {
 inkCv.addEventListener('pointerdown', function (e) {
   if (e.pointerType === 'touch') return;
   e.preventDefault();
-  if (e.pointerType === 'pen') { S.penUntil = Date.now() + 60000;
-    /* 手掌先落：删掉进行中的手指笔划，笔接管 */
-    Object.keys(S.pointers).forEach(function (id) { if (id[0] === 't') sUp(id); });
-    if (S.drawing) { S.strokes.pop(); S.drawing = null; } }
+  if (e.pointerType === 'pen') { S.penId = 'p' + e.pointerId; S.penAt = Date.now();
+    /* 手掌先落：先删掉手掌笔划再清指针（旧代码先 sUp 把手掌线保存了）；
+       一支 Pencil 不可能有两个活跃指针，旧指针全是残留，一并清 */
+    if (S.drawing) { S.strokes.pop(); S.drawing = null; }
+    S.pointers = {}; S.gesture = null; }
   try { inkCv.setPointerCapture(e.pointerId); } catch (err) {}
   sDown('p' + e.pointerId, e.clientX, e.clientY);
 });
 inkCv.addEventListener('pointermove', function (e) {
   if (e.pointerType === 'touch') return;
+  if (e.pointerType === 'pen' && S.penId === 'p' + e.pointerId) S.penAt = Date.now();
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!evs.length) evs = [e];
   evs.forEach(function (ev) { sMove('p' + e.pointerId, ev.clientX, ev.clientY); });
@@ -657,7 +683,7 @@ inkCv.addEventListener('pointermove', function (e) {
 ['pointerup', 'pointercancel'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     if (e.pointerType === 'touch') return;
-    if (e.pointerType === 'pen') S.penUntil = Date.now() + 800;
+    if (e.pointerType === 'pen') { S.penUntil = Date.now() + 800; if (S.penId === 'p' + e.pointerId) S.penId = null; }
     sUp('p' + e.pointerId);
   });
 });
@@ -668,6 +694,12 @@ inkCv.addEventListener('wheel', function (e) {
   S.view = { s: s, tx: e.clientX - w[0] * s, ty: e.clientY - w[1] * s };
   drawScratch(); saveScratch();
 }, { passive: false });
+window.addEventListener('pointerup', function (e) {
+  if (e.pointerType === 'pen' && S.penId === 'p' + e.pointerId) {
+    S.penUntil = Date.now() + 800; S.penId = null; sUp('p' + e.pointerId);
+  }
+}, true);
+window.__mtlOnFsChange = function () { resetScratchInput(); resizeScratch(); };
 scratchEl.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 scratchEl.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
@@ -676,7 +708,7 @@ render();
 </script>
 <!-- mtl-fullscreen -->
 <style>
-#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:90;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:120;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
 #mtlFsBtn:active{transform:scale(.94)}
 #mtlFsToast{pointer-events:none;position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 </style>
@@ -684,6 +716,11 @@ render();
 (function(){
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  /* 全屏意图记忆：系统手势/原生弹窗把页面踢出全屏后，浏览器不许自动重进
+     （必须用户手势），就弹一个醒目的「恢复全屏」钮，点一下即回。
+     主动点全屏钮退出则不弹 */
+  function wantFs(){try{return sessionStorage.getItem('mtlWantFs')==='1'}catch(e){return false}}
+  function setWant(v){try{v?sessionStorage.setItem('mtlWantFs','1'):sessionStorage.removeItem('mtlWantFs')}catch(e){}}
   function toast(){
     var t=document.getElementById('mtlFsToast');
     if(!t){t=document.createElement('div');t.id='mtlFsToast';document.body.appendChild(t)}
@@ -693,20 +730,34 @@ render();
     t.style.display='block';
     clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500);
   }
-  function toggle(){
+  function enter(){
     var el=document.documentElement;
+    var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!rq){toast();return}
+    setWant(true);
+    try{var p=rq.call(el);if(p&&p.catch)p.catch(function(){toast()})}catch(e){toast()}
+  }
+  function toggle(){
     try{
       if(isFs()){
+        setWant(false);hidePill();
         var ex=document.exitFullscreen||document.webkitExitFullscreen;
         if(ex){var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}
-      }else{
-        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
-        if(!rq){toast();return}
-        var p2=rq.call(el);
-        if(p2&&p2.catch)p2.catch(function(){toast()});
-      }
+      }else enter();
     }catch(e){toast()}
   }
+  var pill=null;
+  function showPill(){
+    if(!pill){
+      pill=document.createElement('button');pill.id='mtlFsPill';pill.type='button';
+      pill.style.cssText='position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;border:1px solid rgba(45,212,191,.7);background:rgba(10,16,40,.94);color:#e6f4ff;border-radius:999px;padding:12px 22px;font-size:16px;font-weight:700;box-shadow:0 10px 36px rgba(0,0,0,.55);cursor:pointer;touch-action:manipulation';
+      pill.addEventListener('click',function(){hidePill();enter()});
+      document.body.appendChild(pill);
+    }
+    pill.textContent=lang()==='en'?'\u26f6 Tap to restore fullscreen':'\u26f6 \u70b9\u8fd9\u91cc\u6062\u590d\u5168\u5c4f';
+    pill.style.display='block';
+  }
+  function hidePill(){if(pill)pill.style.display='none'}
   var btns=[];
   ['fsBtn','cropFsBtn'].forEach(function(id){var b=document.getElementById(id);if(b)btns.push(b)});
   if(!btns.length){
@@ -722,11 +773,33 @@ render();
       b.setAttribute('aria-label',b.title);
     });
   }
+  function onFsChange(){
+    paint();
+    if(isFs())hidePill();
+    else if(wantFs())showPill(); /* 被系统踢出：给一键恢复 */
+    if(window.__mtlOnFsChange)try{window.__mtlOnFsChange()}catch(e){}
+  }
   btns.forEach(function(b){b.addEventListener('click',function(){toggle();setTimeout(paint,300)})});
-  document.addEventListener('fullscreenchange',paint);
-  document.addEventListener('webkitfullscreenchange',paint);
+  document.addEventListener('fullscreenchange',onFsChange);
+  document.addEventListener('webkitfullscreenchange',onFsChange);
   paint();
+  if(wantFs()&&!isFs())showPill(); /* 刷新/返回后仍想全屏：提示恢复 */
   window.__mtlFsToggle=toggle;
+})();
+</script>
+<script>
+/* 防整页选中：长按/拖动不选文本（输入框除外） */
+(function(){
+  function inField(e){ return e.target && e.target.closest && e.target.closest('input,textarea'); }
+  document.addEventListener('selectstart', function(e){ if(!inField(e)) e.preventDefault(); });
+  document.addEventListener('contextmenu', function(e){ if(!inField(e)) e.preventDefault(); });
+  document.addEventListener('selectionchange', function(){
+    var s = window.getSelection();
+    if(!s || s.isCollapsed || !s.rangeCount) return;
+    var a = document.activeElement;
+    if(a && (a.tagName==='INPUT' || a.tagName==='TEXTAREA')) return;
+    s.removeAllRanges();
+  });
 })();
 </script>
 </body>

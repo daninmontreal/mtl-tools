@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>✏️ 习题书写 / Worksheet</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  ::selection { background: transparent; }
+  input::selection, textarea::selection { background: rgba(56,189,248,.45); }
+  body { margin: 0; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; min-height: 100vh; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
     radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
   main { max-width: 860px; margin: 0 auto; padding: 14px 12px 12px; } /* dock 浮在工作区上，不预留底部空间 */
@@ -90,7 +94,7 @@
   .sep { flex: 1; }
   .pageinfo { font-size: 14px; color: rgba(230,244,255,.8); min-width: 64px; text-align: center; }
   body.locked #stageWrap { overflow: hidden; } /* 锁定：PDF 不能滚动/缩放，只能书写 */
-  #stageWrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 10px;
+  #stageWrap { overflow: auto; touch-action: none; border-radius: 10px;
     height: calc(100vh - 67px);
     height: calc(100dvh - 67px); overscroll-behavior: contain; }
   #stage { overscroll-behavior: none; padding: 2px 0 84px; }
@@ -144,7 +148,7 @@
     inset: 0; width: auto; height: auto; transform: none; border: 0; border-radius: 10px;
     background: transparent; box-shadow: none; }
   body.collapse-pdf #boardTab, body.collapse-board #pdfTab { display: none; }
-  #boardWrap { display: none; position: relative; width: 100%;
+  #boardWrap { display: none; position: relative; touch-action: none; width: 100%;
     height: calc(100vh - 67px);
     height: calc(100dvh - 67px); background: #fff; border-radius: 10px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4); overflow: hidden;
@@ -218,7 +222,7 @@
     color: #06202b; background: linear-gradient(90deg,#2dd4bf,#38bdf8); cursor: pointer; }
   #cropRect { position: absolute; border: 2px dashed #2dd4bf; background: rgba(45,212,191,.15);
     border-radius: 4px; display: none; pointer-events: none; }
-  #cropOverlay { position: fixed; inset: 0; z-index: 41; display: none; flex-direction: column;
+  #cropOverlay { position: fixed; inset: 0; z-index: 41; display: none; flex-direction: column; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     background: #0b1026; touch-action: none; overscroll-behavior: none; }
   #cropOverlay.on { display: flex; }
   #cropBar { position: absolute; left: 50%; transform: translateX(-50%);
@@ -229,12 +233,11 @@
     border-radius: 999px; padding: 7px 10px; box-shadow: 0 12px 36px rgba(0,0,0,.55);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     pointer-events: none; } /* 容器穿透：dock 间隙落笔不死 */
-  #cropBar button, #cropBar select { pointer-events: auto; }
+  #cropBar button { pointer-events: auto; }
   #cropSheets { flex: 0 0 auto; height: 38px; max-width: 132px; padding: 0 8px;
     border: 1px solid rgba(45,212,191,.55); background: rgba(45,212,191,.14); color: #e6f4ff;
     border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
-  #cropSheets option { color: #06202b; }
-  #cropBar::-webkit-scrollbar { display: none; }
+    #cropBar::-webkit-scrollbar { display: none; }
   #cropBar button { flex: 0 0 auto; height: 38px; min-width: 38px; padding: 0 10px;
     display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
     border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #e6f4ff;
@@ -253,6 +256,14 @@
   #cropBoardWrap.bg-mi { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath d='M1 0V96M0 1H96' stroke='rgba(200,45,45,0.55)' stroke-width='2'/%3E%3Cpath d='M48 2V94M2 48H94M2 2L94 94M94 2L2 94' stroke='rgba(200,45,45,0.35)' stroke-width='1.5' stroke-dasharray='6 6'/%3E%3C/svg%3E"); background-size: 60px 60px; }
   #cropCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none;
     cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.armDanger { outline: 2px solid #f87171 !important; background: rgba(220,38,38,.35) !important; }
+  #pagePad { min-width: 0; padding: 10px; }
+  #pagePad .padDisp { text-align: center; font-size: 20px; font-weight: 700; color: #fff; padding: 2px 0 8px; min-height: 30px; }
+  #pagePad .padGrid { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; }
+  #pagePad .padGrid button { width: 52px; height: 44px; justify-content: center; font-size: 17px;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); border-radius: 12px; }
+  #pagePad .padGrid button.go { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 800; }
+  #cropSheetsPop { min-width: 150px; }
 </style>
 </head>
 <body>
@@ -273,7 +284,7 @@
     <button id="lockBtn">🔓</button>
     <span class="vsep vsep-pdf"></span>
     <button id="prevBtn" class="pgbtn">‹</button>
-    <input id="pageInput" type="number" inputmode="numeric" min="1" value="1">
+    <input id="pageInput" type="text" readonly value="1">
     <span id="pageTotal">/ –</span>
     <button id="nextBtn" class="pgbtn">›</button>
     <span class="vsep"></span>
@@ -325,7 +336,7 @@
   <div id="cropOverlay">
     <div id="cropBoardWrap"><canvas id="cropCanvas"></canvas></div>
     <div id="cropBar">
-      <select id="cropSheets" aria-label="Question"></select>
+      <button id="cropSheets" aria-label="Question"></button>
       <button id="cropAddBtn">＋✂️</button>
       <button id="cropPenBtn">✏️</button>
       <button id="cropEraserBtn">🧽</button>
@@ -347,6 +358,11 @@
       <button class="cdot" data-c="#059669" style="background:#059669" aria-label="green"></button>
     </div>
   </div>
+  <div class="dockMenu" id="pagePad">
+    <div class="padDisp" id="pagePadDisp"></div>
+    <div class="padGrid" id="pagePadGrid"></div>
+  </div>
+  <div class="dockMenu" id="cropSheetsPop"></div>
   <div id="status"></div>
   <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none">
 </main>
@@ -356,17 +372,18 @@ var I18N = {
   zh: { back: '‹ 返回', title: '✏️ 习题书写', pen: '✏️ 笔', eraser: '🧽 橡皮', move: '✋ 移动', board: '🧮 白板', swap: '⇄ 左右互换', boardLabel: '🧮 白板 · 解题过程', wbClear: '清空草纸', confirmWbClear: '清空这张草纸？', wbBg: '背景', bgNames: ['点阵', '纯白', '横线', 'Séyès 三线格', '田字格', '米字格'], wbHome: '回到原点', wbPrint: '打印/导出草纸', wbEmpty: '草纸是空的，先写点东西再打印', undo: '↩ 撤销',
     clear: '清空本页', empty: '选择一个 PDF 习题文件，打开后直接在页面上书写',
     pick: '📂 选择 PDF 文件', loading: '加载中…', fail: 'PDF 加载失败，请确认文件存在',
-    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', cropObjHint: '✋ 拖动题目移动，拖右下角缩放', cropPick: '选择题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动', more: '更多', color: '颜色（点按切换，长按选色）', lockShort: '锁定', unlockShort: '解锁' },
+    saved: '笔迹已自动保存', confirmClear: '清空这一页的笔迹？', prevPage: '上一页', nextPage: '下一页', pageNum: '页码，回车跳转', dockHide: '收起工具栏', dockShow: '打开工具栏', wbUndo: '撤销草纸', boardOnly: '🧮 纯白板', lock: '锁定（不能移动/缩放，只能书写）', unlock: '解锁', hidePdf: '隐藏题目', showPdf: '显示题目', hideBoard: '隐藏草纸', showBoard: '显示草纸', nextDoc: '下一个文档', crop: '✂️ 框选题（全屏草纸）', cropHint: '在题目上拖动框选一道题', cropCancel: '取消', cropAdd: '再框一题', cropDel: '删除这张草纸', confirmCropDel: '删除这张框选题草纸？', cropQ: '题', cropTooSmall: '框太小了，重新框选', cropClose: '关闭，回到题目', cropObjHint: '✋ 拖动题目移动，拖右下角缩放', cropPick: '选择题目', lockedMove: '🔒 已锁定，点 🔓 解锁后才能移动', more: '更多', color: '颜色（点按切换，长按选色）', lockShort: '锁定', unlockShort: '解锁', confirmAgain: '⚠️ 再点一次确认（不会退出全屏）', go: '跳转' },
   en: { back: '‹ Back', title: '✏️ Worksheet', pen: '✏️ Pen', eraser: '🧽 Eraser', move: '✋ Move', board: '🧮 Board', swap: '⇄ Swap sides', boardLabel: '🧮 Whiteboard', wbClear: 'Clear sheet', confirmWbClear: 'Clear this sheet?', wbBg: 'Background', bgNames: ['Dots', 'White', 'Lines', 'Séyès ruling', 'Tian grid', 'Mi grid'], wbHome: 'Reset view', wbPrint: 'Print / export sheet', wbEmpty: 'The sheet is empty — write something first', undo: '↩ Undo',
     clear: 'Clear page', empty: 'Pick a PDF worksheet, then write right on the page',
     pick: '📂 Choose PDF file', loading: 'Loading…', fail: 'Could not load the PDF — check the file exists',
-    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', cropObjHint: '✋ Drag the question to move, corner to resize', cropPick: 'Choose question', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving', more: 'More', color: 'Color (tap to cycle, hold to pick)', lockShort: 'Lock', unlockShort: 'Unlock' }
+    saved: 'Handwriting saved automatically', confirmClear: 'Clear handwriting on this page?', prevPage: 'Previous page', nextPage: 'Next page', pageNum: 'Page number, Enter to jump', dockHide: 'Hide toolbar', dockShow: 'Show toolbar', wbUndo: 'Undo sheet', boardOnly: '🧮 Whiteboard', lock: 'Lock (no move/zoom, writing only)', unlock: 'Unlock', hidePdf: 'Hide worksheet', showPdf: 'Show worksheet', hideBoard: 'Hide board', showBoard: 'Show board', nextDoc: 'Next document', crop: '✂️ Crop a question (fullscreen scratch)', cropHint: 'Drag on the page to frame one question', cropCancel: 'Cancel', cropAdd: 'Crop another', cropDel: 'Delete this sheet', confirmCropDel: 'Delete this cropped-question sheet?', cropQ: 'Q', cropTooSmall: 'Frame too small — try again', cropClose: 'Close, back to worksheet', cropObjHint: '✋ Drag the question to move, corner to resize', cropPick: 'Choose question', lockedMove: '🔒 Locked — tap 🔓 to unlock before moving', more: 'More', color: 'Color (tap to cycle, hold to pick)', lockShort: 'Lock', unlockShort: 'Unlock', confirmAgain: '⚠️ Tap again to confirm', go: 'Go' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
 var locked = false; // 锁定模式：PDF/白板不能移动缩放，只能书写；不持久化，刷新默认解锁防孩子卡住
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
+/* pdf.js CDN 加载失败不能拖死整页（白板/书写与 PDF 无关）：守卫后再用 */
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 var pdfDoc = null, pageNum = 1, zoom = 1, fileKey = '', boardOnly = false;
@@ -421,49 +438,45 @@ function isPalmTouch(e) {
    跳过（pointer 路径已起笔）；touchstart 先到 -> 兜底起笔，之后到达的
    pointerdown(touch) 因兜底进行中被忽略。双指：第二指 touchstart 合成
    第二个 down，走原有手势逻辑（取消刚起笔 -> 捏合/平移），不破手势 */
-var lastPtrTouchAt = { stage: -1e9, board: -1e9, crop: -1e9, cropSel: -1e9 };
-var fbTouch = { stage: {}, board: {}, crop: {}, cropSel: {} }; // 兜底进行中的合成 id -> 落指时间戳
-function fbCount(surface) { return Object.keys(fbTouch[surface]).length; }
-function pruneFb(surface, maxAge) { // touchend 丢失的兜底残留过期清掉，否则 ptrTouchGate 会永久吞掉真实 pointer touch
-  var now = performance.now();
-  Object.keys(fbTouch[surface]).forEach(function (k) {
-    if (now - fbTouch[surface][k] > maxAge) delete fbTouch[surface][k];
-  });
-}
-function ptrTouchGate(surface, e) { // true = 兜底已在驱动，忽略这个 pointer touch
-  if (e.pointerType !== 'touch' || e.synthetic) return false;
-  lastPtrTouchAt[surface] = performance.now();
-  pruneFb(surface, 20000);
-  return fbCount(surface) > 0;
-}
+/* 统一输入分工（2026-12-16 重构，替代旧的 pointer/touch 双路去重）：
+   手指只走原生 TouchEvents，Apple Pencil / 鼠标只走 PointerEvents，
+   pointerType==='touch' 的 pointer 事件一律忽略——两条路永不重复、
+   没有 50ms 竞态、没有兜底残留吞掉真实触摸的问题（formulas 草纸同款分工）。
+   手掌（pen 落笔中/抬笔 800ms 内）的 touch 只 preventDefault 防滚动，
+   不记录、不派发。书写面 touch-action:none，浏览器不抢滚动/缩放，
+   不会中途 pointercancel 把笔画掐断 */
+var touchIds = { stage: {}, board: {}, crop: {}, cropSel: {} };
+function isTouchPointer(e) { return e.pointerType === 'touch' && !e.synthetic; }
 function synthTouch(t) {
   return { clientX: t.clientX, clientY: t.clientY, pointerId: 'fb' + t.identifier,
            pointerType: 'touch', button: 0, pressure: 0, target: t.target,
            synthetic: true, preventDefault: function () {} };
 }
-function attachTouchFallback(el, surface, downFn, moveFn, upFn) {
+function attachTouch(el, surface, downFn, moveFn, upFn) {
   el.addEventListener('touchstart', function (e) {
     e.preventDefault();
-    if (!fbCount(surface) && performance.now() - lastPtrTouchAt[surface] < 50) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
-      fbTouch[surface]['fb' + t.identifier] = performance.now();
+      if (penBusy() || performance.now() - lastPenAt < 800) continue; // 手掌
+      touchIds[surface]['fb' + t.identifier] = performance.now();
       downFn(synthTouch(t));
     }
   }, { passive: false });
   el.addEventListener('touchmove', function (e) {
     e.preventDefault();
-    if (!fbCount(surface)) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
-      if (fbTouch[surface]['fb' + t.identifier]) { fbTouch[surface]['fb' + t.identifier] = performance.now(); moveFn(synthTouch(t)); }
+      if (touchIds[surface]['fb' + t.identifier]) {
+        touchIds[surface]['fb' + t.identifier] = performance.now();
+        moveFn(synthTouch(t));
+      }
     }
   }, { passive: false });
   function end(e) {
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i], id = 'fb' + t.identifier;
-      if (fbTouch[surface][id]) { delete fbTouch[surface][id]; upFn(synthTouch(t)); }
+      if (touchIds[surface][id]) { delete touchIds[surface][id]; upFn(synthTouch(t)); }
     }
   }
   el.addEventListener('touchend', end, { passive: false });
@@ -536,7 +549,7 @@ function cancelTouchWork() {
    另有巡检：指针 30 秒无 move/up 视为残留清掉，手势标志与指针表不一致
    （gesturing 却不足 2 个指针）直接复位 */
 function resetInputState() {
-  penActive = {}; fbTouch.stage = {}; fbTouch.board = {}; fbTouch.crop = {}; fbTouch.cropSel = {};
+  penActive = {}; touchIds.stage = {}; touchIds.board = {}; touchIds.crop = {}; touchIds.cropSel = {};
   if (typeof pointers !== 'undefined') pointers = {};
   gesturing = false; gMid = null; gIntent = null; moveLast = null;
   if (drawing) { drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
@@ -557,7 +570,6 @@ function pruneStalePointers(map, maxAge) { // 返回是否清过；at 为落指/
   return had;
 }
 setInterval(function () {
-  pruneFb('stage', 30000); pruneFb('board', 30000); pruneFb('crop', 30000); pruneFb('cropSel', 30000);
   if (typeof pointers !== 'undefined' && pruneStalePointers(pointers) && ptrList().length < 2) {
     gesturing = false; gMid = null; gIntent = null; moveLast = null;
   }
@@ -566,6 +578,16 @@ setInterval(function () {
   }
   if (gesturing && typeof pointers !== 'undefined' && ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; }
   if (wbGesturing && typeof wbPointers !== 'undefined' && wbPtrList().length < 2) { wbGesturing = false; wbG = null; }
+  if (typeof cropPointers !== 'undefined' && pruneStalePointers(cropPointers, 12000) && cropPtrList().length < 2) {
+    cropGesturing = false; cropG = null; cropPanning = false; cropPanLast = null; cropObjDrag = null; cropClearLong();
+  }
+  /* 孤儿笔画：drawing 却没有活跃指针 = 抬笔事件丢了，保存并复位，别卡死下一笔 */
+  if (drawing && typeof pointers !== 'undefined' && !ptrList().length) {
+    drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
+  if (typeof wbDrawing !== 'undefined' && wbDrawing && typeof wbPointers !== 'undefined' && !wbPtrList().length) {
+    wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
+  if (typeof cropDrawing !== 'undefined' && cropDrawing && typeof cropPointers !== 'undefined' && !cropPtrList().length) {
+    cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
 }, 5000);
 window.addEventListener('blur', resetInputState);
 document.addEventListener('visibilitychange', function () { if (document.hidden) resetInputState(); });
@@ -901,6 +923,7 @@ function openPdf(source, key, label) {
   $('emptyBox').style.display = 'none';
   $('status').textContent = I18N[LANG].loading;
   loadStrokes(); loadWb(); loadCrop();
+  if (!window.pdfjsLib) { $('status').textContent = I18N[LANG].fail; $('emptyBox').style.display = 'block'; return; }
   pdfjsLib.getDocument(source).promise.then(function (doc) {
     pdfDoc = doc;
     document.body.classList.add('has-pdf');
@@ -986,12 +1009,16 @@ function pageAtPoint(x, y) { // 按坐标找页，不靠 e.target：落点在页
   return best; // 间隙/边缘落笔归最近页，normPos 会把坐标钳到页内
 }
 function stagePointerDown(e) {
-  if (ptrTouchGate('stage', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
+  if (isTouchPointer(e)) return; // 手指走 TouchEvents，pointer 路径忽略
   if (!pdfDoc) return;
   e.preventDefault();
   if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
-  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); }
-  pruneStalePointers(pointers, 8000); // 8 秒没动静的旧指针多半是丢了抬指事件的残留
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork();
+    /* 一支 Pencil 不可能有两个活跃指针：旧指针必是丢了抬笔事件的残留，
+       全部清掉，否则新笔会被当成双指手势、整笔写不上 */
+    if (drawing) { drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
+    pointers = {}; gesturing = false; gMid = null; gIntent = null; moveLast = null; }
+  pruneStalePointers(pointers, 2500); // 2.5 秒没动静的旧指针多半是丢了抬指事件的残留
   if (gesturing && ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; } // 标志与指针表不一致：自愈
   try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType, at: performance.now() };
@@ -1009,7 +1036,7 @@ function stagePointerDown(e) {
     return;
   }
   if (list.length > 2 || gesturing) return;
-  if (moveMode) { moveLast = { x: e.clientX, y: e.clientY }; return; }
+  if (moveMode && e.pointerType !== 'pen') { moveLast = { x: e.clientX, y: e.clientY }; return; } // 笔永远书写，移动模式只管手指/鼠标
   drawPage = pageAtPoint(e.clientX, e.clientY);
   if (!drawPage) return;
   var num = drawPage.num;
@@ -1085,7 +1112,7 @@ stageEl.addEventListener('pointerdown', stagePointerDown);
 stageEl.addEventListener('pointermove', stagePointerMove);
 stageEl.addEventListener('pointerup', endStroke);
 stageEl.addEventListener('pointercancel', endStroke);
-attachTouchFallback(stageEl, 'stage', stagePointerDown, stagePointerMove, endStroke);
+attachTouch(stageEl, 'stage', stagePointerDown, stagePointerMove, endStroke);
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 /* 桌面：普通滚轮原生滚动（侧边滚动条），Ctrl+滚轮绕光标缩放 */
 $('stageWrap').addEventListener('wheel', function (e) {
@@ -1281,14 +1308,16 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
   return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
 function wbPointerDown(e) {
-  if (ptrTouchGate('board', e)) return; // touch 兜底已起笔，pointer 重复到达忽略
+  if (isTouchPointer(e)) return;
   e.preventDefault();
   if (!pdfDoc && !boardOnly) return;
   if (!ensureBoardSized()) return; // 画布还没真实尺寸：不起笔，免得存进除零的坏坐标
   if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
-  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); } // 先取消手掌笔画（还在旧草纸上）
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); // 先取消手掌笔画（还在旧草纸上）
+    if (wbDrawing) { wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
+    wbPointers = {}; wbGesturing = false; wbG = null; wbPanning = false; wbPanLast = null; }
   flushBoardSwitch(); // 落笔前确保白板已切到当前页草纸
-  pruneStalePointers(wbPointers, 8000); // 8 秒没动静的旧指针多半是丢了抬指事件的残留
+  pruneStalePointers(wbPointers, 2500);
   if (wbGesturing && wbPtrList().length < 2) { wbGesturing = false; wbG = null; } // 标志与指针表不一致：自愈
   try { wbCv.setPointerCapture(e.pointerId); } catch (err) {}
   wbPointers[e.pointerId] = wbLocal(e);
@@ -1309,7 +1338,7 @@ function wbPointerDown(e) {
   }
   if (list.length > 2 || wbGesturing) return;
   if (locked && (wbSpace || e.button === 1)) { delete wbPointers[e.pointerId]; return; } // 锁定：空格/中键不平移也不误写
-  if (!locked && (moveMode || wbSpace || e.button === 1)) { wbPanning = true; wbPanLast = wbLocal(e); return; }
+  if (!locked && ((moveMode && e.pointerType !== 'pen') || wbSpace || e.button === 1)) { wbPanning = true; wbPanLast = wbLocal(e); return; } // 笔永远书写
   wbDrawing = true;
   wbPress = erase ? null : rawPress(e);
   wbStroke = { c: color, w: erase ? 40 : 4, e: erase, pts: [withPress(wbPos(e), wbPress)] };
@@ -1384,7 +1413,7 @@ wbCv.addEventListener('pointerdown', wbPointerDown);
 wbCv.addEventListener('pointermove', wbPointerMove);
 wbCv.addEventListener('pointerup', wbEnd);
 wbCv.addEventListener('pointercancel', wbEnd);
-attachTouchFallback(wbCv, 'board', wbPointerDown, wbPointerMove, wbEnd);
+attachTouch(wbCv, 'board', wbPointerDown, wbPointerMove, wbEnd);
 wbCv.addEventListener('wheel', function (e) {
   if (locked) { e.preventDefault(); return; }
   if (!pdfDoc && !boardOnly) return;
@@ -1551,10 +1580,19 @@ $('wbPrintBtn').onclick = function () {
   win.document.close();
 };
 $('wbClearBtn').onclick = function () {
-  if (!confirm(I18N[LANG].confirmWbClear)) return;
+  if (!armOnce(this)) return;
   wbPage().strokes = []; redrawBoard(); saveWb(); // 清空笔迹，视图不动
 };
 
+/* 原生 confirm() 在 iPad Safari 全屏下会把页面踢出全屏，改两段点按确认 */
+function armOnce(btn) {
+  var now = Date.now();
+  if (btn._arm && now - btn._arm < 2500) { btn._arm = 0; btn.classList.remove('armDanger'); return true; }
+  btn._arm = now; btn.classList.add('armDanger');
+  $('status').textContent = I18N[LANG].confirmAgain;
+  setTimeout(function () { btn.classList.remove('armDanger'); }, 2600);
+  return false;
+}
 function setMode(m) {
   if (locked && m === 'move') { m = 'pen'; $('status').textContent = I18N[LANG].lockedMove; } // 锁定下不能进移动模式，给明确反馈免得以为按钮坏了
   moveMode = m === 'move'; erase = m === 'erase';
@@ -1583,7 +1621,7 @@ $('undoBtn').onclick = function () {
 }; // 当前页
 $('clearBtn').onclick = function () {
   if (boardOnly) { $('wbClearBtn').onclick(); return; }
-  if (!confirm(I18N[LANG].confirmClear)) return;
+  if (!armOnce(this)) return;
   strokesByPage[pageNum] = []; redrawStrokes(); saveStrokes();
 };
 /* dock 按钮可靠点按：iPad 上 dock 是横向滚动容器，手指落点稍有滑动
@@ -1643,7 +1681,7 @@ attachDockTap($('colorPop')); attachDockTap($('cropColorPop'));
 /* 简洁 dock 的 ⋯ 菜单与颜色选色盘：浮层贴着锚点按钮开（dock 在下半屏向上弹，
    窄屏 dock 在交界处时向下弹），点菜单项/点外面/Esc 关闭。
    菜单按钮走同一套三路点按（attachDockTap），iPad 上点得上 */
-var POPS = ['moreMenu', 'cropMoreMenu', 'colorPop', 'cropColorPop'];
+var POPS = ['moreMenu', 'cropMoreMenu', 'colorPop', 'cropColorPop', 'pagePad', 'cropSheetsPop'];
 function closePops(except) {
   POPS.forEach(function (id) { if (id !== except) $(id).classList.remove('open'); });
 }
@@ -1666,12 +1704,14 @@ $('moreBgBtn').onclick = function () { $('wbBgBtn').click(); };
 $('morePrintBtn').onclick = function () { $('wbPrintBtn').click(); };
 ['moreMenu', 'cropMoreMenu'].forEach(function (id) {
   $(id).addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('button')) closePops();
+    var b = e.target.closest && e.target.closest('button');
+    if (b && b._arm && Date.now() - b._arm < 2500) return; // 已武装等确认：菜单别关
+    if (b) closePops();
   });
 });
 document.addEventListener('pointerdown', function (e) {
   if (!e.target.closest) return;
-  if (e.target.closest('.dockMenu, .colorPop, #moreBtn, #cropMoreBtn, #colorBtn, #cropColorBtn')) return;
+  if (e.target.closest('.dockMenu, .colorPop, #moreBtn, #cropMoreBtn, #colorBtn, #cropColorBtn, #pageInput, #cropSheets')) return;
   closePops();
 }, true);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(); });
@@ -1831,10 +1871,35 @@ function setLock(on) {
 $('lockBtn').onclick = function () { setLock(!locked); };
 $('prevBtn').onclick = function () { goToPage(pageNum - 1, true); };
 $('nextBtn').onclick = function () { goToPage(pageNum + 1, true); };
-$('pageInput').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') { goToPage(parseInt(this.value, 10) || pageNum, false); this.blur(); }
+/* 页码用自绘小键盘：原生键盘在 iPad 全屏下会退出/挤压全屏 */
+var pagePadVal = '';
+function renderPagePad() {
+  $('pagePadDisp').textContent = (pagePadVal || pageNum) + ' / ' + (pdfDoc ? pdfDoc.numPages : '–');
+}
+(function buildPagePad() {
+  var grid = $('pagePadGrid');
+  ['1','2','3','4','5','6','7','8','9','⌫','0','go'].forEach(function (k) {
+    var b = document.createElement('button');
+    b.textContent = k === 'go' ? '↵' : k;
+    if (k === 'go') b.className = 'go';
+    b.onclick = function () {
+      if (k === '⌫') pagePadVal = pagePadVal.slice(0, -1);
+      else if (k === 'go') {
+        var n = parseInt(pagePadVal, 10);
+        closePops(); pagePadVal = '';
+        if (n) goToPage(n, false);
+        return;
+      } else if (pagePadVal.length < 4) pagePadVal += k;
+      renderPagePad();
+    };
+    grid.appendChild(b);
+  });
+})();
+$('pageInput').addEventListener('click', function () {
+  if (!pdfDoc) return;
+  pagePadVal = ''; renderPagePad();
+  togglePop('pagePad', $('pageInput'));
 });
-$('pageInput').addEventListener('blur', updatePageBar);
 var resizeTimer = null;
 window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
@@ -1929,11 +1994,11 @@ function cropPageAt(x, y) { // 点落在哪页；不在页上取垂直最近的�
   return best;
 }
 function cropSelDown(e) {
-  if (ptrTouchGate('cropSel', e)) return;
+  if (isTouchPointer(e)) return;
   if (e.target === $('cropSelCancel')) return;
   e.preventDefault();
   if (isPalmTouch(e)) return;
-  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); }
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); cropSelPtr = null; }
   if (cropSelPtr) return;
   var pg = cropPageAt(e.clientX, e.clientY);
   if (!pg) return;
@@ -1990,22 +2055,27 @@ $('cropSel').addEventListener('pointerdown', cropSelDown);
 $('cropSel').addEventListener('pointermove', cropSelMove);
 $('cropSel').addEventListener('pointerup', cropSelEnd);
 $('cropSel').addEventListener('pointercancel', cropSelEnd);
-attachTouchFallback($('cropSel'), 'cropSel', cropSelDown, cropSelMove, cropSelEnd);
+attachTouch($('cropSel'), 'cropSel', cropSelDown, cropSelMove, cropSelEnd);
 
 /* ---- 全屏草纸 ---- */
-function renderCropSheets() { // 底部下拉：题多也不占地方，● = 有笔迹
-  var sel = $('cropSheets'); sel.innerHTML = '';
-  sel.title = I18N[LANG].cropPick; sel.setAttribute('aria-label', I18N[LANG].cropPick);
-  var d = cropByPage[cropPage]; if (!d) return;
+function renderCropSheets() { // 底部按钮+自绘列表选 题N，● = 有笔迹（原生 select 会踢出全屏）
+  var btn = $('cropSheets');
+  btn.title = I18N[LANG].cropPick; btn.setAttribute('aria-label', I18N[LANG].cropPick);
+  var d = cropByPage[cropPage]; if (!d) { btn.textContent = ''; return; }
+  var cur = 0;
+  d.sheets.forEach(function (sh, i) { if (sh.id === cropSheetId) cur = i; });
+  var sh0 = d.sheets[cur];
+  btn.textContent = I18N[LANG].cropQ + (cur + 1) + (sh0 && sh0.strokes && sh0.strokes.length ? ' ●' : '') + ' ▾';
+  var pop = $('cropSheetsPop'); pop.innerHTML = '';
   d.sheets.forEach(function (sh, i) {
-    var op = document.createElement('option');
-    op.value = sh.id;
-    op.textContent = I18N[LANG].cropQ + (i + 1) + (sh.strokes && sh.strokes.length ? ' ●' : '');
-    sel.appendChild(op);
+    var b = document.createElement('button');
+    b.innerHTML = '<span class="mi">' + (sh.id === cropSheetId ? '✓' : '') + '</span><span class="ml">' +
+      I18N[LANG].cropQ + (i + 1) + (sh.strokes && sh.strokes.length ? ' ●' : '') + '</span>';
+    b.onclick = function () { closePops(); switchCropSheet(sh.id); };
+    pop.appendChild(b);
   });
-  sel.value = cropSheetId;
 }
-$('cropSheets').onchange = function () { switchCropSheet(this.value); this.blur(); };
+$('cropSheets').onclick = function () { togglePop('cropSheetsPop', $('cropSheets')); };
 function switchCropSheet(id) {
   var d = cropPageData(cropPage);
   cropSheetId = id; d.cur = id;
@@ -2051,7 +2121,7 @@ $('cropAddBtn').onclick = function () {
 };
 $('cropDelBtn').onclick = function () {
   var d = cropPageData(cropPage);
-  if (!confirm(I18N[LANG].confirmCropDel)) return;
+  if (!armOnce(this)) return;
   var i = d.sheets.findIndex(function (sh) { return sh.id === cropSheetId; });
   if (i >= 0) { delete cropImgCache[d.sheets[i].id]; d.sheets.splice(i, 1); }
   if (!d.sheets.length) { d.cur = null; saveCrop(); closeCrop(); return; }
@@ -2196,7 +2266,7 @@ $('cropUndoBtn').onclick = function () {
   redrawCrop(); renderCropSheets(); saveCrop();
 };
 $('cropClearBtn').onclick = function () {
-  if (!confirm(I18N[LANG].confirmWbClear)) return;
+  if (!armOnce(this)) return;
   var sh = cropSheet(); if (sh) sh.strokes = [];
   redrawCrop(); renderCropSheets(); saveCrop();
 };
@@ -2237,13 +2307,16 @@ function cropSegment(st, p0, p1) {
   ctx.globalCompositeOperation = 'source-over';
 }
 function cropDown(e) {
-  if (ptrTouchGate('crop', e)) return;
+  if (isTouchPointer(e)) return;
   e.preventDefault();
   if (!cropOpen || !cropSheet()) return;
   if (!cropCssW) { sizeCrop(); if (!cropCssW) return; }
   if (isPalmTouch(e)) return;
-  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); }
-  pruneStalePointers(cropPointers, 8000);
+  if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork();
+    if (cropDrawing) { cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
+    cropPointers = {}; cropGesturing = false; cropG = null; cropPanning = false; cropPanLast = null;
+    cropObjDrag = null; cropClearLong(); }
+  pruneStalePointers(cropPointers, 2500);
   if (cropGesturing && cropPtrList().length < 2) { cropGesturing = false; cropG = null; }
   try { cropCv.setPointerCapture(e.pointerId); } catch (err) {}
   cropPointers[e.pointerId] = cropLocal(e);
@@ -2270,7 +2343,7 @@ function cropDown(e) {
                     orig: { x: obj0.x, y: obj0.y, w: obj0.w, h: obj0.h } };
     return;
   }
-  if (!locked && cropMode === 'move' && !wbSpace && e.button !== 1 && cropObjHit(wp0)) {
+  if (!locked && cropMode === 'move' && e.pointerType !== 'pen' && !wbSpace && e.button !== 1 && cropObjHit(wp0)) { // 笔落题目上是书写不是拖动
     cropObjSel = true;
     $('status').textContent = I18N[LANG].cropObjHint;
     cropObjDrag = { type: 'move', id: e.pointerId, sx: wp0[0], sy: wp0[1],
@@ -2279,7 +2352,7 @@ function cropDown(e) {
     return;
   }
   if (cropMode === 'move' && !cropObjHit(wp0) && cropObjSel) { cropObjSel = false; redrawCrop(); }
-  if (!locked && (cropMode === 'move' || wbSpace || e.button === 1)) {
+  if (!locked && ((cropMode === 'move' && e.pointerType !== 'pen') || wbSpace || e.button === 1)) { // 笔永远书写
     cropPanning = true; cropPanLast = cropLocal(e); return;
   }
   if (locked && (wbSpace || e.button === 1)) { delete cropPointers[e.pointerId]; return; }
@@ -2395,7 +2468,7 @@ cropCv.addEventListener('pointerdown', cropDown);
 cropCv.addEventListener('pointermove', cropMove);
 cropCv.addEventListener('pointerup', cropEnd);
 cropCv.addEventListener('pointercancel', cropEnd);
-attachTouchFallback(cropCv, 'crop', cropDown, cropMove, cropEnd);
+attachTouch(cropCv, 'crop', cropDown, cropMove, cropEnd);
 cropCv.addEventListener('wheel', function (e) {
   if (locked || !cropOpen) { e.preventDefault(); return; }
   e.preventDefault();
@@ -2416,6 +2489,10 @@ window.addEventListener('pageshow', function (e) {
 });
 
 
+window.__mtlOnFsChange = function () { // 全屏进出：清输入残留+坐标缓存，立即重排
+  resetInputState(); wbRect = null; cropRectCache = null;
+  window.dispatchEvent(new Event('resize'));
+};
 applyLang();
 var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
 var qs = new URLSearchParams(location.search);
@@ -2455,7 +2532,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 <style>
 /* study 页：全屏钮放顶栏内（语言切换左侧），不压页面右上角书写区 */
 .ptitle{max-width:calc(100% - 240px)}
-#mtlFsBtn{position:fixed;right:calc(116px + env(safe-area-inset-right));top:calc(9px + env(safe-area-inset-top));z-index:35;width:36px;height:36px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+#mtlFsBtn{position:fixed;right:calc(116px + env(safe-area-inset-right));top:calc(9px + env(safe-area-inset-top));z-index:60;width:36px;height:36px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
 #mtlFsBtn:active{transform:scale(.94)}
 #mtlFsToast{pointer-events:none;position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 </style>
@@ -2463,6 +2540,11 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 (function(){
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  /* 全屏意图记忆：系统手势/原生弹窗把页面踢出全屏后，浏览器不许自动重进
+     （必须用户手势），就弹一个醒目的「恢复全屏」钮，点一下即回。
+     主动点全屏钮退出则不弹 */
+  function wantFs(){try{return sessionStorage.getItem('mtlWantFs')==='1'}catch(e){return false}}
+  function setWant(v){try{v?sessionStorage.setItem('mtlWantFs','1'):sessionStorage.removeItem('mtlWantFs')}catch(e){}}
   function toast(){
     var t=document.getElementById('mtlFsToast');
     if(!t){t=document.createElement('div');t.id='mtlFsToast';document.body.appendChild(t)}
@@ -2472,20 +2554,34 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
     t.style.display='block';
     clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500);
   }
-  function toggle(){
+  function enter(){
     var el=document.documentElement;
+    var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!rq){toast();return}
+    setWant(true);
+    try{var p=rq.call(el);if(p&&p.catch)p.catch(function(){toast()})}catch(e){toast()}
+  }
+  function toggle(){
     try{
       if(isFs()){
+        setWant(false);hidePill();
         var ex=document.exitFullscreen||document.webkitExitFullscreen;
         if(ex){var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}
-      }else{
-        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
-        if(!rq){toast();return}
-        var p2=rq.call(el);
-        if(p2&&p2.catch)p2.catch(function(){toast()});
-      }
+      }else enter();
     }catch(e){toast()}
   }
+  var pill=null;
+  function showPill(){
+    if(!pill){
+      pill=document.createElement('button');pill.id='mtlFsPill';pill.type='button';
+      pill.style.cssText='position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;border:1px solid rgba(45,212,191,.7);background:rgba(10,16,40,.94);color:#e6f4ff;border-radius:999px;padding:12px 22px;font-size:16px;font-weight:700;box-shadow:0 10px 36px rgba(0,0,0,.55);cursor:pointer;touch-action:manipulation';
+      pill.addEventListener('click',function(){hidePill();enter()});
+      document.body.appendChild(pill);
+    }
+    pill.textContent=lang()==='en'?'\u26f6 Tap to restore fullscreen':'\u26f6 \u70b9\u8fd9\u91cc\u6062\u590d\u5168\u5c4f';
+    pill.style.display='block';
+  }
+  function hidePill(){if(pill)pill.style.display='none'}
   var btns=[];
   ['fsBtn','cropFsBtn'].forEach(function(id){var b=document.getElementById(id);if(b)btns.push(b)});
   if(!btns.length){
@@ -2501,11 +2597,33 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
       b.setAttribute('aria-label',b.title);
     });
   }
+  function onFsChange(){
+    paint();
+    if(isFs())hidePill();
+    else if(wantFs())showPill(); /* 被系统踢出：给一键恢复 */
+    if(window.__mtlOnFsChange)try{window.__mtlOnFsChange()}catch(e){}
+  }
   btns.forEach(function(b){b.addEventListener('click',function(){toggle();setTimeout(paint,300)})});
-  document.addEventListener('fullscreenchange',paint);
-  document.addEventListener('webkitfullscreenchange',paint);
+  document.addEventListener('fullscreenchange',onFsChange);
+  document.addEventListener('webkitfullscreenchange',onFsChange);
   paint();
+  if(wantFs()&&!isFs())showPill(); /* 刷新/返回后仍想全屏：提示恢复 */
   window.__mtlFsToggle=toggle;
+})();
+</script>
+<script>
+/* 防整页选中：长按/拖动不选文本（输入框除外） */
+(function(){
+  function inField(e){ return e.target && e.target.closest && e.target.closest('input,textarea'); }
+  document.addEventListener('selectstart', function(e){ if(!inField(e)) e.preventDefault(); });
+  document.addEventListener('contextmenu', function(e){ if(!inField(e)) e.preventDefault(); });
+  document.addEventListener('selectionchange', function(){
+    var s = window.getSelection();
+    if(!s || s.isCollapsed || !s.rangeCount) return;
+    var a = document.activeElement;
+    if(a && (a.tagName==='INPUT' || a.tagName==='TEXTAREA')) return;
+    s.removeAllRanges();
+  });
 })();
 </script>
 </body>
