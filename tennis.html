@@ -79,7 +79,7 @@
   .badge { flex: 0 0 auto; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 5px;
     color: #fff; font-size: 12px; font-weight: 700; align-self: center; }
   .badge.W { background: #2e9e5b; } .badge.L { background: #cf4d4d; } .badge.N { background: rgba(255,255,255,.28); }
-  .match .opp { font-weight: 600; cursor: pointer; color: #5eead4; }
+  .match .opp { font-weight: 600; cursor: pointer; color: #5eead4; text-decoration: none; }
   .match .score { font-variant-numeric: tabular-nums; }
   .match .meta { color: rgba(255,255,255,.5); font-size: 12.5px; }
   .freq { border-top: 1px solid rgba(255,255,255,.1); margin-top: 12px; padding-top: 12px; font-size: 13.5px; }
@@ -88,7 +88,7 @@
   .freq table { width: 100%; border-collapse: collapse; min-width: 320px; }
   .freq td { padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
   .freq td.n { text-align: right; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .freq .opp { font-weight: 600; cursor: pointer; color: #5eead4; }
+  .freq .opp { font-weight: 600; cursor: pointer; color: #5eead4; text-decoration: none; }
   .cand {
     display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px 14px;
     background: rgba(10,16,40,.78); color: #fff; border: 1px solid rgba(45,212,191,.4);
@@ -100,7 +100,7 @@
   .next-item:first-of-type { border-top: none; }
   .next-item.hl { background: rgba(45,212,191,.1); border: 1px solid rgba(45,212,191,.45); border-radius: 14px; padding: 12px 14px; margin: 6px 0; }
   .next-vs { font-size: 16px; font-weight: 700; line-height: 1.5; }
-  .next-vs .opp { color: #5eead4; cursor: pointer; }
+  .next-vs .opp { color: #5eead4; cursor: pointer; text-decoration: none; }
   .next-meta { color: rgba(255,255,255,.6); font-size: 13px; line-height: 1.6; }
   .next-note { color: rgba(255,255,255,.55); font-size: 13px; line-height: 1.6; }
   .h2h-score { font-size: 16px; font-weight: 700; margin: 10px 0 4px; line-height: 1.5; }
@@ -202,7 +202,8 @@ var STR = {
     summaryYear: '（{0} 年）', summaryAll: '（全部年份）',
     moreTourn: '再显示 10 个赛事（还剩 {0} 个）',
     noMatchesYear: '该年份没有比赛记录',
-    freqTitle: '对阵表（全部对手，点击看交手记录）',
+    freqTitle: '对阵表（全部对手，点击在新标签页看选手信息）',
+    openPlayerTab: '在新标签页打开选手信息',
     freqRow: '{0} 次 · {1} 胜 {2} 负',
     moreFreq: '再显示 30 个对手（还剩 {0} 个）',
     chooserMore: '共 {0} 位，仅显示前 15 位 — 输入更完整的名字缩小范围',
@@ -250,7 +251,8 @@ var STR = {
     summaryYear: ' ({0})', summaryAll: ' (all years)',
     moreTourn: 'Show 10 more events ({0} left)',
     noMatchesYear: 'No matches in that year',
-    freqTitle: 'Opponents table (all opponents, tap for head-to-head)',
+    freqTitle: 'Opponents table (all opponents, tap to open player in a new tab)',
+    openPlayerTab: 'Open player info in a new tab',
     freqRow: '{0}× · {1}W {2}L',
     moreFreq: 'Show 30 more opponents ({0} left)',
     chooserMore: '{0} players in total, showing the first 15 — enter a fuller name to narrow it down',
@@ -647,6 +649,16 @@ function noteText(m) {
   // parseMatch 里写的是中文弃权说明，渲染时按当前语言替换
   return (m.note || '').replace('对方弃权', t('woWin')).replace('弃权', t('woLoss'));
 }
+function playerTabHref(id, name) {
+  // 对手点击：在新标签页打开本页并自动加载该选手，原页面状态完全保留。
+  // 优先用会员号（唯一）；没有会员号时用姓名（双打取第一位），同名时新页会出选人列表。
+  const q = id || String(name || '').split(' / ')[0].trim();
+  return 'tennis.html?player=' + encodeURIComponent(q);
+}
+function oppLinkHTML(id, name, label) {
+  return '<a class="opp" href="' + esc(playerTabHref(id, name)) + '" target="_blank" rel="noopener" title="'
+    + esc(t('openPlayerTab')) + '">' + esc(label == null ? name : label) + '</a>';
+}
 function matchRowHTML(m, showTournament) {
   const badge = m.result === 'W' ? '<span class="badge W">' + t('win') + '</span>'
     : m.result === 'L' ? '<span class="badge L">' + t('loss') + '</span>' : '<span class="badge N">–</span>';
@@ -654,18 +666,13 @@ function matchRowHTML(m, showTournament) {
   const meta = [showTournament ? m.tournament : '', m.event, m.round, m.date, noteText(m)]
     .filter(Boolean).join(' · ');
   return '<div class="match">' + badge
-    + '<span class="opp" data-oppid="' + esc(m.oppMemberId || '') + '" data-oppname="' + esc(opp) + '">' + esc(opp) + '</span>'
+    + (m.oppNames.length ? oppLinkHTML(m.oppMemberId || '', opp) : '<span class="opp">' + esc(opp) + '</span>')
     + (m.scoreOwner.length ? '<span class="score">' + esc(scoreText(m)) + '</span>' : '')
     + '<span class="meta">' + esc(meta) + '</span></div>';
 }
 function bindOppClicks(container) {
-  container.querySelectorAll('.opp').forEach((el) => {
-    el.addEventListener('click', () => {
-      const id = el.getAttribute('data-oppid');
-      const name = el.getAttribute('data-oppname');
-      if (id) openH2H(id, name); else if (name) doH2HByName(name);
-    });
-  });
+  // 对手名已是 target=_blank 链接，点击在新标签页打开该选手，原页面逻辑/状态不变。
+  // 交手记录仍可通过交手卡手动查询、下一场自动加载（原有逻辑保留）。
 }
 function renderList() {
   const yf = ($('year').value || '').trim();
@@ -714,7 +721,7 @@ function renderList() {
   if (rows.length) {
     $('freqBox').innerHTML = '<div class="ft">' + t('freqTitle') + '</div><div class="tscroll"><table>' + rows.slice(0, freqShown).map((k) => {
       const f = freq[k];
-      return '<tr><td><span class="opp" data-oppid="' + esc(f.id) + '" data-oppname="' + esc(k) + '">' + esc(k) + '</span></td>'
+      return '<tr><td>' + oppLinkHTML(f.id, k) + '</td>'
         + '<td class="n">' + t('freqRow', f.n, f.w, f.l) + '</td></tr>';
     }).join('') + '</table></div>'
       + (rows.length > freqShown
@@ -791,6 +798,8 @@ async function doSearch(q) {
     if (seq !== querySeq) return; // 搜索期间又发起了新查询，这批候选作废
     const cands = parseSearch(html);
     if (!cands.length) { setStatusK('notFound'); return; }
+    const exactId = /^\d+$/.test(q) ? cands.find((c) => c.memberId === q) : null;
+    if (exactId) { loadPlayer(exactId, seq); return; }
     if (cands.length === 1) { loadPlayer(cands[0], seq); return; }
     setStatusK('foundMany', cands.length);
     showChooser(cands, $('chooserList'), (c) => { hideChooser(); clearStatus(); loadPlayer(c, seq); });
@@ -982,8 +991,7 @@ function renderNext(data) {
     if (it.match) {
       const m = it.match;
       const when = m.plannedDate ? (m.plannedDate + ' ' + m.plannedTime) : t('nextNotPlanned');
-      inner += '<div class="next-vs"><span class="opp" data-oppid="' + esc(m.oppMemberId || '')
-        + '" data-oppname="' + esc(m.oppNames.join(' / ')) + '">' + esc(t('nextVs', m.oppNames.join(' / '))) + '</span></div>'
+      inner += '<div class="next-vs">' + oppLinkHTML(m.oppMemberId || '', m.oppNames.join(' / '), t('nextVs', m.oppNames.join(' / '))) + '</div>'
         + '<div class="next-meta">' + esc([it.drawName, m.round, when, m.court].filter(Boolean).join(' · ')) + '</div>';
     } else {
       inner += '<div class="next-note">' + esc(t(it.status === 'done' ? 'nextEnteredDone' : 'nextEnteredNoDraw')) + '</div>';
@@ -1075,11 +1083,17 @@ $('h2hQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') doH2H(); }
 $('langZh').addEventListener('click', () => setLang('zh'));
 $('langEn').addEventListener('click', () => setLang('en'));
 applyStaticLang();
-// 公开版：不预置任何选手，打开后由用户输入姓名或会员号查询。
-setStatusK('startHint');
+// 公开版：不预置任何选手。无参数打开时由用户输入；带 ?player=<会员号或姓名>
+// （点击对手时新标签页的地址）则自动加载该选手，方便单独看他的信息。
+(function () {
+  const params = new URLSearchParams(location.search);
+  const deep = (params.get('player') || params.get('q') || params.get('member') || params.get('name') || '').trim();
+  if (deep) { $('q').value = deep; doSearch(deep); }
+  else setStatusK('startHint');
+})();
 
 // 供测试调用
-window.__tq = { parseSearch, parseProfile, parseRanking, parseTournamentCards, parseH2H, yearTabsOf, renderList, parseTournamentSearch, isNextCandidate, parsePlayerNames, parseDrawList, parseDrawUnplayed, loadNextMatch, renderNext,
+window.__tq = { playerTabHref, parseSearch, parseProfile, parseRanking, parseTournamentCards, parseH2H, yearTabsOf, renderList, parseTournamentSearch, isNextCandidate, parsePlayerNames, parseDrawList, parseDrawUnplayed, loadNextMatch, renderNext,
   _setCurrent: (c) => { current = c; }, _resetPaging: () => { listShown = 10; freqShown = 30; } };
 </script>
 </body>
