@@ -63,6 +63,19 @@
     background: rgba(45,212,191,.12); color: #5eead4; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
   .scratchbtn:active { background: rgba(45,212,191,.3); }
   .scratchbtn .dot { color: #2dd4bf; }
+  .videobar { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:2px 0 10px; padding:9px 11px;
+    border-radius:14px; border:1px solid rgba(56,189,248,.35); background:rgba(8,20,44,.72); }
+  .videobar .vlabel { font-size:13px; font-weight:700; color:#bae6fd; }
+  .videolink { display:inline-flex; align-items:center; gap:5px; text-decoration:none; font-size:13px; line-height:1.35;
+    color:#e0f2fe; border:1px solid rgba(56,189,248,.5); background:rgba(56,189,248,.13);
+    padding:6px 11px; border-radius:999px; overflow-wrap:anywhere; }
+  .videolink:active { background:rgba(56,189,248,.32); }
+  .videolink .src { color:rgba(186,230,253,.75); font-size:12px; white-space:nowrap; }
+  .cardbtns { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+  .videobtn { margin-top:8px; display:inline-flex; align-items:center; text-decoration:none; cursor:pointer;
+    border:1px solid rgba(56,189,248,.55); background:rgba(56,189,248,.12); color:#7dd3fc;
+    padding:6px 14px; border-radius:999px; font-size:13px; }
+  .videobtn:active { background:rgba(56,189,248,.3); }
   /* ---- 草纸白板 ---- */
   #scratch { position: fixed; inset: 0; z-index: 100; display: none; background: #f8fafc;
     touch-action: none; overscroll-behavior: none; }
@@ -142,6 +155,45 @@ var CATS = [
   ["thermo", "🌡️ 热学", "Thermodynamics"],
   ["modern", "⚛️ 近代物理", "Modern Physics"]
 ];
+
+/* 每类精选视频教学（链接经核实）：名教授讲座优先（Lewin/Shankar/Susskind/Feynman，英文），短视频为辅。
+   [中文标题, English title, 来源, URL]，新标签打开 */
+var VIDEOS = {
+  kin: [["运动学：速度与加速度（MIT 8.01 第2讲）", "1D Kinematics: Speed, Velocity, Acceleration (MIT 8.01 Lec 2)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=q9IWoQ199_o"],
+        ["直线运动（10分钟短片）", "Motion in a Straight Line (short)", "CrashCourse", "https://www.youtube.com/watch?v=ZM8ECpBuQYE"]],
+  dyn: [["牛顿运动定律（耶鲁 PHYS 200 第3讲）", "Newton's Laws of Motion (Yale PHYS 200 Lec 3)", "Ramamurti Shankar · Yale", "https://www.youtube.com/watch?v=Ns6GB4Dph9U"],
+        ["牛顿三大定律（短片）", "Newton's Laws (short)", "CrashCourse", "https://www.youtube.com/watch?v=kKKM8Y-u7ds"]],
+  energy: [["功、动能与势能（MIT 8.01 第11讲）", "Work, Kinetic & Potential Energy (MIT 8.01 Lec 11)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=9gUdDM6LZGo"],
+           ["功、能量与功率（短片）", "Work, Energy, and Power (short)", "CrashCourse", "https://www.youtube.com/watch?v=w4QFJb9a8vo"]],
+  mom: [["动量与动量守恒（MIT 8.01 第15讲）", "Momentum & Conservation of Momentum (MIT 8.01 Lec 15)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=aIhScO3_I50"],
+        ["碰撞：动量与冲量（短片）", "Collisions (short)", "CrashCourse", "https://www.youtube.com/watch?v=Y-QOfc2XqOk"]],
+  circ: [["圆周运动与向心力（MIT 8.01 第5讲）", "Circular Motion & Centripetal Forces (MIT 8.01 Lec 5)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=Usg_IPT5gJQ"],
+         ["开普勒定律与椭圆轨道（MIT 8.01 第22讲）", "Kepler's Laws & Elliptical Orbits (MIT 8.01 Lec 22)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=9wDAm-dlht4"]],
+  waves: [["波：波速、能量、多普勒与干涉（耶鲁 PHYS 200 第19讲）", "Waves (Yale PHYS 200 Lec 19)", "Ramamurti Shankar · Yale", "https://www.youtube.com/watch?v=BulqGSY_FlE"],
+          ["行波（短片）", "Traveling Waves (short)", "CrashCourse", "https://www.youtube.com/watch?v=TfYCnOvNnFU"]],
+  optics: [["衍射与光栅（MIT 8.03 第21讲）", "Diffraction & Gratings (MIT 8.03 Lec 21)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=4Lkg3RgQcHc"],
+           ["费曼讲义：折射率的起源（讲义原文）", "Feynman Lectures: Origin of the Refractive Index (text)", "Richard Feynman · Caltech", "https://www.feynmanlectures.caltech.edu/I_31.html"],
+           ["折射与斯涅尔定律（短片）", "Refraction and Snell's Law (short)", "Khan Academy", "https://www.youtube.com/watch?v=y55tzg_jW9I"]],
+  elec: [["电荷与库仑定律（MIT 8.02 第1讲）", "Electric Charges & Coulomb's Law (MIT 8.02 Lec 1)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=x1-SibwIPM4"],
+         ["电场（短片）", "Electric Fields (short)", "CrashCourse", "https://www.youtube.com/watch?v=mdulzEfQXDE"]],
+  mag: [["电磁感应与法拉第定律（MIT 8.02 第16讲）", "Electromagnetic Induction & Faraday's Law (MIT 8.02 Lec 16)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=nGQbA2jwkWI"],
+        ["磁学（短片）", "Magnetism (short)", "CrashCourse", "https://www.youtube.com/watch?v=s94suB5uLWw"]],
+  thermo: [["统计力学与热力学基础（斯坦福第1讲）", "Statistical Mechanics Lecture 1 (Stanford)", "Leonard Susskind · Stanford", "https://www.youtube.com/watch?v=D1RzvXDXyqA"],
+           ["热力学（短片）", "Thermodynamics (short)", "CrashCourse", "https://www.youtube.com/watch?v=4i1MUWJoI0U"]],
+  modern: [["量子力学第1讲（斯坦福）", "Modern Physics: Quantum Mechanics Lecture 1 (Stanford)", "Leonard Susskind · Stanford", "https://www.youtube.com/watch?v=2h1E3YJMKfA"],
+           ["概率与不确定性：量子世界观（康奈尔 Messenger 讲座）", "Probability & Uncertainty: Quantum View of Nature (Cornell Messenger Lecture)", "Richard Feynman", "https://www.youtube.com/watch?v=hUJfjRoxCbk"],
+           ["奇妙的量子世界（MIT 8.01 第34讲）", "The Wonderful Quantum World (MIT 8.01 Lec 34)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=Eg13TQNgasE"]]
+};
+function videoBar(catId) {
+  var vids = VIDEOS[catId]; if (!vids || !vids.length) return '';
+  var zh = LANG === 'zh';
+  var h = '<div class="videobar"><span class="vlabel">' + (zh ? '🎓 名教授讲座 · 短视频' : '🎓 Professor Lectures & Shorts') + '</span>';
+  vids.forEach(function (v) {
+    h += '<a class="videolink" href="' + v[3] + '" target="_blank" rel="noopener noreferrer">▶ ' +
+      esc(zh ? v[0] : v[1]) + ' <span class="src">' + esc(v[2]) + '</span></a>';
+  });
+  return h + '</div>';
+}
 /* [类别, 中文名, 英文名, 公式HTML, 中文说明, 英文说明, 搜索关键词] */
 var F = [
 ["kin","平均速度","Average velocity","v = Δx/Δt","位移÷时间，单位 m/s","Displacement ÷ time, m/s","velocity speed sudu"],
@@ -463,6 +515,7 @@ function render() {
     var open = terms.length ? true : !!openCats[cat[0]];
     html += '<button class="sechead" data-sec="'+cat[0]+'"><span>'+esc(LANG === 'zh' ? cat[1] : cat[2])+'</span><span class="meta">'+items.length+(LANG==='zh'?' 条':'')+' '+(open?'▾':'▸')+'</span></button>';
     if(open){
+      html += videoBar(cat[0]);
       html += '<div class="grid">';
       items.forEach(function (it) { var f = it.f;
         var name = LANG === 'zh' ? f[1] : f[2];
@@ -473,8 +526,11 @@ function render() {
           (note ? '<div class="note">' + esc(note) + '</div>' : '') +
           '<div class="meaning">' + esc(EXTRA[it.idx][LANG==='zh'?0:1]) + '</div>' +
           '<details class="exbox"><summary>' + (LANG==='zh'?'💡 例子':'💡 Example') + '</summary><div class="ex">' + esc(EXTRA[it.idx][LANG==='zh'?2:3]) + '</div></details>' +
-          '<button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
-          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button></div>';
+          '<div class="cardbtns"><button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
+          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button>' +
+          '<a class="videobtn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' +
+          encodeURIComponent(LANG==='zh' ? f[1] + ' 物理 讲解' : f[2] + ' physics explained') + '">' +
+          (LANG==='zh' ? '▶ 视频讲解' : '▶ Video') + '</a></div></div>';
       });
       html += '</div>';
     }
@@ -855,7 +911,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='physics-formulas.html', VERSION='2026.12.16-2214', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='physics-formulas.html', VERSION='2026.12.16-2229', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
