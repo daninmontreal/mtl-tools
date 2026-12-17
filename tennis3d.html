@@ -38,6 +38,14 @@
   .assistBtn.on{background:linear-gradient(90deg,#16a34a,#2dd4bf);color:#052e16;border-color:transparent;box-shadow:0 6px 20px rgba(34,197,94,.35)}
   .assistBtn:active{transform:scale(.98)}
   #btnHit.timingReady{outline:3px solid #4ade80;outline-offset:2px;filter:brightness(1.25);box-shadow:0 0 0 5px rgba(74,222,128,.28),0 0 28px rgba(74,222,128,.95)!important}
+  .hbtn.charging{outline:3px solid #fff;outline-offset:2px;filter:brightness(1.35) saturate(1.25)}
+  #powerWrap{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(212px + env(safe-area-inset-bottom));z-index:8;width:150px;padding:8px 10px;border-radius:14px;background:rgba(10,16,40,.78);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .08s ease,transform .08s ease}
+  #powerWrap.on{opacity:1;transform:none}
+  #powerLab{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;color:#fff}
+  #powerTrack{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.55)}
+  #powerTrack:before{content:"";position:absolute;left:45%;width:30%;top:0;bottom:0;background:rgba(74,222,128,.28);border-left:1px solid rgba(74,222,128,.8);border-right:1px solid rgba(74,222,128,.8)}
+  #powerFill{position:relative;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#22c55e,#facc15 68%,#ef4444);box-shadow:0 0 14px rgba(250,204,21,.65)}
+  @media (max-width:640px){#powerWrap{width:124px;bottom:calc(164px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right))}}
   #startBtn{width:100%;padding:14px 0;border:0;border-radius:14px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-size:18px;font-weight:800;cursor:pointer}
   #startBtn:active{transform:scale(.98)}
   .ctl{position:fixed;z-index:6;bottom:calc(52px + env(safe-area-inset-bottom))}
@@ -113,6 +121,7 @@
   <button class="hbtn" id="btnSlice"></button>
   <button class="hbtn" id="btnHit"></button>
 </div>
+<div id="powerWrap" aria-hidden="true"><div id="powerLab"><span id="powerName"></span><span id="powerPct">0%</span></div><div id="powerTrack"><div id="powerFill"></div></div></div>
 <div id="hint"></div>
 <div id="menu"><div class="card">
   <h1 id="mTitle"></h1><p id="mDesc"></p>
@@ -143,10 +152,10 @@
    Rendering: Three.js low-poly articulated players, procedural animation. */
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var STR = {
-  zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，球到身边按键击球，方向键瞄准落点。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',assistOn:'🟢 击球时机辅助：开（绿圈时按键）',assistOff:'⚪ 击球时机辅助：关',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
-    hint:'摇杆跑动 · A/空格击球 · B挑高 · X切削',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
-  en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Move into position, press hit as the ball arrives, aim with direction.',skinLab:'🎨 Ball skin (fun)',skinTennis:'🎾 Tennis',skinBird:'🐦 Bird',skinDuck:'🦆 Duck',skinSanta:'🎅 Santa',skinMelon:'🍉 Melon',skinPanda:'🐼 Panda',assistOn:'🟢 Hit timing assist: On (press on green)',assistOff:'⚪ Hit timing assist: Off',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
-    hint:'Joystick to run · A/Space hit · B lob · X slice',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',save:'Saved!',slide:'Sliding save!',dive:'Diving save!',paused:'Paused'}
+  zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，按住击球键蓄力、松开击球；轻点轻打，蓄满更快更深但更容易出界。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',assistOn:'🟢 击球时机辅助：开（绿圈时按键）',assistOff:'⚪ 击球时机辅助：关',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
+    hint:'摇杆跑动 · 按住蓄力、松开击球 · B挑高 · X切削',serve:'发球：点击球抛球，再按住蓄力、最高点松开',power:'力度',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
+  en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Hold a shot button to charge and release to hit; tap for a soft shot, full charge is faster and deeper but riskier.',skinLab:'🎨 Ball skin (fun)',skinTennis:'🎾 Tennis',skinBird:'🐦 Bird',skinDuck:'🦆 Duck',skinSanta:'🎅 Santa',skinMelon:'🍉 Melon',skinPanda:'🐼 Panda',assistOn:'🟢 Hit timing assist: On (press on green)',assistOff:'⚪ Hit timing assist: Off',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
+    hint:'Joystick to run · Hold to charge, release to hit · B lob · X slice',serve:'Serve: tap hit to toss, hold to charge, release at the top',power:'Power',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',save:'Saved!',slide:'Sliding save!',dive:'Diving save!',paused:'Paused'}
 };
 function t(k){return STR[LANG][k]}
 function $(id){return document.getElementById(id)}
@@ -405,9 +414,10 @@ function timingAssistState(){
   var approaching=eligible&&dist<=3.4&&(b.vy>0||b.bounces>0);
   return{incoming:true,approaching:approaching,optimal:optimal,quality:quality,dist:dist};
 }
-function doHit(who,kind,q){
+function doHit(who,kind,q,power){
   var p=player(who),b=S.ball,ss=sideSign(who),stroke=p.stroke;
   var dist=hitDist(who),dy=b.y-p.y;
+  var pw=isHuman(who)?clamp(power==null?0.55:power,0.1,1):0.55,over=Math.max(0,pw-0.72);
   // balance: set feet = power; a stretched save blocks it back weaker
   var bal=clamp(1.15-Math.hypot(p.vx,p.vy)/7,0.35,1);
   if(p.saveT>=0)bal=Math.min(bal,p.saveKind==='dive'?0.42:0.58);
@@ -415,16 +425,18 @@ function doHit(who,kind,q){
   if(isHuman(who)){
     var label=p.saveT>=0?t(p.saveKind==='dive'?'dive':'slide')
       :q>0.85?t('perfect'):q>0.55?t('good'):(dy*ss>0.6?t('early'):t('late'));
-    showMsg(label,0.7);
+    showMsg(label+' · '+Math.round(pw*100)+'%',0.7);
   }
   // aim: input direction for human, AI picks away from you
   var aimX,aimY;
   if(isHuman(who)){
-    aimX=clamp(input.x*3.4+gauss()*(1-q)*1.1,-3.7,3.7);
-    aimY=-ss*(8.6-input.y*ss*2.6)+gauss()*(1-q)*1.4;
-    // 2D safety margin: a connected human shot stays in unless truly wild
-    aimX=clamp(aimX,-3.95,3.95);
-    aimY=-ss*clamp(Math.abs(aimY),1.2,11.15);
+    var depthBoost=(pw-0.55)*(kind==='lob'?2.6:kind==='slice'?2.0:3.4);
+    aimX=input.x*3.4+gauss()*((1-q)*1.1+over*2.6);
+    aimY=-ss*(8.6-input.y*ss*2.6+depthBoost)+gauss()*((1-q)*1.4+over*3.4);
+    /* Safety margin shrinks only on a near-full charge: tap/medium shots
+       stay controlled, full power can genuinely spray long or wide. */
+    aimX=clamp(aimX,-(3.95+over*2.5),3.95+over*2.5);
+    aimY=-ss*clamp(Math.abs(aimY),1.2,11.15+over*3.8);
   }else{
     var opp=player(other(who));
     var fatigue=clamp((S.rallyHits-3)*0.2,0,1.8);
@@ -436,17 +448,18 @@ function doHit(who,kind,q){
   // ball speeds aligned with 2D tennisgame.html doHit()
   var speed=kind==='lob'?9.2:kind==='slice'?9.6:volley?(who==='ai'?13.2:13.5)
     :who==='ai'?rr(11.8,13.5)+(S.diff==='hard'?1.1:0):13.5;
-  speed*=(0.90+0.20*q)*(stroke==='back'?0.94:1)
+  var chargeMul=kind==='lob'?0.68+0.45*pw:kind==='slice'?0.70+0.43*pw:0.58+0.62*pw;
+  speed*=chargeMul*(0.90+0.20*q)*(stroke==='back'?0.94:1)
         *(1+Math.min(Math.max(S.rallyHits-4,0),20)*0.045)*(0.74+0.34*bal);
   b.isServe=false;
-  launch(who,aimX,aimY,speed,kind==='lob'?1.6:kind==='slice'?0.12:volley?0.10:0.3,
-         kind==='hit'||volley?'top':kind);
-  sfxHit(q,kind);
+  var arc=kind==='lob'?1.6+(pw-0.55)*0.5:kind==='slice'?Math.max(0.04,0.12-over*0.22):volley?0.10:Math.max(0.08,0.30-over*0.55);
+  launch(who,aimX,aimY,speed,arc,kind==='hit'||volley?'top':kind);
+  sfxHit(clamp(q*0.55+pw*0.65,0.15,1.2),kind);
   return true;
 }
-function tryHit(who,kind){
+function tryHit(who,kind,power){
   var p=player(who),b=S.ball;
-  if(S.mode==='serve'&&S.server===who){serveAction(who);return true}
+  if(S.mode==='serve'&&S.server===who){serveAction(who,power);return true}
   if(S.mode!=='rally'||p.cool>0)return false;
   if(Math.abs(p.y)<3.4&&b.bounces===0&&!b.isServe)kind='volley'; // auto-volley at net (2D)
   p.stroke=strokeOf(who);
@@ -478,13 +491,13 @@ function tryHit(who,kind){
         p.y=who==='you'?clamp(p.y,0.6,15.5):clamp(p.y,-15.5,-0.6);
       }
     }
-    S.pending={who:who,kind:kind,at:kind==='volley'?0.04:0.07,q:q};
+    S.pending={who:who,kind:kind,at:kind==='volley'?0.04:0.07,q:q,power:power};
     return true;
   }
   // whiff: short cooldown; human early press is buffered and retried (2D
   // 0.20 s; player 0.25 s for 3D depth judgement)
   p.cool=0.15;
-  if(isHuman(who))S.hitBuffer={who:who,kind:kind,t:0.25};
+  if(isHuman(who))S.hitBuffer={who:who,kind:kind,t:0.25,power:power};
   return false;
 }
 function processHitTiming(dt){ // input buffer + pending contact, as 2D step()
@@ -493,39 +506,40 @@ function processHitTiming(dt){ // input buffer + pending contact, as 2D step()
     var hb=S.hitBuffer;
     if(hb.t<=0||S.mode!=='rally')S.hitBuffer=null;
     else if(player(hb.who).cool<=0&&(canHit(hb.who)||nearHit(hb.who))){
-      S.hitBuffer=null;tryHit(hb.who,hb.kind);
+      S.hitBuffer=null;tryHit(hb.who,hb.kind,hb.power);
     }
   }
   if(S.pending){
     S.pending.at-=dt;
     if(S.pending.at<=0){
       var pd=S.pending;S.pending=null;
-      if(contactOk(pd.who))doHit(pd.who,pd.kind,pd.q);
+      if(contactOk(pd.who))doHit(pd.who,pd.kind,pd.q,pd.power);
     }
   }
 }
-function serveAction(who){
+function serveAction(who,power){
   var p=player(who);
   if(S.servePhase==='ready'){S.servePhase='toss';S.tossT=0;swingAnim(p,'serve','fore');return}
   if(S.servePhase==='toss'){
     var h=Math.sin(Math.min(S.tossT/0.85,1)*Math.PI); // toss height 0..1..0
     var q=clamp(h,0.1,1);
     if(q<0.35){S.servePhase='ready';return} // catch, re-toss
-    strikeServe(who,q);
+    strikeServe(who,q,power);
   }
 }
-function strikeServe(who,q){
+function strikeServe(who,q,power){
   var p=player(who),b=S.ball,ss=sideSign(who);
   p.jumpT=0;swingAnim(p,'serve','fore');
   b.x=p.x;b.y=p.y-ss*0.4;b.z=2.55;
   var deuce=(S.pts[0]+S.pts[1])%2===0;
-  var tx=(deuce?-1:1)*ss*rr(0.6,2.9)+gauss()*(1-q)*1.6;
-  var ty=-ss*rr(3.4,5.9)+gauss()*(1-q)*1.8;
+  var pw=isHuman(who)?clamp(power==null?0.55:power,0.1,1):0.55,over=Math.max(0,pw-0.72);
+  var tx=(deuce?-1:1)*ss*rr(0.6,2.9)+gauss()*((1-q)*1.6+over*2.2);
+  var ty=-ss*rr(3.4,5.9)+gauss()*((1-q)*1.8+over*2.6);
   if(who==='you'&&!S.bot)tx=clamp(tx+input.x*1.2,-4.6,4.6);
-  var speed=(who==='ai'?DIFF[S.diff].serveSpeed*(S.serveNum===1?1:0.8):(S.serveNum===1?14.5:11.5))*(0.86+0.26*q); // aligned with 2D
+  var speed=(who==='ai'?DIFF[S.diff].serveSpeed*(S.serveNum===1?1:0.8):(S.serveNum===1?14.5:11.5))*(0.86+0.26*q)*(0.79+0.38*pw); // charge scales serve pace
   S.mode='rally';b.isServe=true;
   launch(who,tx,ty,speed,0.06,'top');
-  sfxHit(q,'hit');
+  sfxHit(clamp(q*0.55+pw*0.65,0.15,1.2),'hit');
 }
 
 /* ================= AI + bot (test) ================= */
@@ -1100,19 +1114,60 @@ function posePlayer(p,dt,faceSign){
 
 /* ================= input ================= */
 var keys={},joyVec={x:0,y:0},padPrev=[];
+/* Hold-to-charge: tap is a soft touch shot (~18%), about 0.65 s reaches
+   full power. Release timing still decides contact quality, so the natural
+   play is hold while the ball approaches and release in the green window. */
+var charge=null;
+function chargePower(heldMs){return 0.18+0.82*Math.pow(clamp(heldMs/650,0,1),0.85)}
+function chargeBtn(kind){return $(kind==='lob'?'btnLob':kind==='slice'?'btnSlice':'btnHit')}
+function updateChargeUI(){
+  var wrap=$('powerWrap');if(!wrap)return;
+  if(!charge){wrap.classList.remove('on');return}
+  var pw=chargePower(performance.now()-charge.t0);
+  wrap.classList.add('on');
+  $('powerName').textContent=t('power');
+  $('powerPct').textContent=Math.round(pw*100)+'%';
+  $('powerFill').style.width=(pw*100)+'%';
+}
+function cancelCharge(){
+  if(charge)chargeBtn(charge.kind).classList.remove('charging');
+  charge=null;updateChargeUI();
+}
+function beginCharge(kind,source){
+  audioInit();
+  if(S.mode==='menu'||S.paused||charge)return false;
+  if(S.mode==='serve'&&S.server==='you'&&S.servePhase==='ready'){
+    tryHit('you','hit',0.55);return true; // tap tosses immediately
+  }
+  if(S.mode!=='rally'&&!(S.mode==='serve'&&S.server==='you'&&S.servePhase==='toss'))return false;
+  charge={kind:kind,source:source,t0:performance.now()};
+  chargeBtn(kind).classList.add('charging');updateChargeUI();
+  return true;
+}
+function releaseCharge(kind,source){
+  if(!charge||charge.kind!==kind||charge.source!==source)return false;
+  var pw=chargePower(performance.now()-charge.t0);
+  cancelCharge();
+  if(S.paused||!(S.mode==='rally'||(S.mode==='serve'&&S.server==='you'&&S.servePhase==='toss')))return false;
+  tryHit('you',kind,pw);
+  return true;
+}
+function pressHit(kind){return beginCharge(kind,'tap')}
 addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;audioInit();
-  if(e.key===' '||e.key.toLowerCase()==='j'){e.preventDefault();pressHit('hit')}
-  if(e.key.toLowerCase()==='k')pressHit('lob');
-  if(e.key.toLowerCase()==='l')pressHit('slice');
+  if(e.repeat)return;
+  if(e.key===' '||e.key.toLowerCase()==='j'){e.preventDefault();beginCharge('hit','key:hit')}
+  if(e.key.toLowerCase()==='k')beginCharge('lob','key:lob');
+  if(e.key.toLowerCase()==='l')beginCharge('slice','key:slice');
   if(e.key.toLowerCase()==='p')togglePause();
   if(e.key==='Enter'&&S.mode==='menu')startFromMenu();
 });
-addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
-function pressHit(kind){
-  audioInit();
-  if(S.mode==='menu'||S.paused)return;
-  tryHit('you',kind);
-}
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;
+  if(e.key===' '||e.key.toLowerCase()==='j')releaseCharge('hit','key:hit');
+  if(e.key.toLowerCase()==='k')releaseCharge('lob','key:lob');
+  if(e.key.toLowerCase()==='l')releaseCharge('slice','key:slice');
+});
+addEventListener('blur',cancelCharge);
+document.addEventListener('visibilitychange',function(){if(document.hidden)cancelCharge()});
 function readInput(){
   var x=0,y=0;
   if(keys['arrowleft']||keys['a'])x-=1;
@@ -1127,7 +1182,8 @@ function readInput(){
     var btns=[0,1,2,9],kinds=['hit','lob','slice',null];
     for(var j=0;j<btns.length;j++){
       var down=gp.buttons[btns[j]]&&gp.buttons[btns[j]].pressed;
-      if(down&&!padPrev[btns[j]]){if(kinds[j])pressHit(kinds[j]);else togglePause()}
+      if(down&&!padPrev[btns[j]]){if(kinds[j])beginCharge(kinds[j],'pad:'+kinds[j]);else togglePause()}
+      if(!down&&padPrev[btns[j]]&&kinds[j])releaseCharge(kinds[j],'pad:'+kinds[j]);
       padPrev[btns[j]]=down;
     }
     break;
@@ -1156,7 +1212,13 @@ function readInput(){
   joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
   joy.addEventListener('contextmenu',function(e){e.preventDefault()});
   [['btnHit','hit'],['btnLob','lob'],['btnSlice','slice']].forEach(function(cfg){
-    $(cfg[0]).addEventListener('pointerdown',function(e){e.preventDefault();pressHit(cfg[1])});
+    var el=$(cfg[0]),src='touch:'+cfg[1];
+    el.addEventListener('pointerdown',function(e){e.preventDefault();
+      try{el.setPointerCapture(e.pointerId)}catch(err){}
+      beginCharge(cfg[1],src)});
+    el.addEventListener('pointerup',function(e){e.preventDefault();releaseCharge(cfg[1],src)});
+    el.addEventListener('pointercancel',function(e){e.preventDefault();cancelCharge()});
+    el.addEventListener('contextmenu',function(e){e.preventDefault()});
   });
   document.addEventListener('gesturestart',function(e){e.preventDefault()});
   document.addEventListener('dblclick',function(e){e.preventDefault()});
@@ -1173,13 +1235,14 @@ function applyLang(){
   document.querySelectorAll('.diff button').forEach(function(b){b.textContent=t(b.dataset.d)});
   if(S.mode==='menu')$('startBtn').textContent=t('start');
   $('btnHit').textContent=t('hit');$('btnLob').textContent=t('lob');$('btnSlice').textContent=t('slice');
-  $('hint').textContent=t('hint');$('langBtn').textContent=LANG==='zh'?'EN':'中文';
+  $('hint').textContent=t('hint');$('powerName').textContent=t('power');$('langBtn').textContent=LANG==='zh'?'EN':'中文';
   $('muteBtn').textContent=AU.muted?'🔇':'🔊';
   document.title=t('title');updateScore();
 }
 function startFromMenu(){audioInit();$('menu').style.display='none';S.paused=false;startMatch()}
 function togglePause(){
   if(S.mode==='menu'||S.mode==='matchEnd')return;
+  if(!S.paused)cancelCharge();
   S.paused=!S.paused;showMsg(S.paused?t('paused'):'',S.paused?99:0.1);
   $('pauseBtn').textContent=S.paused?'▶':'⏸';
 }
@@ -1205,6 +1268,8 @@ $('fsBtn').addEventListener('click',function(){
 /* ================= main loop ================= */
 var lastT=performance.now(),camX=0;
 function step(dt){
+  if(charge&&!(S.mode==='rally'||(S.mode==='serve'&&S.server==='you'&&S.servePhase==='toss')))cancelCharge();
+  updateChargeUI();
   if(S.paused)return;
   if(S.msgTimer>0){S.msgTimer-=dt;if(S.msgTimer<=0)$('msg').textContent=''}
   [S.you,S.ai].forEach(function(p){
@@ -1298,7 +1363,7 @@ applyLang();
 resetPositions();
 requestAnimationFrame(frame);
 /* test hook: ?test=1 auto-plays bot vs AI; __T3.sim(seconds) fast-forwards */
-window.__T3={S:S,step:step,startMatch:startMatch,joyVec:joyVec,tryHit:tryHit,
+window.__T3={S:S,step:step,startMatch:startMatch,joyVec:joyVec,tryHit:tryHit,beginCharge:beginCharge,releaseCharge:releaseCharge,cancelCharge:cancelCharge,chargePower:chargePower,getCharge:function(){return charge},
   canHit:canHit,nearHit:nearHit,contactOk:contactOk,timingQuality:timingQuality,timingAssistState:timingAssistState,setTimingAssist:setTimingAssist,getTimingAssist:function(){return timingAssist},
   BALL_SKINS:BALL_SKINS,setBallSkin:setBallSkin,getBallSkin:function(){return ballSkin},
   pose:function(kind,stroke,s){S.mode='rally';S.paused=true;var p=S.you;p.x=0;p.y=10.8;p.vx=p.vy=0;
