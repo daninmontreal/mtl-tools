@@ -320,14 +320,18 @@ function launch(who,tx,ty,speed,minArc,spin,opts){
   /* Flat-trajectory options for groundstrokes: a shorter flight, stronger
      topspin dip and lower effective gravity keep the apex around 2.5-3.4 m
      instead of the old 3.5-6.8 m moonball arc. Charge raises speed (and
-     depth) while the apex stays flat or drops; lob passes no opts and
-     keeps its high arc. minArc still guarantees net clearance. */
+     depth) while the apex stays flat or drops. Lob uses the same lower
+     gravity with a gentler flight scale plus a maxFlight cap, so even a
+     tapped/defensive lob tops out around 5 m instead of the old 6.4-10.8 m,
+     while minArc still guarantees clearance over the net (and a net
+     opponent) by lengthening the flight when geometry requires it. */
   opts=opts||{};
   var b=S.ball,dx=tx-b.x,dy=ty-b.y,dist=Math.hypot(dx,dy);
   var grav=opts.grav||GRAV;
   var spinRate=SPIN_RATE[spin||'top']*(opts.spinMul||1);
   var sideSpin=clamp(dx/Math.max(dist,1),-1,1)*0.35*(spin==='slice'?0.4:1);
   var T=Math.max(0.32,dist/(speed*(opts.flightScale||1))),vx=0,vy=0,vz=0;
+  if(opts.maxFlight)T=Math.min(T,opts.maxFlight);
   for(var i=0;i<8;i++){
     vx=dx/T;vy=dy/T;vz=(0.5*grav*T*T-b.z)/T;
     var sim=null;
@@ -544,8 +548,8 @@ function doHit(who,kind,q,power){
   speed*=chargeMul*(0.90+0.20*q)*(stroke==='back'?0.94:1)
         *(1+Math.min(Math.max(S.rallyHits-4,0),20)*0.045)*(0.74+0.34*bal)*(0.70+0.40*cq.score);
   b.isServe=false;
-  var arc=kind==='lob'?1.6+(pw-0.55)*0.5:kind==='slice'?0.10+(1-cq.score)*0.35:volley?0.08:0.18+(1-cq.score)*0.55; // poor contact = higher defensive arc
-  var traj=kind==='lob'?null:kind==='slice'?{flightScale:1.30,spinMul:0.40,grav:10.5}
+  var arc=kind==='lob'?1.35+(pw-0.55)*0.3:kind==='slice'?0.10+(1-cq.score)*0.35:volley?0.08:0.18+(1-cq.score)*0.55; // poor contact = higher defensive arc; lob min net clearance ~2.2-2.45 m
+  var traj=kind==='lob'?{flightScale:1.20,grav:11,maxFlight:1.80}:kind==='slice'?{flightScale:1.30,spinMul:0.40,grav:10.5}
     :volley?{flightScale:1.08,spinMul:1.15,grav:11}:{flightScale:1.10,spinMul:1.30,grav:11};
   launch(who,aimX,aimY,speed,arc,kind==='hit'||volley?'top':kind,traj);
   sfxHit(clamp(q*0.55+pw*0.65,0.15,1.2),kind);
@@ -1488,7 +1492,7 @@ function updateAimPreview(){
   var pulse=1+Math.sin(performance.now()/160)*0.07;
   aimMarker.position.x=tgt.x;aimMarker.position.z=tgt.y;
   aimMarker.scale.set(pulse,1,pulse*0.75);
-  var sx=S.you.x,sy=S.you.y,apex=kind==='lob'?5.2:2.6+pw*0.9;
+  var sx=S.you.x,sy=S.you.y,apex=kind==='lob'?4.45-pw*1.15:2.6+pw*0.9;
   var pos=aimLine.geometry.attributes.position;
   for(var i=0;i<25;i++){
     var f=i/24;
