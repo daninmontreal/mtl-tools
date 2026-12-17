@@ -63,6 +63,19 @@
     background: rgba(45,212,191,.12); color: #5eead4; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
   .scratchbtn:active { background: rgba(45,212,191,.3); }
   .scratchbtn .dot { color: #2dd4bf; }
+  .videobar { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:2px 0 10px; padding:9px 11px;
+    border-radius:14px; border:1px solid rgba(56,189,248,.35); background:rgba(8,20,44,.72); }
+  .videobar .vlabel { font-size:13px; font-weight:700; color:#bae6fd; }
+  .videolink { display:inline-flex; align-items:center; gap:5px; text-decoration:none; font-size:13px; line-height:1.35;
+    color:#e0f2fe; border:1px solid rgba(56,189,248,.5); background:rgba(56,189,248,.13);
+    padding:6px 11px; border-radius:999px; overflow-wrap:anywhere; }
+  .videolink:active { background:rgba(56,189,248,.32); }
+  .videolink .src { color:rgba(186,230,253,.75); font-size:12px; white-space:nowrap; }
+  .cardbtns { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+  .videobtn { margin-top:8px; display:inline-flex; align-items:center; text-decoration:none; cursor:pointer;
+    border:1px solid rgba(56,189,248,.55); background:rgba(56,189,248,.12); color:#7dd3fc;
+    padding:6px 14px; border-radius:999px; font-size:13px; overflow-wrap:anywhere; }
+  .videobtn:active { background:rgba(56,189,248,.3); }
   /* ---- 草纸白板 ---- */
   #scratch { position: fixed; inset: 0; z-index: 100; display: none; background: #f8fafc;
     touch-action: none; overscroll-behavior: none; }
@@ -452,6 +465,386 @@ function applyToolTitles() {
   document.querySelectorAll('.scolor').forEach(function (b, i) { if (cols[i]) b.title = cols[i]; });
 }
 
+
+/* 精确视频链接（2026-12-16 逐个经 YouTube oEmbed 核实标题/作者；无搜索链接）
+   VIDS: key -> [中文标题, 英文标题, 来源, YouTube ID]；FVID: 公式下标 -> key（重要公式） */
+var VIDS = {
+ "frac": [
+  "异分母分数加减",
+  "Adding fractions with unlike denominators",
+  "Khan Academy",
+  "bcCLKACsYJ0"
+ ],
+ "percent": [
+  "百分数应用题",
+  "Percent word problem example 1",
+  "Khan Academy",
+  "d1oNF88SAgg"
+ ],
+ "ratio": [
+  "比与比例入门",
+  "Introduction to ratios",
+  "Khan Academy",
+  "HpdMJaKaXXc"
+ ],
+ "mean": [
+  "平均数、中位数与众数",
+  "Finding mean, median, and mode",
+  "Khan Academy",
+  "k3aKKasOmIw"
+ ],
+ "compound": [
+  "复利入门",
+  "Compound interest introduction",
+  "Khan Academy",
+  "Rm6UdfRs3gw"
+ ],
+ "sci": [
+  "科学记数法入门",
+  "Introduction to scientific notation",
+  "Khan Academy",
+  "trdbaV4TaAo"
+ ],
+ "abs": [
+  "绝对值的意义",
+  "Meaning of absolute value",
+  "Khan Academy",
+  "zpln5ExhkyI"
+ ],
+ "diffsq": [
+  "平方差因式分解",
+  "Difference of squares intro",
+  "Khan Academy",
+  "HLNSouzygw0"
+ ],
+ "perfsq": [
+  "完全平方因式分解",
+  "Perfect square factorization intro",
+  "Khan Academy",
+  "JX5Zvh6swmo"
+ ],
+ "quad": [
+  "二次方程求根公式用法",
+  "How to use the quadratic formula",
+  "Khan Academy",
+  "i7idZfS8t8w"
+ ],
+ "quadproof": [
+  "求根公式证明（配方法）",
+  "Proof of quadratic formula",
+  "Khan Academy",
+  "r3SEkdtpobo"
+ ],
+ "disc": [
+  "二次方程判别式",
+  "Discriminant of quadratic equations",
+  "Khan Academy",
+  "JBSDQLZtjFo"
+ ],
+ "vertex": [
+  "抛物线顶点式入门",
+  "Introduction to vertex form of a quadratic",
+  "Khan Academy",
+  "_QqhuLixNEk"
+ ],
+ "exponent": [
+  "指数法则",
+  "Exponent rules part 1",
+  "Khan Academy",
+  "kITJ6qH7jS0"
+ ],
+ "log": [
+  "对数入门",
+  "Logarithms",
+  "Khan Academy",
+  "Z5myJ8dg_rM"
+ ],
+ "logprop": [
+  "对数运算法则入门",
+  "Introduction to logarithm properties",
+  "Khan Academy",
+  "PupNgv49_WY"
+ ],
+ "logbase": [
+  "换底公式",
+  "Change of base formula",
+  "Khan Academy",
+  "OkFdDqW9xxM"
+ ],
+ "slope": [
+  "斜截式 y=mx+b",
+  "Slope-intercept form",
+  "Khan Academy",
+  "IL3UCuXrUzE"
+ ],
+ "distance": [
+  "两点距离公式",
+  "Distance formula",
+  "Khan Academy",
+  "nyZuite17Pc"
+ ],
+ "midpoint": [
+  "中点公式",
+  "Midpoint formula",
+  "Khan Academy",
+  "Ez_-RwV9WVo"
+ ],
+ "heron": [
+  "海伦公式",
+  "Heron's formula",
+  "Khan Academy",
+  "-YI6UC4qVEY"
+ ],
+ "circlearea": [
+  "圆面积",
+  "Area of a circle",
+  "Khan Academy",
+  "ZyOhRgnFmIY"
+ ],
+ "circum": [
+  "圆：半径、直径、周长与 π",
+  "Circles: radius, diameter, circumference and Pi",
+  "Khan Academy",
+  "jyLRpr2P0MQ"
+ ],
+ "pythag": [
+  "勾股定理入门",
+  "The Pythagorean theorem intro",
+  "Khan Academy",
+  "AA6RfgP-AHU"
+ ],
+ "cylinder": [
+  "圆柱体积与表面积",
+  "Cylinder volume and surface area",
+  "Khan Academy",
+  "gL3HxBQyeg0"
+ ],
+ "cone": [
+  "圆锥体积",
+  "Volume of a cone",
+  "Khan Academy",
+  "hC6zx9WAiC4"
+ ],
+ "sphere": [
+  "球表面积为什么是影子的 4 倍",
+  "Why is a sphere's surface area four times its shadow?",
+  "3Blue1Brown",
+  "GNcFjFmqEc8"
+ ],
+ "circleeq": [
+  "圆的标准方程",
+  "Writing standard equation of a circle",
+  "Khan Academy",
+  "iX5UgArMyiI"
+ ],
+ "trigdef": [
+  "基础三角学 sin/cos/tan",
+  "Basic trigonometry",
+  "Khan Academy",
+  "Jsiy4TxgIME"
+ ],
+ "unitcircle": [
+  "单位圆入门",
+  "Introduction to the unit circle",
+  "Khan Academy",
+  "1m9p9iubMLU"
+ ],
+ "pythagid": [
+  "用 sin²θ+cos²θ=1",
+  "Using the Pythagorean trig identity",
+  "Khan Academy",
+  "soIt2TwV6Xk"
+ ],
+ "anglesin": [
+  "两角和正弦公式证明",
+  "Proof of angle addition formula for sine",
+  "Khan Academy",
+  "R0EQg9vgbQw"
+ ],
+ "anglecos": [
+  "两角和余弦公式",
+  "Angle addition formula with cosine",
+  "Khan Academy",
+  "yV4Xa8Xtmrc"
+ ],
+ "lawsines": [
+  "正弦定理",
+  "Law of sines",
+  "Khan Academy",
+  "VjmFKle7xIw"
+ ],
+ "lawcos": [
+  "余弦定理",
+  "Law of cosines",
+  "Khan Academy",
+  "ZElOxG7_m3c"
+ ],
+ "radian": [
+  "弧度入门",
+  "Introduction to radians",
+  "Khan Academy",
+  "EnwWxMZVBeg"
+ ],
+ "arithseq": [
+  "等差数列入门",
+  "Introduction to arithmetic sequences",
+  "Khan Academy",
+  "_cooC3yG_p0"
+ ],
+ "arithseries": [
+  "等差数列求和公式",
+  "Formula for arithmetic series",
+  "Khan Academy",
+  "Uy_L8tnihDM"
+ ],
+ "geoseq": [
+  "等比数列入门",
+  "Introduction to geometric sequences",
+  "Khan Academy",
+  "pXo0bG4iAyg"
+ ],
+ "geoseries": [
+  "有限等比数列求和公式",
+  "Formula for a finite geometric series",
+  "Khan Academy",
+  "i8THsl3AYFI"
+ ],
+ "infgeo": [
+  "无穷等比级数求和",
+  "Sum of an infinite geometric series",
+  "Khan Academy",
+  "b-7kCymoUpg"
+ ],
+ "prob": [
+  "概率讲解（独立与相关事件）",
+  "Probability explained",
+  "Khan Academy",
+  "uzkc-qNVoOk"
+ ],
+ "bayes": [
+  "贝叶斯定理：信念更新的几何",
+  "Bayes theorem, the geometry of changing beliefs",
+  "3Blue1Brown",
+  "HZGCoVF3YvM"
+ ],
+ "perm": [
+  "排列公式",
+  "Permutation formula",
+  "Khan Academy",
+  "DROZVHObeko"
+ ],
+ "comb": [
+  "组合公式",
+  "Combination formula",
+  "Khan Academy",
+  "p8vIcmr_Pqo"
+ ],
+ "binomial": [
+  "二项分布",
+  "Binomial distribution",
+  "Khan Academy",
+  "WWv0RUxDfbs"
+ ],
+ "expected": [
+  "离散随机变量的期望",
+  "Mean (expected value) of a discrete random variable",
+  "Khan Academy",
+  "qafPcWNUiM8"
+ ],
+ "variance": [
+  "极差、方差与标准差",
+  "Range, variance and standard deviation",
+  "Khan Academy",
+  "E4HAYd0QnRc"
+ ],
+ "vectors": [
+  "向量是什么（线性代数第1章）",
+  "Vectors | Chapter 1, Essence of linear algebra",
+  "3Blue1Brown",
+  "fNk_zzaMoSs"
+ ],
+ "dot": [
+  "点积与对偶性（线性代数第9章）",
+  "Dot products and duality | Chapter 9",
+  "3Blue1Brown",
+  "LyGKycYT2v0"
+ ],
+ "ellipse": [
+  "圆锥曲线：椭圆入门",
+  "Conic sections: Intro to ellipse",
+  "Khan Academy",
+  "lvAYFUIEpFI"
+ ],
+ "parabola": [
+  "由焦点准线写抛物线方程",
+  "Equation for parabola from focus and directrix",
+  "Khan Academy",
+  "okXVhDMuGFg"
+ ],
+ "calc": [
+  "微积分的本质（第1章）",
+  "The essence of calculus | Chapter 1",
+  "3Blue1Brown",
+  "WUvTyaaNkzM"
+ ],
+ "deriv": [
+  "导数的悖论（微积分第2章）",
+  "The paradox of the derivative | Chapter 2",
+  "3Blue1Brown",
+  "9vKqVkMQHKk"
+ ],
+ "derivgeom": [
+  "用几何推导求导公式（微积分第3章）",
+  "Derivative formulas through geometry | Chapter 3",
+  "3Blue1Brown",
+  "S0_qX4VJhMQ"
+ ],
+ "chain": [
+  "链式法则与乘积法则可视化（微积分第4章）",
+  "Visualizing the chain rule and product rule | Chapter 4",
+  "3Blue1Brown",
+  "YG15m2VwSjA"
+ ],
+ "enumber": [
+  "e 为什么特殊（微积分第5章）",
+  "What's so special about Euler's number e? | Chapter 5",
+  "3Blue1Brown",
+  "m2MIpDrF7Es"
+ ],
+ "ftc": [
+  "积分与微积分基本定理（微积分第8章）",
+  "Integration and the fundamental theorem | Chapter 8",
+  "3Blue1Brown",
+  "rfG8ce4nNh0"
+ ],
+ "strang": [
+  "微积分全景：导数（MIT Strang 教授）",
+  "Big Picture: Derivatives (Prof. Gilbert Strang)",
+  "MIT OpenCourseWare",
+  "T_I-CUOc_bk"
+ ],
+ "strangchain": [
+  "链式法则（MIT Strang 教授）",
+  "Chains f(g(x)) and the Chain Rule (Prof. Gilbert Strang)",
+  "MIT OpenCourseWare",
+  "yQrKXo89nHA"
+ ]
+};
+var CATVIDS = {"arith": ["compound", "percent", "ratio"], "alg": ["quadproof", "log", "exponent"], "geo": ["pythag", "circlearea", "sphere"], "trig": ["unitcircle", "lawsines", "lawcos"], "seq": ["arithseq", "infgeo"], "prob": ["bayes", "comb", "binomial"], "coord": ["vectors", "dot", "ellipse"], "calc": ["calc", "deriv", "ftc", "strang"]};
+var FVID = {"0": "frac", "1": "frac", "2": "frac", "3": "percent", "4": "percent", "5": "ratio", "6": "mean", "11": "compound", "12": "sci", "13": "abs", "15": "perfsq", "16": "perfsq", "17": "diffsq", "20": "quad", "21": "disc", "23": "vertex", "24": "quadproof", "25": "exponent", "26": "exponent", "27": "exponent", "28": "exponent", "29": "exponent", "30": "log", "31": "logprop", "32": "logbase", "33": "slope", "34": "slope", "35": "slope", "36": "distance", "37": "midpoint", "39": "heron", "45": "circum", "46": "circlearea", "49": "pythag", "55": "cylinder", "56": "cone", "57": "sphere", "59": "circleeq", "60": "trigdef", "62": "pythagid", "63": "pythagid", "64": "pythagid", "67": "anglesin", "68": "anglecos", "70": "lawsines", "71": "lawcos", "73": "radian", "74": "unitcircle", "75": "arithseq", "76": "arithseries", "77": "geoseq", "78": "geoseries", "79": "infgeo", "80": "arithseries", "83": "prob", "84": "prob", "85": "prob", "86": "prob", "87": "bayes", "89": "perm", "90": "comb", "91": "binomial", "92": "expected", "93": "variance", "94": "mean", "95": "vectors", "96": "dot", "99": "parabola", "100": "ellipse", "101": "deriv", "102": "derivgeom", "103": "derivgeom", "104": "derivgeom", "105": "chain", "106": "enumber", "107": "ftc", "108": "ftc", "109": "deriv"};
+function formulaVideo(idx){ var v=VIDS[FVID[idx]]; if(!v) return null;
+  return { label: (LANG==='zh'?v[0]:v[1]) + ' · ' + v[2], url: 'https://www.youtube.com/watch?v=' + v[3] }; }
+function videoBar(catId) {
+  var keys = CATVIDS[catId]; if (!keys || !keys.length) return '';
+  var zh = LANG === 'zh';
+  var h = '<div class="videobar"><span class="vlabel">' + (zh ? '🎓 名师讲座 · 短视频' : '🎓 Featured Lectures & Shorts') + '</span>';
+  keys.forEach(function (k) { var v = VIDS[k]; if (!v) return;
+    h += '<a class="videolink" href="https://www.youtube.com/watch?v=' + v[3] + '" target="_blank" rel="noopener noreferrer">▶ ' +
+      esc(zh ? v[0] : v[1]) + ' <span class="src">' + esc(v[2]) + '</span></a>';
+  });
+  return h + '</div>';
+}
+
 var activeCat='all'; var openCats={arith:true};
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var I18N = {
@@ -516,6 +909,7 @@ function render() {
     var open = terms.length ? true : !!openCats[cat[0]];
     html += '<button class="sechead" data-sec="'+cat[0]+'"><span>'+esc(LANG === 'zh' ? cat[1] : cat[2])+'</span><span class="meta">'+items.length+(LANG==='zh'?' 条':'')+' '+(open?'▾':'▸')+'</span></button>';
     if(open){
+      html += videoBar(cat[0]);
       html += '<div class="grid">';
       items.forEach(function (it) { var f = it.f;
         var name = LANG === 'zh' ? f[1] : f[2];
@@ -525,8 +919,11 @@ function render() {
           '<div class="formula" data-idx="' + it.idx + '">' + formulaText(it.idx) + '</div>' +
           (note ? '<div class="note">' + esc(note) + '</div>' : '') +
           '<details class="exbox"><summary>' + (LANG==='zh'?'💡 例子':'💡 Example') + '</summary><div class="ex">' + esc(EXAMPLES[it.idx][LANG==='zh'?0:1]) + '</div></details>' +
-          '<button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
-          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button></div>';
+          '<div class="cardbtns"><button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
+          (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button>' +
+          (function(){ var fv = formulaVideo(it.idx); return fv ?
+            '<a class="videobtn" target="_blank" rel="noopener noreferrer" href="' + fv.url + '">▶ ' +
+            (LANG==='zh' ? '视频 · ' : 'Video · ') + esc(fv.label) + '</a>' : ''; })() + '</div></div>';
       });
       html += '</div>';
     }
@@ -907,7 +1304,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='formulas.html', VERSION='2026.12.16-2214', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='formulas.html', VERSION='2026.12.16-2249', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
