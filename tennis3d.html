@@ -146,7 +146,7 @@
     </div>
   </div>
   <div class="assistBox"><button class="assistBtn on" id="assistBtn" type="button" aria-pressed="true"></button></div>
-  <div class="assistBox"><button class="assistBtn on" id="aimBtn" type="button" aria-pressed="true"></button></div>
+  <div class="assistBox"><button class="assistBtn" id="aimBtn" type="button" aria-pressed="false"></button></div>
   <div class="diff">
     <button data-d="easy"></button><button data-d="normal" class="on"></button><button data-d="hard"></button>
   </div>
@@ -163,9 +163,9 @@
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var STR = {
   zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，按住击球键蓄力、松开击球；轻点轻打，蓄满更快更深但更容易出界。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',assistOn:'🟢 击球时机辅助：开（绿圈时按键）',assistOff:'⚪ 击球时机辅助：关',aimOn:'🎯 选边瞄准：开（摇杆左右选落点）',aimOff:'⚪ 选边瞄准：关',aimLab:'落点预览',aimTitle:'摇杆左右选落点',aimLeft:'◀ 左',aimRight:'右 ▶',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
-    hint:'摇杆跑动+左右选边 · 按住蓄力定深浅、松开击球 · B挑高 · X切削',serve:'发球：点击球抛球，再按住蓄力、最高点松开',power:'力度',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
+    hint:'摇杆跑动 · 击球时摇杆方向定落点 · 按住蓄力、松开击球 · B挑高 · X切削',serve:'发球：点击球抛球，再按住蓄力、最高点松开',power:'力度',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
   en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Hold a shot button to charge and release to hit; tap for a soft shot, full charge is faster and deeper but riskier.',skinLab:'🎨 Ball skin (fun)',skinTennis:'🎾 Tennis',skinBird:'🐦 Bird',skinDuck:'🦆 Duck',skinSanta:'🎅 Santa',skinMelon:'🍉 Melon',skinPanda:'🐼 Panda',assistOn:'🟢 Hit timing assist: On (press on green)',assistOff:'⚪ Hit timing assist: Off',aimOn:'🎯 Aim target: On (stick L/R picks side)',aimOff:'⚪ Aim target: Off',aimLab:'Target',aimTitle:'Stick left / right to aim',aimLeft:'◀ L',aimRight:'R ▶',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
-    hint:'Stick to run + aim L/R · Hold to charge depth, release to hit · B lob · X slice',serve:'Serve: tap hit to toss, hold to charge, release at the top',power:'Power',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',save:'Saved!',slide:'Sliding save!',dive:'Diving save!',paused:'Paused'}
+    hint:'Stick to run · stick direction at contact aims the shot · hold to charge, release to hit · B lob · X slice',serve:'Serve: tap hit to toss, hold to charge, release at the top',power:'Power',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',save:'Saved!',slide:'Sliding save!',dive:'Diving save!',paused:'Paused'}
 };
 function t(k){return STR[LANG][k]}
 function $(id){return document.getElementById(id)}
@@ -213,16 +213,19 @@ function setTimingAssist(on,save){
    Joystick/keyboard/gamepad left-right slides the target to pick a side;
    charge power sets the depth. Release hits toward the target, with error
    from contact timing quality and over-charge, so full power can still
-   spray wide/long. Toggle in the menu; off = old input-direction aim. */
-var aimAssist=true;
-try{aimAssist=localStorage.getItem('mtlTennisAimAssist')!=='0'}catch(e){}
+   spray wide/long. Toggle in the menu; DEFAULT OFF (user prefers the
+   original control: joystick direction at the moment of the hit aims
+   the shot, no target marker/preview). New storage key so a previously
+   saved "on" does not override the new default. */
+var aimAssist=false;
+try{aimAssist=localStorage.getItem('mtlTennisAimAssist2')==='1'}catch(e){}
 var aim={x:2.3};
 function setAimAssist(on,save){
   aimAssist=!!on;
   var b=$('aimBtn');
   if(b){b.classList.toggle('on',aimAssist);b.setAttribute('aria-pressed',aimAssist?'true':'false');b.textContent=t(aimAssist?'aimOn':'aimOff')}
   if(!aimAssist){var bar=$('aimBar'),lab=$('aimLab');if(bar)bar.style.display='none';if(lab)lab.style.display='none'}
-  if(save!==false){try{localStorage.setItem('mtlTennisAimAssist',aimAssist?'1':'0')}catch(e){}}
+  if(save!==false){try{localStorage.setItem('mtlTennisAimAssist2',aimAssist?'1':'0')}catch(e){}}
 }
 function aimActive(){
   var b=S.ball;
@@ -337,6 +340,7 @@ function launch(who,tx,ty,speed,minArc,spin,opts){
     T*=1.14;
   }
   b.vx=vx;b.vy=vy;b.vz=vz;b.lastHitter=who;b.bounces=0;b.held=false;b.netCord=false;
+  S.ballDeadT=0;
   if(who==='ai')aim.x=S.ai.x>=0?-2.3:2.3; // target defaults to the open side
   b.spin=spin||'top';b.spinRate=spinRate;b.sideSpin=sideSpin;b.grav=grav;
   S.rallyHits++;if(who==='you')S.stats.hitsYou++;else S.stats.hitsAi++;
@@ -703,9 +707,25 @@ function updateBall(dt){
       }
       bounceBall();
     }
-    if(Math.abs(b.y)>22||Math.abs(b.x)>18){ // flew away without bounce call (shouldn't happen often)
-      if(S.mode==='rally'&&b.lastHitter&&b.bounces===0){S.stats.outs++;endPoint(other(b.lastHitter),t('out'))}
-      b.vx=b.vy=b.vz=0;return;
+    if(Math.abs(b.y)>22||Math.abs(b.x)>18){
+      /* Ball flew past the fence. The old code zeroed ALL velocity here:
+         after one bounce no point was awarded, and gravity was re-zeroed
+         every substep, so the ball hung frozen (often behind the camera)
+         for many seconds — "the ball disappeared". Decide the point
+         instead: no bounce yet = out (or serve fault); already bounced
+         in = winner/ace for the hitter. In point/menu mode just let it
+         keep flying; the timer/reset brings it back. */
+      if(S.mode==='rally'&&b.lastHitter){
+        if(b.bounces===0){
+          if(b.isServe){fault();return}
+          S.stats.outs++;endPoint(other(b.lastHitter),t('out'));return;
+        }
+        var ace2=b.isServe&&S.rallyHits<=1;
+        if(!ace2)S.stats.winners++;
+        endPoint(b.lastHitter,ace2?t('ace'):t('winner'));return;
+      }
+      if(Math.abs(b.y)>40||Math.abs(b.x)>40){b.vx=b.vy=0} // far away in point pause: stop drifting, gravity still drops it
+      return;
     }
   }
 }
@@ -715,6 +735,32 @@ function bounceBall(){
   b.vx*=cfg.horizontal;b.vy*=cfg.horizontal;
   b.sideSpin*=cfg.horizontal;
   b.spinRate=b.spin==='slice'?cfg.spin:b.spinRate*cfg.spin;
+}
+/* Watchdog: a rally must always end. If the ball ever ends up lost —
+   non-finite, absurdly far/high, held mid-rally, dead-stopped in the
+   air, or a rally running over a minute — decide/replay the point
+   instead of leaving the player staring at an empty court. */
+S.rallyT=0;S.ballDeadT=0;
+function ballWatchdog(dt){
+  if(S.mode!=='rally'){S.rallyT=0;S.ballDeadT=0;return}
+  var b=S.ball;
+  S.rallyT+=dt;
+  var finite=[b.x,b.y,b.z,b.vx,b.vy,b.vz,S.you.x,S.you.y,S.ai.x,S.ai.y].every(Number.isFinite);
+  var speed=finite?Math.hypot(b.vx,b.vy,b.vz):0;
+  if(finite&&!b.held&&speed<0.5)S.ballDeadT+=dt;else S.ballDeadT=0; // rally ball always carries pace; <0.5 m/s = frozen
+  var lost=!finite||b.held||!b.lastHitter||Math.abs(b.x)>45||Math.abs(b.y)>45||
+           b.z>25||b.z<-2||S.ballDeadT>2||S.rallyT>60;
+  if(!lost)return;
+  if(finite&&b.lastHitter&&b.bounces>=1){ // it had already landed in: winner stands
+    var ace=b.isServe&&S.rallyHits<=1;
+    if(!ace)S.stats.winners++;
+    endPoint(b.lastHitter,ace?t('ace'):t('winner'));
+  }else{ // replay the point, same serve number
+    S.mode='point';S.timer=1.0;S.faultReplay=true;S.pending=null;S.hitBuffer=null;
+    showMsg(t('let'),1.0);
+  }
+  if(!finite){b.x=0;b.y=0;b.z=1;b.vx=b.vy=b.vz=0} // keep renderer sane until reset
+  S.rallyT=0;S.ballDeadT=0;
 }
 
 /* ================= Three.js scene ================= */
@@ -1408,6 +1454,7 @@ function step(dt){
     }
     processHitTiming(dt);
     updateBall(dt);
+    ballWatchdog(dt);
   }else if(S.mode==='menu'||S.mode==='matchEnd'){
     // idle showcase: players bounce at baselines, ball held by server
     S.you.x=Math.sin(performance.now()/1600)*1.2;S.you.y=10.8;
