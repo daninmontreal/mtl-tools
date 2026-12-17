@@ -36,13 +36,12 @@
   <div class="tiles">
     <a class="tile" href="2048.html"><span class="ticon">🔢</span><span class="tname">2048</span></a>
     <a class="tile" href="gomoku.html"><span class="ticon">⚫</span><span class="tname" id="gomokuName"></span></a>
-    <a class="tile" href="tennisgame.html"><span class="ticon">🎾</span><span class="tname" id="tennisName"></span></a>
-    <a class="tile" href="tennis3d.html"><span class="ticon">🎾</span><span class="tname" id="tennis3dName"></span></a>
+    <a class="tile" href="tennis3d.html"><span class="ticon">🎾</span><span class="tname" id="tennisName"></span></a>
     <a class="tile" href="flight3d.html"><span class="ticon">✈️</span><span class="tname" id="flightName"></span></a>
   </div>
 </main>
 <script>
-var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋', flight: '战斗机', tennis: '网球', tennis3d: '网球 3D' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku', flight: 'Fighter Jet', tennis: 'Tennis', tennis3d: 'Tennis 3D' } };
+var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋', flight: '战斗机', tennis: '网球' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku', flight: 'Fighter Jet', tennis: 'Tennis' } };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function $(id) { return document.getElementById(id); }
 function applyLang() {
@@ -50,7 +49,6 @@ function applyLang() {
   $('gomokuName').textContent = STR[LANG].gomoku;
   $('flightName').textContent = STR[LANG].flight;
   $('tennisName').textContent = STR[LANG].tennis;
-  $('tennis3dName').textContent = STR[LANG].tennis3d;
   document.title = STR[LANG].title;
   $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
