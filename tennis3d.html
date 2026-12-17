@@ -1694,9 +1694,18 @@ function renameClip(clip,name){
   else if(kind==='position'){
    for(let i=0;i<vals.length;i+=3){
     if(bone==='root'){vals[i]=msRest[bone].p.x;vals[i+1]=msRest[bone].p.y;vals[i+2]=msRest[bone].p.z;continue;}
-    vals[i]=bone==='pelvis'?msRest[bone].p.x:msRest[bone].p.x+(vals[i]-kinRest[kinName].p.x);
-    vals[i+1]=msRest[bone].p.y+(vals[i+1]-kinRest[kinName].p.y);
-    vals[i+2]=bone==='pelvis'?msRest[bone].p.z:msRest[bone].p.z+(vals[i+2]-kinRest[kinName].p.z);}}
+    if(bone==='pelvis'){
+     /* KinemIQ pelvis local axes under rotated root: z=up (bob/crouch),
+        y=forward root travel (run goes to -5.67) — mapping y to height
+        sank the character underground. Keep x/z at rest, bob from z. */
+     const bob=vals[i+2]-kinRest[kinName].p.z;
+     vals[i]=msRest[bone].p.x;
+     vals[i+1]=Math.max(.35,msRest[bone].p.y+bob+(name==='run'?.20:0));
+     vals[i+2]=msRest[bone].p.z;
+    }else{
+     vals[i]=msRest[bone].p.x+(vals[i]-kinRest[kinName].p.x);
+     vals[i+1]=msRest[bone].p.y+(vals[i+1]-kinRest[kinName].p.y);
+     vals[i+2]=msRest[bone].p.z+(vals[i+2]-kinRest[kinName].p.z);}}}
   tracks.push(new t.constructor(bone+'.'+kind,t.times,vals));}
  return new THREE2.AnimationClip(name,clip.duration,tracks);}
 function warpClip(clip,name,map){
@@ -1770,7 +1779,7 @@ function makeGLB(p,face){
  return{wrap,mixer,play,
   sync(dt){
    const speed=Math.hypot(p.vx,p.vy);
-   wrap.position.set(p.x,p.parts.root.position.y,p.y);
+   wrap.position.set(p.x,Math.max(0,p.parts.root.position.y),p.y);
    wrap.rotation.y=(face>0?Math.PI:0)+Math.max(-.55,Math.min(.55,p.vx*face*.09));
    wrap.rotation.z=Math.max(-.18,Math.min(.18,-p.vx*face*.03));
    const started=p.swing>=0&&(prevSwing<0||p.swing<prevSwing-.05);
