@@ -354,13 +354,50 @@ String.raw`N=N_0\left(\tfrac{1}{2}\right)^{t/T_{1/2}}`,
 String.raw`\Delta x\,\Delta p\ge\frac{\hbar}{2}`,
 String.raw`1\ \text{eV}=1.602\times10^{-19}\ \text{J}`
 ];
+
+/* 英文模式公式变体（物理 KaTeX 本无中文，只覆盖纯文本回退公式） */
+var LATEX_EN = {};
+var FORMULA_EN = {
+9: 'v–t slope = a, area = displacement',
+12: 'f ≤ μₛN (static), f = μₖN (kinetic)',
+13: 'along incline mg sinθ, perpendicular mg cosθ',
+18: 'F_b = ρ V g (displaced fluid)',
+27: 'η = useful output / total input',
+60: 'P = 1/f (diopters D)',
+61: 'd sinθ = mλ (bright fringes)',
+70: 'parallel: C adds; series: reciprocals add',
+74: 'series: R adds; parallel: reciprocals add',
+76: 'junction ΣI = 0; loop ΣV = 0',
+92: 'isothermal PV = constant; adiabatic PV^γ = constant'
+};
+
+function formulaText(idx) {
+  var s = (LANG === 'en' && FORMULA_EN[idx]) ? FORMULA_EN[idx] : F[idx][3];
+  if (LANG === 'en') s = s.replace(/；/g, '; ').replace(/，/g, ', ').replace(/（/g, ' (').replace(/）/g, ')').replace(/：/g, ': ');
+  return s;
+}
+function formulaLatex(idx) { return (LANG === 'en' && LATEX_EN[idx]) ? LATEX_EN[idx] : LATEX[idx]; }
+var TOOL_TITLES = {
+  spen: ['笔', 'Pen'], seraser: ['橡皮', 'Eraser'], smove: ['移动', 'Move'],
+  sundo: ['撤销', 'Undo'], sclear: ['清空', 'Clear'], shome: ['回到原点', 'Reset view'],
+  sclose: ['关闭', 'Close']
+};
+function applyToolTitles() {
+  var en = LANG === 'en';
+  Object.keys(TOOL_TITLES).forEach(function (id) {
+    var b = document.getElementById(id); if (b) b.title = TOOL_TITLES[id][en ? 1 : 0];
+  });
+  var cols = en ? ['Blue', 'Red', 'Green', 'Black'] : ['蓝', '红', '绿', '黑'];
+  document.querySelectorAll('.scolor').forEach(function (b, i) { if (cols[i]) b.title = cols[i]; });
+}
+
 var activeCat='all'; var openCats={kin:true};
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var I18N = {
   zh: { back: '‹ 返回学习', title: '⚛️ 物理公式速查', ph: '🔍 搜索公式：牛顿 / 浮力 / ohm / 动量…',
     count: function (n, t) { return '共 ' + t + ' 条' + (n !== t ? '，匹配 ' + n + ' 条' : ''); },
     none: '没有匹配的公式，换个关键词试试', scratch: '✏️ 草纸', clearAsk: '确认清空？' },
-  en: { back: '‹ Back to Learning', title: '⚛️ Physics Formulas', ph: '🔍 Search: newton / buoyancy / ohm / 动量…',
+  en: { back: '‹ Back to Learning', title: '⚛️ Physics Formulas', ph: '🔍 Search: newton / buoyancy / ohm / momentum…',
     count: function (n, t) { return t + ' formulas' + (n !== t ? ', ' + n + ' matching' : ''); },
     none: 'No matching formula — try another keyword', scratch: '✏️ Scratch', clearAsk: 'Clear all?' }
 };
@@ -392,6 +429,9 @@ function render() {
   document.getElementById('ptitle').textContent = d.title;
   document.getElementById('q').placeholder = d.ph;
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langZh').textContent = LANG === 'zh' ? '中文' : 'ZH';
+  applyToolTitles();
+  if (window.__mtlFsPaint) window.__mtlFsPaint();
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
   var q = document.getElementById('q').value.trim().toLowerCase();
   var terms = q ? q.split(/\s+/) : [];
@@ -418,10 +458,10 @@ function render() {
       html += '<div class="grid">';
       items.forEach(function (it) { var f = it.f;
         var name = LANG === 'zh' ? f[1] : f[2];
-        var other = LANG === 'zh' ? f[2] : f[1];
+        var other = LANG === 'zh' ? f[2] : '';
         var note = LANG === 'zh' ? f[4] : f[5];
-        html += '<div class="f"><div class="fname">' + esc(name) + '<span class="en">' + esc(other) + '</span></div>' +
-          '<div class="formula" data-idx="' + it.idx + '">' + f[3] + '</div>' +
+        html += '<div class="f"><div class="fname">' + esc(name) + (other ? '<span class="en">' + esc(other) + '</span>' : '') + '</div>' +
+          '<div class="formula" data-idx="' + it.idx + '">' + formulaText(it.idx) + '</div>' +
           (note ? '<div class="note">' + esc(note) + '</div>' : '') +
           '<button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
           (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button></div>';
@@ -435,7 +475,7 @@ function render() {
   document.getElementById('count').textContent = d.count(shown, F.length);
   if (window.katex) {
     document.querySelectorAll('.formula[data-idx]').forEach(function (el) {
-      try { katex.render(LATEX[+el.getAttribute('data-idx')], el, { throwOnError: false, displayMode: true }); }
+      try { katex.render(formulaLatex(+el.getAttribute('data-idx')), el, { throwOnError: false, displayMode: true }); }
       catch (e) { /* keep plain-text fallback */ }
     });
   }
@@ -464,10 +504,10 @@ function openScratch(idx) {
   S.strokes = []; S.view = { s: 1, tx: 0, ty: 0 };
   try { var d = JSON.parse(localStorage.getItem(scratchKey(f)) || 'null');
     if (d) { S.strokes = d.strokes || []; if (d.view) S.view = d.view; } } catch (e) {}
-  var name = LANG === 'zh' ? f[1] : f[2], other = LANG === 'zh' ? f[2] : f[1];
-  document.getElementById('sname').innerHTML = esc(name) + '<span class="en">' + esc(other) + '</span>';
-  var fe = document.getElementById('sformula'); fe.innerHTML = f[3];
-  if (window.katex) { try { katex.render(LATEX[idx], fe, { throwOnError: false, displayMode: true }); } catch (e) {} }
+  var name = LANG === 'zh' ? f[1] : f[2], other = LANG === 'zh' ? f[2] : '';
+  document.getElementById('sname').innerHTML = esc(name) + (other ? '<span class="en">' + esc(other) + '</span>' : '');
+  var fe = document.getElementById('sformula'); fe.innerHTML = formulaText(idx);
+  if (window.katex) { try { katex.render(formulaLatex(idx), fe, { throwOnError: false, displayMode: true }); } catch (e) {} }
   scratchEl.classList.add('open'); scratchEl.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
   setMode('pen'); setColor(S.color); resizeScratch(); fitFormula(fe);
@@ -770,6 +810,7 @@ render();
   paint();
   if(wantFs()&&!isFs())showPill(); /* 刷新/返回后仍想全屏：提示恢复 */
   window.__mtlFsToggle=toggle;
+  window.__mtlFsPaint=paint;
 })();
 </script>
 <script>
@@ -911,7 +952,15 @@ render();
     '<button id="mtlDbgClose">'+(en?'Close':'关闭')+'</button></div></div>';
   document.body.appendChild(panel);
   var textEl=panel.querySelector('#mtlDbgText');
-  function open(){ log('debug panel opened'+modeState()); textEl.value=exportText();
+  function localize(){ en=lang()==='en';
+    ver.title=en?'Tap 3 times for debug log':'连点 3 次打开调试日志';
+    panel.querySelector('h3').textContent=(en?'🐞 Debug log':'🐞 调试日志')+' · '+PAGE+' v'+VERSION;
+    panel.querySelector('p').textContent=en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, mode and fullscreen changes, and errors. No handwriting content.':'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、模式和全屏变化、报错，不含书写内容。';
+    panel.querySelector('#mtlDbgCopy').textContent=en?'📋 Copy log':'📋 复制日志';
+    panel.querySelector('#mtlDbgDl').textContent=en?'⬇ Download':'⬇ 下载';
+    panel.querySelector('#mtlDbgClear').textContent=en?'Clear':'清空';
+    panel.querySelector('#mtlDbgClose').textContent=en?'Close':'关闭'; }
+  function open(){ localize(); log('debug panel opened'+modeState()); textEl.value=exportText();
     panel.classList.add('open'); textEl.scrollTop=textEl.scrollHeight; }
   function close(){ panel.classList.remove('open'); }
   panel.querySelector('#mtlDbgClose').onclick=close;
@@ -920,7 +969,7 @@ render();
   panel.querySelector('#mtlDbgClear').onclick=function(){ buf=[]; flush();
     log('log cleared'); textEl.value=exportText(); };
   panel.querySelector('#mtlDbgCopy').onclick=function(){
-    var btn=this, done=function(){ btn.textContent=en?'✅ Copied':'✅ 已复制';
+    var btn=this, done=function(){ en=lang()==='en'; btn.textContent=en?'✅ Copied':'✅ 已复制';
       setTimeout(function(){ btn.textContent=en?'📋 Copy log':'📋 复制日志'; },2000); };
     textEl.value=exportText();
     if(navigator.clipboard&&navigator.clipboard.writeText){
