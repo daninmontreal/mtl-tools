@@ -1683,29 +1683,76 @@ function convertFBXClip(clip,name){
     else{vals[i]=x/100;vals[i+1]=y/100;vals[i+2]=z/100;}}}
   tracks.push(new t.constructor(t.name,t.times,vals));}
  return new THREE2.AnimationClip(name,clip.duration,tracks);}
-let kinRest=null,msRest=null;
+let kinRest=null,msRest=null,msBindW=null,kinBindW=null,msParent=null,kinParent=null;
 function restMap(sc){const m={};sc.traverse(o=>{m[o.name]={q:o.quaternion.clone(),p:o.position.clone()}});return m;}
+function parentMap(sc){const m={};sc.traverse(o=>{for(const c of o.children)m[c.name]=o.name;});return m;}
+function bindWorldMap(sc){
+ /* True bind-pose world transforms from skin inverseBindMatrices.
+    The KinemIQ mannequin scene nodes are NOT a rest pose — they hold an
+    asymmetric first-frame stance (one foot forward/raised). Using that as
+    the retarget reference baked a permanent limp into ready/run: right
+    foot hovered 0.49-0.69m up and 0.77m out to the side. */
+ const m={};
+ sc.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){
+  o.skeleton.bones.forEach((b,i)=>{
+   if(m[b.name])return;
+   const bw=new THREE2.Matrix4().copy(o.skeleton.boneInverses[i]).invert();
+   const p=new THREE2.Vector3(),q=new THREE2.Quaternion(),s=new THREE2.Vector3();
+   bw.decompose(p,q,s);m[b.name]={q:q,p:p};});}});
+ return m;}
 function renameClip(clip,name){
+ /* World-space delta retarget: desiredWorld = (kinAnimW * kinBindW^-1) * msBindW.
+    Local-space delta transfer breaks here because Manny left/right bone
+    axes are mirrored differently from the KinemIQ skeleton. */
+ const src={};
+ for(const t of clip.tracks){
+  const bone=t.name.replace(/\.(position|quaternion|scale)$/,'');
+  if(t.name.endsWith('.quaternion'))src[bone]=t;}
+ const sampleQ=(bone,time)=>{
+  const t=src[bone];
+  if(!t)return kinRest[bone]?kinRest[bone].q.clone():new THREE2.Quaternion();
+  const times=t.times,vals=t.values;let i=0;
+  while(i<times.length-2&&times[i+1]<time)i++;
+  const j=Math.min(i+1,times.length-1),t0=times[i],t1=times[j];
+  const fr=t1>t0?THREE2.MathUtils.clamp((time-t0)/(t1-t0),0,1):0;
+  const qa=new THREE2.Quaternion().fromArray(vals,i*4),qb=new THREE2.Quaternion().fromArray(vals,j*4);
+  return qa.slerp(qb,fr);};
+ const cache=new Map();
+ const kinWorldQ=(bone,time)=>{
+  const key='k'+bone+'@'+time;if(cache.has(key))return cache.get(key).clone();
+  const par=kinParent[bone];
+  const pq=(par&&kinBindW[par])?kinWorldQ(par,time):new THREE2.Quaternion();
+  const w=pq.multiply(sampleQ(bone,time));cache.set(key,w.clone());return w;};
+ const desiredQ=(bone,time)=>{
+  const kinName=bone==='head'?'Head':bone;
+  const key='d'+bone+'@'+time;if(cache.has(key))return cache.get(key).clone();
+  const D=kinWorldQ(kinName,time).multiply(kinBindW[kinName].q.clone().invert());
+  const w=D.multiply(msBindW[bone].q.clone());cache.set(key,w.clone());return w;};
  const tracks=[];
  for(const t of clip.tracks){
   if(/_leaf\./.test(t.name))continue;
   const bone=t.name.replace(/^Head\./,'head.').replace(/\.(position|quaternion|scale)$/,'');
   const kind=t.name.split('.').pop(),kinName=bone==='head'?'Head':bone;
-  if(!msRest[bone]||!kinRest[kinName])continue;
+  if(!msRest[bone]||!kinRest[kinName]||!msBindW[bone]||!kinBindW[kinName])continue;
   const vals=Float32Array.from(t.values);
   if(kind==='quaternion'){
-   const pre=msRest[bone].q.clone().multiply(kinRest[kinName].q.clone().invert()),tmp=new THREE2.Quaternion();
-   for(let i=0;i<vals.length;i+=4){tmp.fromArray(vals,i);pre.clone().multiply(tmp).toArray(vals,i);}}
+   const par=msParent[bone];
+   for(let f=0;f<t.times.length;f++){
+    const time=t.times[f];
+    const parQ=(par&&msBindW[par]&&kinBindW[par==='head'?'Head':par])?desiredQ(par,time):new THREE2.Quaternion();
+    parQ.invert().multiply(desiredQ(bone,time)).toArray(vals,f*4);}}
   else if(kind==='position'){
+   let meanX=0;if(bone==='pelvis'){for(let i=0;i<vals.length;i+=3)meanX+=vals[i];meanX/=vals.length/3;}
    for(let i=0;i<vals.length;i+=3){
     if(bone==='root'){vals[i]=msRest[bone].p.x;vals[i+1]=msRest[bone].p.y;vals[i+2]=msRest[bone].p.z;continue;}
     if(bone==='pelvis'){
      /* KinemIQ pelvis local axes under rotated root: z=up (bob/crouch),
-        y=forward root travel (run goes to -5.67) — mapping y to height
-        sank the character underground. Keep x/z at rest, bob from z. */
-     const bob=vals[i+2]-kinRest[kinName].p.z;
-     vals[i]=msRest[bone].p.x;
-     vals[i+1]=Math.max(.35,msRest[bone].p.y+bob+(name==='run'?.20:0));
+        y=forward root travel (run goes to -5.67), x=lateral sway.
+        Height maps directly (bind z -> Manny rest y) with a 3cm toe
+        clearance; the old +.20 lift floated the whole run cycle. */
+     const bob=vals[i+2]-kinRest[kinName].p.z,sway=vals[i]-meanX;
+     vals[i]=msRest[bone].p.x+sway;
+     vals[i+1]=Math.max(.30,msRest[bone].p.y+bob+.03);
      vals[i+2]=msRest[bone].p.z;
     }else{
      vals[i]=msRest[bone].p.x+(vals[i]-kinRest[kinName].p.x);
@@ -1754,9 +1801,23 @@ const clips={};let base=null;
 async function loadAll(){
  const gl=new GLTFLoader(),fb=new FBXLoader();
  const g=await gl.loadAsync(M+'MotionSmith_tennis_forehand_take1.glb');
- base=g.scene;msRest=restMap(base);
+ base=g.scene;msRest=restMap(base);msParent=parentMap(base);
+ base.updateMatrixWorld(true);msBindW={};
+ base.traverse(o=>{const q=new THREE2.Quaternion(),p=new THREE2.Vector3();
+  o.getWorldQuaternion(q);o.getWorldPosition(p);msBindW[o.name]={q:q,p:p};});
  clips.fhPro=warpClip(g.animations[0],'fhPro',[[0,.50],[.18,.66],[.28,.78],[.35,.87],[.39,.92],[.42,.98],[.47,1.12],[.57,1.34],[.69,1.56],[.80,1.74]]);
- const km=await gl.loadAsync(A+'KinemIQ_Mannequin.glb');kinRest=restMap(km.scene);
+ const km=await gl.loadAsync(A+'KinemIQ_Mannequin.glb');
+ kinParent=parentMap(km.scene);kinBindW=bindWorldMap(km.scene);
+ /* kinRest = bind-pose LOCAL transforms derived from inverseBindMatrices,
+    not the mannequin scene node pose (asymmetric stance, see bindWorldMap) */
+ kinRest={};
+ for(const nm in kinBindW){
+  const par=kinParent[nm];
+  const pw=(par&&kinBindW[par])?kinBindW[par]:null;
+  const q=pw?pw.q.clone().invert().multiply(kinBindW[nm].q):kinBindW[nm].q.clone();
+  const p=kinBindW[nm].p.clone();
+  if(pw)p.sub(pw.p).applyQuaternion(pw.q.clone().invert());
+  kinRest[nm]={q:q,p:p};}
  const files={bh:'MotionSmith_a_person_hits_a_two_handed_bebb89_take1.fbx',serve:'MotionSmith_tennis_serve_take1.fbx',volley:'MotionSmith_tennis_forehand_volley_take2.fbx'};
  for(const k in files){const o=await fb.loadAsync(M+files[k]);clips[k]=convertFBXClip(o.animations[0],k);}
  clips.bhPro=warpClip(clips.bh,'bhPro',[[0,.70],[.18,.92],[.28,1.08],[.35,1.20],[.39,1.28],[.42,1.35],[.47,1.48],[.57,1.66],[.69,1.82],[.80,1.95]]);
