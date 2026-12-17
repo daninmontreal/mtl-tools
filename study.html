@@ -80,10 +80,18 @@
     .bar .vsep { margin: 0 1px; }
     #pageInput { width: 3ch; height: 32px; font-size: 14px; }
     #pageTotal { display: none; }
-    #cropBar { gap: 4px; padding: 6px 8px; }
-    #cropBar button { height: 34px; min-width: 34px; padding: 0 7px; font-size: 15px; }
+    #cropBar { gap: 3px; padding: 6px; max-width: calc(100vw - 12px); }
+    #cropBar button { height: 36px; width: 34px; min-width: 34px; padding: 0; font-size: 15px; overflow: hidden; }
+    #cropBar #cropAddBtn { width: 46px; min-width: 46px; }
     #cropBar .cdot { width: 22px; height: 22px; min-width: 22px; }
-    #cropSheets { height: 34px; max-width: 104px; font-size: 14px; }
+    #cropBar #cropSheets { height: 36px; width: 72px; min-width: 72px; max-width: 72px; padding: 0 4px; font-size: 14px; }
+  }
+  @media (max-width: 380px) { /* 小屏手机：框选题 dock 一屏放全，不横滑找按钮 */
+    #cropBar { gap: 2px; padding: 5px; }
+    #cropBar button { height: 34px; width: 31px; min-width: 31px; padding: 0; font-size: 14px; }
+    #cropBar #cropAddBtn { width: 42px; min-width: 42px; }
+    #cropBar .cdot { width: 20px; height: 20px; min-width: 20px; }
+    #cropBar #cropSheets { height: 34px; width: 62px; min-width: 62px; max-width: 62px; padding: 0 3px; font-size: 13px; }
   }
   /* dock 收起后只剩右下角一个小圆钮 */
   #dockShowBtn { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30;
@@ -225,6 +233,18 @@
   #cropOverlay { position: fixed; inset: 0; z-index: 41; display: none; flex-direction: column; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     background: #0b1026; touch-action: none; overscroll-behavior: none; }
   #cropOverlay.on { display: flex; }
+  /* 框选题退出钮：左上角常驻浮层，不进底部 dock（手机 dock 放不下时 ✕ 被挤出屏幕外） */
+  #cropCloseBtn { position: absolute; z-index: 7;
+    top: calc(max(10px, env(safe-area-inset-top)) + 2px);
+    left: calc(max(10px, env(safe-area-inset-left)) + 2px);
+    height: 44px; min-width: 92px; padding: 0 16px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid rgba(45,212,191,.65); background: rgba(10,16,40,.88); color: #fff;
+    border-radius: 999px; font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 10px 32px rgba(0,0,0,.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    touch-action: manipulation; }
+  #cropCloseBtn:active { transform: scale(.96); }
   #cropBar { position: absolute; left: 50%; transform: translateX(-50%);
     bottom: calc(max(10px, env(safe-area-inset-bottom)) + 2px); z-index: 5;
     display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;
@@ -246,6 +266,22 @@
   #cropBar .cdot { width: 24px; height: 24px; min-width: 24px; padding: 0; margin: 0 2px;
     border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
   #cropBar .cdot.on { box-shadow: 0 0 0 2px #2dd4bf, 0 0 0 4px rgba(45,212,191,.35); }
+  /* 手机框选题 dock：必须写在 #cropBar 基础规则之后，否则被后面的基础规则覆盖
+     （旧版媒体查询写在文件前部，按钮实际还是 38px+padding，dock 溢出、✕ 被挤出屏幕） */
+  @media (max-width: 600px) {
+    #cropBar { gap: 3px; padding: 6px; max-width: calc(100vw - 12px); }
+    #cropBar button { height: 36px; width: 34px; min-width: 34px; padding: 0; font-size: 15px; overflow: hidden; }
+    #cropBar #cropAddBtn { width: 46px; min-width: 46px; }
+    #cropBar #cropSheets { height: 36px; width: 72px; min-width: 72px; max-width: 72px; padding: 0 4px; font-size: 14px; }
+    #cropBar .cdot { width: 22px; height: 22px; min-width: 22px; margin: 0 1px; }
+  }
+  @media (max-width: 380px) {
+    #cropBar { gap: 2px; padding: 5px; }
+    #cropBar button { height: 34px; width: 31px; min-width: 31px; padding: 0; font-size: 14px; }
+    #cropBar #cropAddBtn { width: 42px; min-width: 42px; }
+    #cropBar #cropSheets { height: 34px; width: 62px; min-width: 62px; max-width: 62px; padding: 0 3px; font-size: 13px; }
+    #cropBar .cdot { width: 20px; height: 20px; min-width: 20px; }
+  }
   #cropBoardWrap { flex: 1 1 auto; position: relative; overflow: hidden; background: #fff;
     background-image: radial-gradient(circle, rgba(30,64,175,.14) 1.2px, transparent 1.3px);
     background-size: 26px 26px; }
@@ -335,6 +371,7 @@
     <div id="cropRect"></div>
   </div>
   <div id="cropOverlay">
+    <button id="cropCloseBtn">✕ 退出</button>
     <div id="cropBoardWrap"><canvas id="cropCanvas"></canvas></div>
     <div id="cropBar">
       <button id="cropSheets" aria-label="Question"></button>
@@ -345,7 +382,6 @@
       <button class="cdot" id="cropColorBtn" style="background:#1e40af" aria-label="color"></button>
       <button id="cropUndoBtn">↩</button>
       <button id="cropMoreBtn">⋯</button>
-      <button id="cropCloseBtn">✕</button>
     </div>
     <div class="dockMenu" id="cropMoreMenu">
       <button id="cropDelBtn"><span class="mi">🗑</span><span class="ml" id="cropDelLbl"></span></button>
@@ -699,6 +735,7 @@ function applyLang() {
   ].forEach(function (p) { $(p[0]).title = p[1]; $(p[0]).setAttribute('aria-label', p[1]); });
   $('boardLabel').textContent = d.boardLabel;
   $('cropSelHint').textContent = d.cropHint; $('cropSelCancel').textContent = d.cropCancel;
+  $('cropCloseBtn').textContent = LANG === 'zh' ? '✕ 退出' : '✕ Exit';
   [['cropAddBtn',d.cropAdd],['cropDelBtn',d.cropDel],['cropPenBtn',d.pen],['cropEraserBtn',d.eraser],
    ['cropMoveBtn',d.move],['cropUndoBtn',d.wbUndo],['cropClearBtn',d.wbClear],['cropBgBtn',d.wbBg],
    ['cropHomeBtn',d.wbHome],['cropCloseBtn',d.cropClose]
@@ -1643,7 +1680,7 @@ function fireDockTap(btn, src) {
   return true;
 }
 document.addEventListener('click', function (e) { // 抑制点按触发后浏览器补发的真实 click，防双触发
-  var b = e.target.closest ? e.target.closest('#toolbar button, .boardtools button, #dockShowBtn, #cropBar button, .dockMenu button, .colorPop button') : null;
+  var b = e.target.closest ? e.target.closest('#toolbar button, .boardtools button, #dockShowBtn, #cropBar button, #cropCloseBtn, .dockMenu button, .colorPop button') : null;
   if (b && e.isTrusted && b._tapAt && performance.now() - b._tapAt < 700) {
     e.preventDefault(); e.stopPropagation();
   }
@@ -1678,6 +1715,7 @@ attachDockTap($('toolbar'));
 attachDockTap(document.querySelector('.boardtools'));
 attachDockTap($('dockShowBtn'));
 attachDockTap($('cropBar'));
+attachDockTap($('cropCloseBtn'));
 attachDockTap($('moreMenu')); attachDockTap($('cropMoreMenu'));
 attachDockTap($('colorPop')); attachDockTap($('cropColorPop'));
 /* 简洁 dock 的 ⋯ 菜单与颜色选色盘：浮层贴着锚点按钮开（dock 在下半屏向上弹，
@@ -2644,7 +2682,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.16-1637', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.16-1814', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};

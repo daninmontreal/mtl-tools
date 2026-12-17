@@ -1115,5 +1115,28 @@ animate();
   window.__mtlFsToggle=toggle;
 })();
 </script>
+<style>
+/* 防整页选中：长按/拖动不选文本（输入框除外） Dec 16 */
+*, *::before, *::after { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; }
+input, textarea { -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important; }
+::selection { background: transparent; }
+input::selection, textarea::selection { background: rgba(56,189,248,.45); }
+</style>
+<script>
+/* 防整页选中：长按/拖动不选文本（输入框除外） */
+(function(){
+  function isInput(e){var t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable||(t.closest&&t.closest('input,textarea')));}
+  document.addEventListener('selectstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('contextmenu',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('dragstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('selectionchange',function(){
+    var s=window.getSelection&&window.getSelection();
+    if(s&&s.rangeCount&&!s.isCollapsed){
+      var a=document.activeElement;
+      if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)))s.removeAllRanges();
+    }
+  });
+})();
+</script>
 </body>
 </html>
