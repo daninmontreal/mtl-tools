@@ -33,6 +33,11 @@
   .skinBtn{padding:9px 2px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:700;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.6);color:#e6f4ff;touch-action:manipulation;white-space:nowrap}
   .skinBtn:active{transform:scale(.95)}
   .skinBtn.on{background:linear-gradient(90deg,#fbbf24,#f472b6);color:#3b0764;border-color:transparent;box-shadow:0 6px 20px rgba(244,114,182,.35)}
+  .assistBox{margin:-4px 0 16px;text-align:left}
+  .assistBtn{width:100%;padding:10px 12px;border-radius:14px;cursor:pointer;font-size:15px;font-weight:800;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.6);color:#e6f4ff;touch-action:manipulation}
+  .assistBtn.on{background:linear-gradient(90deg,#16a34a,#2dd4bf);color:#052e16;border-color:transparent;box-shadow:0 6px 20px rgba(34,197,94,.35)}
+  .assistBtn:active{transform:scale(.98)}
+  #btnHit.timingReady{outline:3px solid #4ade80;outline-offset:2px;filter:brightness(1.25);box-shadow:0 0 0 5px rgba(74,222,128,.28),0 0 28px rgba(74,222,128,.95)!important}
   #startBtn{width:100%;padding:14px 0;border:0;border-radius:14px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-size:18px;font-weight:800;cursor:pointer}
   #startBtn:active{transform:scale(.98)}
   .ctl{position:fixed;z-index:6;bottom:calc(52px + env(safe-area-inset-bottom))}
@@ -122,6 +127,7 @@
       <button class="skinBtn" data-skin="panda" type="button"></button>
     </div>
   </div>
+  <div class="assistBox"><button class="assistBtn on" id="assistBtn" type="button" aria-pressed="true"></button></div>
   <div class="diff">
     <button data-d="easy"></button><button data-d="normal" class="on"></button><button data-d="hard"></button>
   </div>
@@ -137,9 +143,9 @@
    Rendering: Three.js low-poly articulated players, procedural animation. */
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var STR = {
-  zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，球到身边按键击球，方向键瞄准落点。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
+  zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，球到身边按键击球，方向键瞄准落点。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',assistOn:'🟢 击球时机辅助：开（绿圈时按键）',assistOff:'⚪ 击球时机辅助：关',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
     hint:'摇杆跑动 · A/空格击球 · B挑高 · X切削',serve:'发球：按击球抛球，最高点再按一次',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
-  en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Move into position, press hit as the ball arrives, aim with direction.',skinLab:'🎨 Ball skin (fun)',skinTennis:'🎾 Tennis',skinBird:'🐦 Bird',skinDuck:'🦆 Duck',skinSanta:'🎅 Santa',skinMelon:'🍉 Melon',skinPanda:'🐼 Panda',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
+  en:{title:'🎾 Tennis 3D',desc:'True 3D court vs AI, first to 3 games. Move into position, press hit as the ball arrives, aim with direction.',skinLab:'🎨 Ball skin (fun)',skinTennis:'🎾 Tennis',skinBird:'🐦 Bird',skinDuck:'🦆 Duck',skinSanta:'🎅 Santa',skinMelon:'🍉 Melon',skinPanda:'🐼 Panda',assistOn:'🟢 Hit timing assist: On (press on green)',assistOff:'⚪ Hit timing assist: Off',easy:'Easy',normal:'Normal',hard:'Hard',start:'Start match',you:'You',ai:'AI',games:'Games',hit:'HIT',lob:'LOB',slice:'SLICE',
     hint:'Joystick to run · A/Space hit · B lob · X slice',serve:'Serve: press hit to toss, again at the top',fault:'Fault',dfault:'Double fault',out:'Out',net:'Net',winner:'Winner!',ace:'ACE!',let:'Let — replay',win:'🏆 You win!',lose:'AI wins',again:'Play again',perfect:'Perfect!',good:'Good',early:'Early',late:'Late',save:'Saved!',slide:'Sliding save!',dive:'Diving save!',paused:'Paused'}
 };
 function t(k){return STR[LANG][k]}
@@ -169,6 +175,18 @@ function setBallSkin(skin,save){
   Object.keys(ballSkinGroups).forEach(function(k){ballSkinGroups[k].visible=(k===skin)});
   if(typeof trailLine!=='undefined'&&trailLine&&trailLine.material)trailLine.material.color.setHex(BALL_SKINS[skin].trail);
   if(save!==false){try{localStorage.setItem('mtlTennisBallSkin',skin)}catch(e){}}
+}
+
+/* Hit-timing assist: landing/shadow ring turns green in the optimal
+   contact window. Purely visual; physics and hit rules are unchanged. */
+var timingAssist=true;
+try{timingAssist=localStorage.getItem('mtlTennisTimingAssist')!=='0'}catch(e){}
+function setTimingAssist(on,save){
+  timingAssist=!!on;
+  var b=$('assistBtn');
+  if(b){b.classList.toggle('on',timingAssist);b.setAttribute('aria-pressed',timingAssist?'true':'false');b.textContent=t(timingAssist?'assistOn':'assistOff')}
+  if(!timingAssist){var hb=$('btnHit');if(hb)hb.classList.remove('timingReady')}
+  if(save!==false){try{localStorage.setItem('mtlTennisTimingAssist',timingAssist?'1':'0')}catch(e){}}
 }
 
 /* ================= constants (shared with 2D tennisgame) ================= */
@@ -373,6 +391,19 @@ function timingQuality(who){ // 0..1 from contact distance + height at press
   var b=S.ball,d=hitDist(who);
   var q=1-Math.abs(d-1.15)/(volleyZone(who)?1.8:3.0)-Math.abs(b.z-1.0)/3.5;
   return clamp(q,isHuman(who)?0.35:0.30,1); // 2D floor 0.30, player 0.35
+}
+function timingAssistState(){
+  var b=S.ball,p=S.you;
+  var incoming=S.mode==='rally'&&!b.held&&b.lastHitter==='ai';
+  if(!incoming)return{incoming:false,approaching:false,optimal:false,quality:0,dist:99};
+  var dist=hitDist('you');
+  var eligible=!(b.isServe&&b.bounces===0)&&b.y>-0.6&&b.z<=3.0;
+  var quality=timingQuality('you');
+  /* Green means press now: close to the ideal 1.15 m contact distance and
+     1.0 m contact height used by timingQuality/perfect feedback. */
+  var optimal=eligible&&quality>=0.78&&dist>=0.45&&dist<=1.95&&b.z>=0.25&&b.z<=2.2;
+  var approaching=eligible&&dist<=3.4&&(b.vy>0||b.bounces>0);
+  return{incoming:true,approaching:approaching,optimal:optimal,quality:quality,dist:dist};
 }
 function doHit(who,kind,q){
   var p=player(who),b=S.ball,ss=sideSign(who),stroke=p.stroke;
@@ -619,7 +650,7 @@ function bounceBall(){
 }
 
 /* ================= Three.js scene ================= */
-var renderer,scene,camera,ballMesh,ballShadow,landRing,trailLine,trailPts=[];
+var renderer,scene,camera,ballMesh,ballShadow,ballShadowRing,landRing,trailLine,trailPts=[];
 function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.85:r,metalness:0.02})}
 function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x||0,y||0,z||0);(parent||scene).add(m);return m}
 /* Fun ball skins as low-poly 3D models (ported from 2D drawings). Local
@@ -771,6 +802,9 @@ function initThree(){
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(0.16,24),
     new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.4,depthWrite:false}));
   ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=0.02;scene.add(ballShadow);
+  ballShadowRing=new THREE.Mesh(new THREE.RingGeometry(0.22,0.31,32),
+    new THREE.MeshBasicMaterial({color:0xf59e0b,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+  ballShadowRing.rotation.x=-Math.PI/2;ballShadowRing.position.y=0.03;ballShadowRing.visible=false;scene.add(ballShadowRing);
   landRing=new THREE.Mesh(new THREE.RingGeometry(0.28,0.4,32),
     new THREE.MeshBasicMaterial({color:0x2dd4bf,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));
   landRing.rotation.x=-Math.PI/2;landRing.position.y=0.025;landRing.visible=false;scene.add(landRing);
@@ -1135,7 +1169,7 @@ function applyLang(){
   document.querySelectorAll('.skinBtn').forEach(function(b){
     b.textContent=t(BALL_SKINS[b.dataset.skin].label);
   });
-  setBallSkin(ballSkin,false);
+  setBallSkin(ballSkin,false);setTimingAssist(timingAssist,false);
   document.querySelectorAll('.diff button').forEach(function(b){b.textContent=t(b.dataset.d)});
   if(S.mode==='menu')$('startBtn').textContent=t('start');
   $('btnHit').textContent=t('hit');$('btnLob').textContent=t('lob');$('btnSlice').textContent=t('slice');
@@ -1158,6 +1192,7 @@ document.querySelectorAll('.skinBtn').forEach(function(b){
     audioInit();setBallSkin(b.dataset.skin);sfxHit(0.75,'hit'); // preview voice
   });
 });
+$('assistBtn').addEventListener('click',function(){audioInit();setTimingAssist(!timingAssist)});
 $('startBtn').addEventListener('click',startFromMenu);
 $('pauseBtn').addEventListener('click',togglePause);
 $('langBtn').addEventListener('click',function(){LANG=LANG==='zh'?'en':'zh';localStorage.setItem('mtlToolsLang',LANG);applyLang()});
@@ -1211,8 +1246,19 @@ function step(dt){
   ballMesh.position.set(b.x,b.z,b.y);
   animateBallSkin(dt,b);
   ballShadow.position.x=b.x;ballShadow.position.z=b.y;
-  var shScale=1+b.z*0.55;ballShadow.scale.set(shScale,shScale,1);
-  ballShadow.material.opacity=clamp(0.45-b.z*0.09,0.08,0.45);
+  var assist=timingAssist?timingAssistState():{incoming:false,approaching:false,optimal:false};
+  var shScale=(1+b.z*0.55)*(assist.optimal?1.18:1);ballShadow.scale.set(shScale,shScale,1);
+  ballShadow.material.color.setHex(assist.optimal?0x15803d:0x000000);
+  ballShadow.material.opacity=assist.optimal?0.72:clamp(0.45-b.z*0.09,0.08,0.45);
+  ballShadowRing.visible=!!(timingAssist&&assist.incoming);
+  if(ballShadowRing.visible){
+    var pulse=assist.optimal?1+Math.sin(performance.now()/90)*0.14:1;
+    ballShadowRing.position.x=b.x;ballShadowRing.position.z=b.y;
+    ballShadowRing.scale.set(shScale*pulse,shScale*pulse,1);
+    ballShadowRing.material.color.setHex(assist.optimal?0x22c55e:assist.approaching?0xf59e0b:0x94a3b8);
+    ballShadowRing.material.opacity=assist.optimal?1:0.75;
+  }
+  $('btnHit').classList.toggle('timingReady',!!(timingAssist&&assist.optimal));
   if(!b.held&&S.mode==='rally'){
     trailPts.unshift([b.x,b.z,b.y]);if(trailPts.length>28)trailPts.pop();
   }else trailPts.length=0;
@@ -1224,7 +1270,16 @@ function step(dt){
     var land=predictLanding();
     landRing.visible=true;landRing.position.x=land.x;landRing.position.z=land.y;
     var inC=Math.abs(land.x)<=COURT.singles&&land.y<=COURT.halfLen&&land.y>0;
-    landRing.material.color.setHex(inC?0x2dd4bf:0xef4444);
+    landRing.material.color.setHex(timingAssist&&assist.optimal?0x22c55e:inC?0x2dd4bf:0xef4444);
+    var ringScale=timingAssist&&assist.optimal?1.35+Math.sin(performance.now()/90)*0.12:1;
+    landRing.scale.set(ringScale,ringScale,1);
+  }else if(timingAssist&&assist.incoming&&b.bounces>0){
+    /* After the bounce the old landing marker disappeared just when timing
+       matters most; keep it under the ball/shadow through the hit window. */
+    landRing.visible=true;landRing.position.x=b.x;landRing.position.z=b.y;
+    landRing.material.color.setHex(assist.optimal?0x22c55e:assist.approaching?0xf59e0b:0x94a3b8);
+    var ringScale2=assist.optimal?1.35+Math.sin(performance.now()/90)*0.12:1;
+    landRing.scale.set(ringScale2,ringScale2,1);
   }else landRing.visible=false;
   // over-shoulder camera follows you
   var portrait=innerHeight>innerWidth;
@@ -1244,7 +1299,7 @@ resetPositions();
 requestAnimationFrame(frame);
 /* test hook: ?test=1 auto-plays bot vs AI; __T3.sim(seconds) fast-forwards */
 window.__T3={S:S,step:step,startMatch:startMatch,joyVec:joyVec,tryHit:tryHit,
-  canHit:canHit,nearHit:nearHit,contactOk:contactOk,timingQuality:timingQuality,
+  canHit:canHit,nearHit:nearHit,contactOk:contactOk,timingQuality:timingQuality,timingAssistState:timingAssistState,setTimingAssist:setTimingAssist,getTimingAssist:function(){return timingAssist},
   BALL_SKINS:BALL_SKINS,setBallSkin:setBallSkin,getBallSkin:function(){return ballSkin},
   pose:function(kind,stroke,s){S.mode='rally';S.paused=true;var p=S.you;p.x=0;p.y=10.8;p.vx=p.vy=0;
     p.swing=s;p.swingKind=kind;p.stroke=stroke;posePlayer(p,0,1);posePlayer(S.ai,0,-1);camera.position.set(0,6.3,19.8);camera.lookAt(0,0.9,-5.5);
