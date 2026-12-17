@@ -206,7 +206,7 @@ var SPIN_RATE={top:1.0,slice:-0.95,lob:0.35};
    first landing, while enough vertical rebound remains to react. The launch
    solver still targets that first landing, so its accuracy is unchanged. */
 var BOUNCE={
-  top:{horizontal:0.70,vertical:0.60,spin:0.70},
+  top:{horizontal:0.70,vertical:0.82,spin:0.70},
   slice:{horizontal:0.76,vertical:0.34,spin:0.25},
   lob:{horizontal:0.66,vertical:0.74,spin:0.55}
 };
@@ -225,7 +225,7 @@ var S={mode:'menu',paused:false,diff:'normal',server:'you',serveNum:1,pts:[0,0],
   timer:0,msg:'',msgTimer:0,rallyHits:0,pointsPlayed:0,servePhase:'ready',tossT:0,aiServeT:0,bot:false,
   pending:null,hitBuffer:null, // swing contact moment + early-press rescue (as 2D)
   you:mkPlayer(0x2563eb,0xf8fafc,0xf2c49b,0x1e3a8a),ai:mkPlayer(0xdc2626,0x1f2937,0xe8b08a,0x7f1d1d),
-  ball:{x:0,y:10.8,z:1,vx:0,vy:0,vz:0,lastHitter:null,bounces:0,isServe:false,held:true,spin:'top',spinRate:0,sideSpin:0,netCord:false},
+  ball:{x:0,y:10.8,z:1,vx:0,vy:0,vz:0,lastHitter:null,bounces:0,isServe:false,held:true,spin:'top',spinRate:0,sideSpin:0,netCord:false,grav:GRAV},
   stats:{hitsYou:0,hitsAi:0,outs:0,nets:0,faults:0,winners:0,saves:0,dives:0}};
 S.ai.y=-10.8;
 function other(w){return w==='you'?'ai':'you'}
@@ -260,31 +260,38 @@ function sfxCheer(big){noiseBurst(big?1.1:0.6,big?0.20:0.11,1400)}
 
 
 /* ================= ball physics (drag + Magnus, numeric launch) ================= */
-function ballAccel(vx,vy,vz,spinRate,sideSpin,out){
+function ballAccel(vx,vy,vz,spinRate,sideSpin,out,grav){
   var sp=Math.hypot(vx,vy,vz),hs=Math.hypot(vx,vy);
   out.x=-DRAG_K*sp*vx+1.6*sideSpin*(hs/22);
   out.y=-DRAG_K*sp*vy;
-  out.z=-GRAV-DRAG_K*sp*vz-MAGNUS_K*spinRate*hs;
+  out.z=-(grav||GRAV)-DRAG_K*sp*vz-MAGNUS_K*spinRate*hs;
   return out;
 }
 var _acc={x:0,y:0,z:0};
-function simulateFlight(x,y,z,vx,vy,vz,spinRate,sideSpin,T){
+function simulateFlight(x,y,z,vx,vy,vz,spinRate,sideSpin,T,grav){
   var dt=1/240,steps=Math.max(1,Math.round(T/dt)),netZ=null,prevY=y;
-  for(var i=0;i<steps;i++){ballAccel(vx,vy,vz,spinRate,sideSpin,_acc);
+  for(var i=0;i<steps;i++){ballAccel(vx,vy,vz,spinRate,sideSpin,_acc,grav);
     vx+=_acc.x*dt;vy+=_acc.y*dt;vz+=_acc.z*dt;x+=vx*dt;y+=vy*dt;z+=vz*dt;
     if(netZ===null&&(prevY>0)!==(y>0))netZ=z;prevY=y;}
   return{x:x,y:y,z:z,netZ:netZ};
 }
-function launch(who,tx,ty,speed,minArc,spin){
+function launch(who,tx,ty,speed,minArc,spin,opts){
+  /* Flat-trajectory options for groundstrokes: a shorter flight, stronger
+     topspin dip and lower effective gravity keep the apex around 2.5-3.4 m
+     instead of the old 3.5-6.8 m moonball arc. Charge raises speed (and
+     depth) while the apex stays flat or drops; lob passes no opts and
+     keeps its high arc. minArc still guarantees net clearance. */
+  opts=opts||{};
   var b=S.ball,dx=tx-b.x,dy=ty-b.y,dist=Math.hypot(dx,dy);
-  var spinRate=SPIN_RATE[spin||'top'];
+  var grav=opts.grav||GRAV;
+  var spinRate=SPIN_RATE[spin||'top']*(opts.spinMul||1);
   var sideSpin=clamp(dx/Math.max(dist,1),-1,1)*0.35*(spin==='slice'?0.4:1);
-  var T=Math.max(0.32,dist/speed),vx=0,vy=0,vz=0;
+  var T=Math.max(0.32,dist/(speed*(opts.flightScale||1))),vx=0,vy=0,vz=0;
   for(var i=0;i<8;i++){
-    vx=dx/T;vy=dy/T;vz=(0.5*GRAV*T*T-b.z)/T;
+    vx=dx/T;vy=dy/T;vz=(0.5*grav*T*T-b.z)/T;
     var sim=null;
     for(var k=0;k<6;k++){
-      sim=simulateFlight(b.x,b.y,b.z,vx,vy,vz,spinRate,sideSpin,T);
+      sim=simulateFlight(b.x,b.y,b.z,vx,vy,vz,spinRate,sideSpin,T,grav);
       var ex=tx-sim.x,ey=ty-sim.y,ez=0-sim.z;
       if(Math.abs(ex)<0.01&&Math.abs(ey)<0.01&&Math.abs(ez)<0.01)break;
       vx+=ex/T*0.92;vy+=ey/T*0.92;vz+=ez/T*0.92;
@@ -294,7 +301,7 @@ function launch(who,tx,ty,speed,minArc,spin){
     T*=1.14;
   }
   b.vx=vx;b.vy=vy;b.vz=vz;b.lastHitter=who;b.bounces=0;b.held=false;b.netCord=false;
-  b.spin=spin||'top';b.spinRate=spinRate;b.sideSpin=sideSpin;
+  b.spin=spin||'top';b.spinRate=spinRate;b.sideSpin=sideSpin;b.grav=grav;
   S.rallyHits++;if(who==='you')S.stats.hitsYou++;else S.stats.hitsAi++;
   var opp=player(other(who));
   opp.posErrX=gauss()*(other(who)==='ai'?DIFF[S.diff].posErr:0.95);
@@ -303,7 +310,7 @@ function launch(who,tx,ty,speed,minArc,spin){
 }
 function predictLanding(){
   var b=S.ball,x=b.x,y=b.y,z=b.z,vx=b.vx,vy=b.vy,vz=b.vz,dt=1/120;
-  for(var i=0;i<360;i++){ballAccel(vx,vy,vz,b.spinRate,b.sideSpin,_acc);
+  for(var i=0;i<360;i++){ballAccel(vx,vy,vz,b.spinRate,b.sideSpin,_acc,b.grav);
     vx+=_acc.x*dt;vy+=_acc.y*dt;vz+=_acc.z*dt;x+=vx*dt;y+=vy*dt;z+=vz*dt;
     if(z<=0&&vz<0)return{x:x,y:y,t:(i+1)*dt};}
   return{x:x,y:y,t:3};
@@ -448,12 +455,14 @@ function doHit(who,kind,q,power){
   // ball speeds aligned with 2D tennisgame.html doHit()
   var speed=kind==='lob'?9.2:kind==='slice'?9.6:volley?(who==='ai'?13.2:13.5)
     :who==='ai'?rr(11.8,13.5)+(S.diff==='hard'?1.1:0):13.5;
-  var chargeMul=kind==='lob'?0.68+0.45*pw:kind==='slice'?0.70+0.43*pw:0.58+0.62*pw;
+  var chargeMul=kind==='lob'?0.68+0.45*pw:kind==='slice'?0.82+0.31*pw:0.74+0.46*pw;
   speed*=chargeMul*(0.90+0.20*q)*(stroke==='back'?0.94:1)
         *(1+Math.min(Math.max(S.rallyHits-4,0),20)*0.045)*(0.74+0.34*bal);
   b.isServe=false;
-  var arc=kind==='lob'?1.6+(pw-0.55)*0.5:kind==='slice'?Math.max(0.04,0.12-over*0.22):volley?0.10:Math.max(0.08,0.30-over*0.55);
-  launch(who,aimX,aimY,speed,arc,kind==='hit'||volley?'top':kind);
+  var arc=kind==='lob'?1.6+(pw-0.55)*0.5:kind==='slice'?0.10:volley?0.08:0.18;
+  var traj=kind==='lob'?null:kind==='slice'?{flightScale:1.30,spinMul:0.40,grav:10.5}
+    :volley?{flightScale:1.08,spinMul:1.15,grav:11}:{flightScale:1.10,spinMul:1.30,grav:11};
+  launch(who,aimX,aimY,speed,arc,kind==='hit'||volley?'top':kind,traj);
   sfxHit(clamp(q*0.55+pw*0.65,0.15,1.2),kind);
   return true;
 }
@@ -538,7 +547,7 @@ function strikeServe(who,q,power){
   if(who==='you'&&!S.bot)tx=clamp(tx+input.x*1.2,-4.6,4.6);
   var speed=(who==='ai'?DIFF[S.diff].serveSpeed*(S.serveNum===1?1:0.8):(S.serveNum===1?14.5:11.5))*(0.86+0.26*q)*(0.79+0.38*pw); // charge scales serve pace
   S.mode='rally';b.isServe=true;
-  launch(who,tx,ty,speed,0.06,'top');
+  launch(who,tx,ty,speed,0.05,'top',{flightScale:1.03,spinMul:1.15,grav:13});
   sfxHit(clamp(q*0.55+pw*0.65,0.15,1.2),'hit');
 }
 
@@ -610,7 +619,7 @@ function updateBall(dt){
   var steps=3,sdt=dt/steps;
   for(var i=0;i<steps;i++){
     var prevY=b.y,prevZ=b.z;
-    ballAccel(b.vx,b.vy,b.vz,b.spinRate,b.sideSpin,_acc);
+    ballAccel(b.vx,b.vy,b.vz,b.spinRate,b.sideSpin,_acc,b.grav);
     b.vx+=_acc.x*sdt;b.vy+=_acc.y*sdt;b.vz+=_acc.z*sdt;
     b.x+=b.vx*sdt;b.y+=b.vy*sdt;b.z+=b.vz*sdt;
     // net crossing
