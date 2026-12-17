@@ -167,7 +167,7 @@ var VIDEOS = {
            ["功、能量与功率（短片）", "Work, Energy, and Power (short)", "CrashCourse", "https://www.youtube.com/watch?v=w4QFJb9a8vo"]],
   mom: [["动量与动量守恒（MIT 8.01 第15讲）", "Momentum & Conservation of Momentum (MIT 8.01 Lec 15)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=aIhScO3_I50"],
         ["碰撞：动量与冲量（短片）", "Collisions (short)", "CrashCourse", "https://www.youtube.com/watch?v=Y-QOfc2XqOk"]],
-  circ: [["圆周运动与向心力（MIT 8.01 第5讲）", "Circular Motion & Centripetal Forces (MIT 8.01 Lec 5)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=Usg_IPT5gJQ"],
+  circ: [["圆周运动与向心力（MIT 8.01 第5讲）", "Circular Motion & Centripetal Forces (MIT 8.01 Lec 5)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=mWj1ZEQTI8I"],
          ["开普勒定律与椭圆轨道（MIT 8.01 第22讲）", "Kepler's Laws & Elliptical Orbits (MIT 8.01 Lec 22)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=9wDAm-dlht4"]],
   waves: [["波：波速、能量、多普勒与干涉（耶鲁 PHYS 200 第19讲）", "Waves (Yale PHYS 200 Lec 19)", "Ramamurti Shankar · Yale", "https://www.youtube.com/watch?v=BulqGSY_FlE"],
           ["行波（短片）", "Traveling Waves (short)", "CrashCourse", "https://www.youtube.com/watch?v=TfYCnOvNnFU"]],
@@ -181,9 +181,79 @@ var VIDEOS = {
   thermo: [["统计力学与热力学基础（斯坦福第1讲）", "Statistical Mechanics Lecture 1 (Stanford)", "Leonard Susskind · Stanford", "https://www.youtube.com/watch?v=D1RzvXDXyqA"],
            ["热力学（短片）", "Thermodynamics (short)", "CrashCourse", "https://www.youtube.com/watch?v=4i1MUWJoI0U"]],
   modern: [["量子力学第1讲（斯坦福）", "Modern Physics: Quantum Mechanics Lecture 1 (Stanford)", "Leonard Susskind · Stanford", "https://www.youtube.com/watch?v=2h1E3YJMKfA"],
-           ["概率与不确定性：量子世界观（康奈尔 Messenger 讲座）", "Probability & Uncertainty: Quantum View of Nature (Cornell Messenger Lecture)", "Richard Feynman", "https://www.youtube.com/watch?v=hUJfjRoxCbk"],
+           ["量子力学(上)：光电效应（短片）", "Quantum Mechanics Pt 1: Photoelectric Effect (short)", "CrashCourse", "https://www.youtube.com/watch?v=7kb1VT0J3DE"],
            ["奇妙的量子世界（MIT 8.01 第34讲）", "The Wonderful Quantum World (MIT 8.01 Lec 34)", "Walter Lewin · MIT", "https://www.youtube.com/watch?v=Eg13TQNgasE"]]
 };
+/* 每条公式的精确视频（具体视频，非搜索）：名教授讲座优先，ID 均经 YouTube oEmbed 核实标题/作者。
+   FVID 与 F 数组同序（106 条），指向 VIDS 中的具体一讲/一集，按钮上标明讲者与讲次。 */
+var VIDS = {
+  "L8.01-10": ["Lewin MIT 8.01 第10讲", "Lewin MIT 8.01 Lec 10", "tNpuTx7UQbw"],
+  "L8.01-11": ["Lewin MIT 8.01 第11讲", "Lewin MIT 8.01 Lec 11", "9gUdDM6LZGo"],
+  "L8.01-14": ["Lewin MIT 8.01 第14讲", "Lewin MIT 8.01 Lec 14", "3fTVn96gUSQ"],
+  "L8.01-15": ["Lewin MIT 8.01 第15讲", "Lewin MIT 8.01 Lec 15", "aIhScO3_I50"],
+  "L8.01-16": ["Lewin MIT 8.01 第16讲", "Lewin MIT 8.01 Lec 16", "-q-WiX-KVXo"],
+  "L8.01-17": ["Lewin MIT 8.01 第17讲", "Lewin MIT 8.01 Lec 17", "BBYLiF_R0Xs"],
+  "L8.01-2": ["Lewin MIT 8.01 第2讲", "Lewin MIT 8.01 Lec 2", "q9IWoQ199_o"],
+  "L8.01-20": ["Lewin MIT 8.01 第20讲", "Lewin MIT 8.01 Lec 20", "sNaaL19opxw"],
+  "L8.01-22": ["Lewin MIT 8.01 第22讲", "Lewin MIT 8.01 Lec 22", "9wDAm-dlht4"],
+  "L8.01-23": ["Lewin MIT 8.01 第23讲", "Lewin MIT 8.01 Lec 23", "313C1zo9pyE"],
+  "L8.01-27": ["Lewin MIT 8.01 第27讲", "Lewin MIT 8.01 Lec 27", "O_HQklhIlwQ"],
+  "L8.01-28": ["Lewin MIT 8.01 第28讲", "Lewin MIT 8.01 Lec 28", "JR-L2CS8DGc"],
+  "L8.01-32": ["Lewin MIT 8.01 第32讲", "Lewin MIT 8.01 Lec 32", "mAAvp5YzWxk"],
+  "L8.01-33": ["Lewin MIT 8.01 第33讲", "Lewin MIT 8.01 Lec 33", "husWiBtkROQ"],
+  "L8.01-4": ["Lewin MIT 8.01 第4讲", "Lewin MIT 8.01 Lec 4", "k6aJyOHTDYM"],
+  "L8.01-5": ["Lewin MIT 8.01 第5讲", "Lewin MIT 8.01 Lec 5", "mWj1ZEQTI8I"],
+  "L8.01-6": ["Lewin MIT 8.01 第6讲", "Lewin MIT 8.01 Lec 6", "oduZsA0Tk58"],
+  "L8.01-7": ["Lewin MIT 8.01 第7讲", "Lewin MIT 8.01 Lec 7", "Z07tTuE1mwk"],
+  "L8.01-8": ["Lewin MIT 8.01 第8讲", "Lewin MIT 8.01 Lec 8", "FWh-enOdXM4"],
+  "L8.02-1": ["Lewin MIT 8.02 第1讲", "Lewin MIT 8.02 Lec 1", "x1-SibwIPM4"],
+  "L8.02-10": ["Lewin MIT 8.02 第10讲", "Lewin MIT 8.02 Lec 10", "ViwSDL657L4"],
+  "L8.02-11": ["Lewin MIT 8.02 第11讲", "Lewin MIT 8.02 Lec 11", "0y9x7CS5Vrk"],
+  "L8.02-13": ["Lewin MIT 8.02 第13讲", "Lewin MIT 8.02 Lec 13", "sDnG1JhZ2N4"],
+  "L8.02-14": ["Lewin MIT 8.02 第14讲", "Lewin MIT 8.02 Lec 14", "By2ogrSwgVo"],
+  "L8.02-15": ["Lewin MIT 8.02 第15讲", "Lewin MIT 8.02 Lec 15", "MXuZ1SRjpqk"],
+  "L8.02-16": ["Lewin MIT 8.02 第16讲", "Lewin MIT 8.02 Lec 16", "nGQbA2jwkWI"],
+  "L8.02-2": ["Lewin MIT 8.02 第2讲", "Lewin MIT 8.02 Lec 2", "Pd9HY8iLiCA"],
+  "L8.02-24": ["Lewin MIT 8.02 第24讲", "Lewin MIT 8.02 Lec 24", "6w3SzI_s5Sg"],
+  "L8.02-29": ["Lewin MIT 8.02 第29讲", "Lewin MIT 8.02 Lec 29", "irpjwXpa4xU"],
+  "L8.02-4": ["Lewin MIT 8.02 第4讲", "Lewin MIT 8.02 Lec 4", "QpVxj3XrLgk"],
+  "L8.02-7": ["Lewin MIT 8.02 第7讲", "Lewin MIT 8.02 Lec 7", "qyP1xZCB62E"],
+  "L8.02-8": ["Lewin MIT 8.02 第8讲", "Lewin MIT 8.02 Lec 8", "GAtAG938AQc"],
+  "L8.02-9": ["Lewin MIT 8.02 第9讲", "Lewin MIT 8.02 Lec 9", "PJqOaHBgr30"],
+  "L8.03-1": ["Lewin MIT 8.03 第1讲", "Lewin MIT 8.03 Lec 1", "VuX_UExHa0M"],
+  "L8.03-18": ["Lewin MIT 8.03 第18讲", "Lewin MIT 8.03 Lec 18", "_D1z6t2z168"],
+  "L8.03-2": ["Lewin MIT 8.03 第2讲", "Lewin MIT 8.03 Lec 2", "pnfZjGIyKVw"],
+  "L8.03-20": ["Lewin MIT 8.03 第20讲", "Lewin MIT 8.03 Lec 20", "LnJIZ_lwSBM"],
+  "L8.03-21": ["Lewin MIT 8.03 第21讲", "Lewin MIT 8.03 Lec 21", "4Lkg3RgQcHc"],
+  "L8.03-8": ["Lewin MIT 8.03 第8讲", "Lewin MIT 8.03 Lec 8", "hElGpHTo-80"],
+  "cc-geo": ["CrashCourse 物理 #38 几何光学", "CrashCourse Physics #38 Geometric Optics", "Oh4m8Ees-3Q"],
+  "cc-halflife": ["CrashCourse 化学 #38 放射性衰变", "CrashCourse Chemistry #38 Nuclear Chemistry", "KWAsz59F8gA"],
+  "cc-heat": ["CrashCourse 物理 #22 热", "CrashCourse Physics #22 Heat", "tuSC0ObB-qY"],
+  "cc-nuclear": ["CrashCourse 物理 #45 核物理", "CrashCourse Physics #45 Nuclear Physics", "lUhJL7o6_cA"],
+  "cc-optinst": ["CrashCourse 物理 #41 光学仪器", "CrashCourse Physics #41 Optical Instruments", "SddBPTcmqOk"],
+  "cc-qm1": ["CrashCourse 物理 #43 量子力学(上)", "CrashCourse Physics #43 Quantum Mechanics Pt 1", "7kb1VT0J3DE"],
+  "cc-qm2": ["CrashCourse 物理 #44 量子力学(下)", "CrashCourse Physics #44 Quantum Mechanics Pt 2", "qO_W70VegbQ"],
+  "cc-sound": ["CrashCourse 物理 #18 声音", "CrashCourse Physics #18 Sound", "qV4lR9EWGlY"],
+  "cc-thermo": ["CrashCourse 物理 #23 热力学", "CrashCourse Physics #23 Thermodynamics", "4i1MUWJoI0U"],
+  "khan-carnot": ["Khan Academy 卡诺机效率", "Khan Academy Carnot Efficiency", "M_5KYncYNyc"],
+  "khan-spectra": ["Khan Academy 原子光谱", "Khan Academy Atomic Spectra", "N0lBsW3ZzN8"],
+  "susskind-sr": ["Susskind 斯坦福 狭义相对论第1讲", "Susskind Stanford Special Relativity Lec 1", "toGH5BdgRZ4"]
+};
+var FVID = [
+  "L8.01-2", "L8.01-2", "L8.01-2", "L8.01-2", "L8.01-2", "L8.01-4", "L8.01-4", "L8.01-4", "L8.01-4", "L8.01-2", /* 0-9 */
+  "L8.01-6", "L8.01-7", "L8.01-8", "L8.01-8", "L8.01-10", "L8.01-27", "L8.01-27", "L8.01-28", "L8.01-28", "L8.01-20", /* 10-19 */
+  "L8.01-11", "L8.01-11", "L8.01-11", "L8.01-11", "L8.01-14", "L8.01-11", "L8.01-11", "khan-carnot", "L8.01-14", "L8.01-15", /* 20-29 */
+  "L8.01-17", "L8.01-15", "L8.01-16", "L8.01-16", "L8.01-15", "L8.01-17", "L8.01-5", "L8.01-5", "L8.01-5", "L8.01-5", /* 30-39 */
+  "L8.01-11", "L8.01-11", "L8.01-14", "L8.01-22", "L8.01-14", "L8.03-8", "cc-sound", "cc-sound", "L8.01-23", "L8.03-8", /* 40-49 */
+  "L8.03-2", "L8.01-10", "L8.01-10", "L8.03-1", "L8.03-18", "L8.03-18", "L8.02-29", "L8.03-18", "cc-geo", "cc-geo", /* 50-59 */
+  "cc-optinst", "L8.03-20", "L8.03-21", "L8.02-1", "L8.02-2", "L8.02-2", "L8.02-4", "L8.02-4", "L8.02-7", "L8.02-7", /* 60-69 */
+  "L8.02-8", "L8.02-9", "L8.02-9", "L8.02-9", "L8.02-10", "L8.02-10", "L8.02-10", "L8.02-11", "L8.02-11", "L8.02-14", /* 70-79 */
+  "L8.02-15", "L8.02-16", "L8.02-16", "L8.02-24", "L8.02-13", "L8.01-32", "L8.01-32", "cc-heat", "L8.01-33", "L8.01-33", /* 80-89 */
+  "L8.01-33", "cc-thermo", "cc-thermo", "khan-carnot", "cc-heat", "cc-qm1", "cc-qm1", "cc-qm1", "cc-qm2", "khan-spectra", /* 90-99 */
+  "cc-nuclear", "susskind-sr", "susskind-sr", "cc-halflife", "cc-qm2", "L8.02-4" /* 100-105 */
+];
+function formulaVideo(idx){ var v=VIDS[FVID[idx]]; if(!v) return null;
+  return { label: LANG==='zh' ? v[0] : v[1], url: 'https://www.youtube.com/watch?v=' + v[2] }; }
 function videoBar(catId) {
   var vids = VIDEOS[catId]; if (!vids || !vids.length) return '';
   var zh = LANG === 'zh';
@@ -528,9 +598,9 @@ function render() {
           '<details class="exbox"><summary>' + (LANG==='zh'?'💡 例子':'💡 Example') + '</summary><div class="ex">' + esc(EXTRA[it.idx][LANG==='zh'?2:3]) + '</div></details>' +
           '<div class="cardbtns"><button class="scratchbtn" data-scratch="' + it.idx + '">' + d.scratch +
           (hasScratch(f) ? ' <span class="dot">●</span>' : '') + '</button>' +
-          '<a class="videobtn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' +
-          encodeURIComponent(LANG==='zh' ? f[1] + ' 物理 讲解' : f[2] + ' physics explained') + '">' +
-          (LANG==='zh' ? '▶ 视频讲解' : '▶ Video') + '</a></div></div>';
+          (function(){ var fv = formulaVideo(it.idx); return fv ?
+            '<a class="videobtn" target="_blank" rel="noopener noreferrer" href="' + fv.url + '">▶ ' +
+            (LANG==='zh' ? '视频 · ' : 'Video · ') + esc(fv.label) + '</a>' : ''; })() + '</div></div>';
       });
       html += '</div>';
     }
@@ -911,7 +981,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='physics-formulas.html', VERSION='2026.12.16-2229', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='physics-formulas.html', VERSION='2026.12.16-2245', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
