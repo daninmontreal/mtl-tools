@@ -939,8 +939,8 @@ function initThree(){
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x87b5e5);
   scene.fog=new THREE.Fog(0x87b5e5,55,120);
-  camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.1,200);
-  camera.position.set(0,6.4,20);
+  camera=new THREE.PerspectiveCamera(innerHeight>innerWidth?64:58,innerWidth/innerHeight,0.1,220);
+  camera.position.set(0,8.2,25);
   scene.add(new THREE.HemisphereLight(0xd6ecff,0x3a7d44,0.95));
   var sun=new THREE.DirectionalLight(0xffffff,1.05);
   sun.position.set(14,24,10);sun.castShadow=true;
@@ -978,7 +978,7 @@ function initThree(){
   ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*25),3));
   aimLine=new THREE.Line(ag,new THREE.LineDashedMaterial({color:0xfacc15,transparent:true,opacity:0.9,dashSize:0.38,gapSize:0.26}));
   aimLine.visible=false;aimLine.frustumCulled=false;scene.add(aimLine);
-  addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.fov=innerHeight>innerWidth?64:58;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
 function buildCourt(){
   var surround=new THREE.Mesh(new THREE.PlaneGeometry(38,50),mat(0x2e8b47,1));
@@ -1509,7 +1509,7 @@ function updateAimPreview(){
 }
 
 /* ================= main loop ================= */
-var lastT=performance.now(),camX=0;
+var lastT=performance.now(),camX=0,camY=8.2,camZ=25;
 function step(dt){
   if(charge&&!(S.mode==='rally'||(S.mode==='serve'&&S.server==='you'&&S.servePhase==='toss')))cancelCharge();
   updateChargeUI();
@@ -1591,11 +1591,16 @@ function step(dt){
     var ringScale2=assist.optimal?1.35+Math.sin(performance.now()/90)*0.12:1;
     landRing.scale.set(ringScale2,ringScale2,1);
   }else landRing.visible=false;
-  // over-shoulder camera follows you
+  // Wide follow camera: pull back/up and track laterally so the player
+  // stays in frame even chasing wide balls near/behind the baseline.
   var portrait=innerHeight>innerWidth;
-  camX=lerp(camX,S.you.x*0.55,1-Math.pow(0.001,dt));
-  camera.position.set(camX,portrait?8.6:6.3,portrait?24.5:19.8);
-  camera.lookAt(S.you.x*0.3,0.9,-5.5);
+  var wide=Math.abs(S.you.x), deep=Math.max(0,S.you.y-10.5);
+  var k=1-Math.pow(0.0005,dt);
+  camX=lerp(camX,S.you.x*0.78,k);
+  camY=lerp(camY,(portrait?11.5:8.4)+wide*0.28+deep*0.35,k);
+  camZ=lerp(camZ,(portrait?30.5:24.8)+wide*0.85+deep*1.15,k);
+  camera.position.set(camX,camY,camZ);
+  camera.lookAt(S.you.x*0.52,0.8,-5.8);
   updateAimPreview();
 }
 function frame(now){
@@ -1614,7 +1619,7 @@ window.S=S;window.scene=scene;window.__T3={S:S,step:step,startMatch:startMatch,j
   canHit:canHit,nearHit:nearHit,contactPointQuality:contactPointQuality,contactOk:contactOk,timingQuality:timingQuality,timingAssistState:timingAssistState,setTimingAssist:setTimingAssist,getTimingAssist:function(){return timingAssist},
   BALL_SKINS:BALL_SKINS,setBallSkin:setBallSkin,getBallSkin:function(){return ballSkin},
   pose:function(kind,stroke,s){S.mode='rally';S.paused=true;var p=S.you;p.x=0;p.y=10.8;p.vx=p.vy=0;
-    p.swing=s;p.swingKind=kind;p.stroke=stroke;posePlayer(p,0,1);posePlayer(S.ai,0,-1);camera.position.set(0,6.3,19.8);camera.lookAt(0,0.9,-5.5);
+    p.swing=s;p.swingKind=kind;p.stroke=stroke;posePlayer(p,0,1);posePlayer(S.ai,0,-1);camera.position.set(0,8.4,24.8);camera.lookAt(0,0.8,-5.8);
     renderer.render(scene,camera);return 'posed'},
   sim:function(seconds){var n=Math.round(seconds*60);for(var i=0;i<n;i++)step(1/60);
     return{mode:S.mode,pts:S.pts,games:S.games,points:S.pointsPlayed,stats:S.stats,server:S.server}}};
