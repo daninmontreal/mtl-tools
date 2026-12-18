@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>保单表格格式化 / Policy Formatter</title>
+<script src="libs/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1026 0%,#131a3a 55%,#0a2e35 100%);background-attachment:fixed;color:#fff;min-height:100dvh}
+.glow{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(10px)}
+.glow.a{top:-120px;right:-80px;width:300px;height:300px;background:radial-gradient(circle,rgba(45,212,191,.45),transparent 70%)}
+.glow.b{bottom:-140px;left:-90px;width:330px;height:330px;background:radial-gradient(circle,rgba(129,140,248,.4),transparent 70%)}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 16px 48px}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin-bottom:18px;gap:10px}
+.back{color:rgba(255,255,255,.85);font-size:15px;text-decoration:none;padding:6px 4px;white-space:nowrap}
+.ptitle{font-size:17px;font-weight:700;text-align:center}
+.lang{display:flex;border:1px solid rgba(255,255,255,.28);border-radius:999px;overflow:hidden;font-size:13px;backdrop-filter:blur(8px)}
+.lang span{padding:6px 14px;cursor:pointer;color:rgba(255,255,255,.75)}
+.lang span.on{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-weight:700}
+.card{background:rgba(10,16,40,.78);border:1px solid rgba(45,212,191,.35);border-radius:20px;padding:20px;margin-bottom:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.privacy{border-color:rgba(52,211,153,.5);font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.88)}
+.step{font-size:16px;font-weight:700;margin:0 0 6px}
+.hint{font-size:12.5px;color:rgba(255,255,255,.62);line-height:1.6;margin:0 0 14px}
+.drop{border:1.5px dashed rgba(45,212,191,.55);border-radius:16px;padding:24px 16px;text-align:center;cursor:pointer;background:rgba(45,212,191,.06)}
+.drop:active,.drop.over{background:rgba(45,212,191,.16)}
+.drop .big{font-size:32px}.drop .t{font-weight:700;margin-top:8px}.drop .d{font-size:12.5px;color:rgba(255,255,255,.6);margin-top:4px}
+.btn{display:inline-block;font-size:14px;font-weight:700;border-radius:999px;padding:11px 20px;border:0;cursor:pointer;text-decoration:none;text-align:center}
+.btn.teal{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+label.f{display:block;font-size:13px;color:rgba(255,255,255,.75);margin:14px 0 6px}
+select,input[type=text],input[type=date]{width:100%;background:rgba(13,20,48,.95);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:11px 13px;font-size:16px;color:#fff;outline:none;color-scheme:dark}
+.chk{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 12px;cursor:pointer;font-size:14px;margin-top:12px}
+.chk input{width:19px;height:19px;accent-color:#2dd4bf;flex:none}
+.hidden{display:none!important}
+.note{font-size:12px;color:rgba(255,255,255,.5);line-height:1.7;margin-top:12px}
+.err{color:#fca5a5;font-size:13.5px;line-height:1.6;margin-top:10px}
+.warn{color:#fcd34d;font-size:13px;line-height:1.6;margin-top:10px}
+/* work area: left standard, right raw */
+.work{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:720px){.work{grid-template-columns:1fr}}
+.coltitle{font-size:13px;font-weight:700;letter-spacing:1px;color:#5eead4;margin:0 0 10px}
+.field{border:1.5px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.05);cursor:pointer}
+.field.active{border-color:#2dd4bf;background:rgba(45,212,191,.13);box-shadow:0 0 0 2px rgba(45,212,191,.35)}
+.field.done{border-color:rgba(52,211,153,.55)}
+.field .flab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.field .fname{font-size:14px;font-weight:700}
+.field .fzh{font-size:12px;color:rgba(255,255,255,.55)}
+.field .src{font-size:11px;color:#5eead4;white-space:nowrap}
+.seg{display:flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:3px}
+.seg span{flex:1;text-align:center;padding:9px 4px;font-size:14px;border-radius:999px;cursor:pointer;color:rgba(255,255,255,.72)}
+.seg span.on{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-weight:700}
+.rawcell{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer;color:#fff;font-size:14.5px;word-break:break-word}
+.rawcell:active{transform:scale(.99)}
+.rawcell.used{border-color:rgba(52,211,153,.7);background:rgba(52,211,153,.12)}
+.rawcell .col{flex:none;font-size:11px;font-weight:800;color:#06202b;background:linear-gradient(90deg,#2dd4bf,#38bdf8);border-radius:6px;padding:2px 7px;margin-top:1px}
+.rawcell .tag{margin-left:auto;flex:none;font-size:11px;color:#6ee7b7}
+.progress{height:10px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;margin:10px 0 4px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#2dd4bf);transition:width .3s}
+.rownav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.rownav .pos{font-weight:700;font-size:15px}
+.tblwrap{overflow:auto;border:1px solid rgba(255,255,255,.14);border-radius:12px;margin-top:12px;max-height:320px}
+table{border-collapse:collapse;font-size:12.5px;white-space:nowrap;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.09);text-align:left}
+th{background:rgba(45,212,191,.16);position:sticky;top:0}
+tbody tr{cursor:pointer}
+tbody tr.cur{background:rgba(45,212,191,.16)}
+tbody tr.skip{opacity:.45}
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="policy-organizer.html" id="backBtn">‹ 返回</a>
+    <span class="ptitle" id="pageTitle">🧹 保单表格格式化</span>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="card privacy" id="privacy"></div>
+
+  <div class="card">
+    <p class="step" id="s1t"></p><p class="hint" id="s1d"></p>
+    <div class="drop" id="drop"><div class="big">📥</div><div class="t" id="dropT"></div><div class="d" id="dropD"></div></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
+    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button></div>
+    <div id="fileInfo" class="note"></div>
+    <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
+    <label class="chk hidden" id="headerChkWrap"><input type="checkbox" id="headerChk" checked><span id="headerChkLab"></span></label>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div class="card hidden" id="workCard">
+    <p class="step" id="s2t"></p><p class="hint" id="s2d"></p>
+    <div class="rownav">
+      <button class="btn ghost" id="prevBtn"></button>
+      <span class="pos" id="posLab"></span>
+      <button class="btn ghost" id="nextBtn"></button>
+      <button class="btn ghost" id="skipBtn"></button>
+      <button class="btn ghost" id="addBtn"></button>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="note" id="progLab" style="margin-top:2px"></div>
+    <div class="work" style="margin-top:16px">
+      <div>
+        <p class="coltitle" id="leftTitle"></p>
+        <div id="fields"></div>
+      </div>
+      <div>
+        <p class="coltitle" id="rightTitle"></p>
+        <div id="rawCells"></div>
+        <div class="warn" id="assignWarn"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn teal" id="doneNextBtn"></button>
+    </div>
+    <div class="tblwrap" id="overviewWrap"></div>
+  </div>
+
+  <div class="card hidden" id="outCard">
+    <p class="step" id="s3t"></p><p class="hint" id="s3d"></p>
+    <div class="btnrow">
+      <button class="btn teal" id="exportBtn"></button>
+      <a class="btn ghost" href="policy-organizer.html" id="toOrgBtn"></a>
+    </div>
+    <div class="note" id="exportNote"></div>
+  </div>
+  <div id="testOut" class="hidden"></div>
+</div>
+<script>
+'use strict';
+var LANG=localStorage.getItem('mtlToolsLang')||'zh';
+var FIELDS=[
+ {k:'clientName',en:'Client Name',zh:'客户姓名',type:'text'},
+ {k:'insuranceType',en:'Insurance Type',zh:'保险类别',type:'type'},
+ {k:'policyNumber',en:'Policy Number',zh:'保单号',type:'text'},
+ {k:'insuranceCompany',en:'Insurance Company',zh:'保险公司',type:'text'},
+ {k:'premiumAmount',en:'Premium Amount',zh:'保险金额（保费）',type:'money'},
+ {k:'effectiveDate',en:'Effective Date',zh:'生效日期',type:'date'}
+];
+var TYPES=['Auto','Home','Tenant'];
+var STR={
+zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传、不保存，刷新即清空。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',
+s1t:'1 · 导入乱表格',s1d:'支持 .xlsx / .xls / .csv，列顺序、表头怎么写都没关系。工具自动认出客户姓名，其余字段逐行点选指定。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例乱表试一下（虚构客户）',
+sheetLab:'选择工作表',headerChk:'第一行是表头（跳过，不当保单）',
+s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。',
+leftTitle:'标准字段（英文表头）',rightTitle:'这一行的原始数据（点选赋值）',
+prev:'‹ 上一行',next:'下一行 ›',skip:'⏭ 跳过这行',unskip:'↩ 取消跳过',add:'＋ 加一行',doneNext:'✅ 完成这行，下一行',
+row:'第',ofRow:'行 / 共',rowsUnit:'行',complete:'行已完整',skipped:'行已跳过',autoName:'姓名已自动认出，其余请点选',srcCol:'来自',
+s3t:'3 · 导出标准表格',s3d:'导出 Excel 表头固定为英文：Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date。跳过的行不导出；没填完整的行也会导出（空着），请留意。',
+exportBtn:'⬇ 导出标准 Excel',toOrg:'去续保整理导入 →',exportNote:'导出后到「保单续保整理」导入这个文件，日期列、金额列、险种列都会自动认出。',
+loaded:'已读取',fileErr:'读不了这个文件，请确认是 Excel/CSV。',libErr:'表格库加载失败，请检查网络后刷新。',noRows:'没有数据行。',
+typeAuto:'🚗 车险 Auto',typeHome:'🏠 房险 Home',typeTenant:'🔑 租客 Tenant',
+badDate:'这个格子认不出日期，请换一个格子或在左边直接选日期。',badType:'这个格子认不出车/房/租客，请在左边直接点选类别。',badMoney:'这个格子认不出金额，请换一个格子或直接输入。',
+emptyCell:'（空）',overview:'全部行总览（点一行跳过去）',statusDone:'✅ 完整',statusPart:'◐ 未完整',statusSkip:'⏭ 已跳过',srcRow:'原行'},
+en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored; refreshing clears it. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',
+s1t:'1 · Import messy spreadsheet',s1d:'.xlsx / .xls / .csv, any column order or headers. Client name is detected automatically; assign the other fields row by row.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try a messy sample (fictional clients)',
+sheetLab:'Worksheet',headerChk:'Row 1 is a header (skip it)',
+s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically.',
+leftTitle:'STANDARD FIELDS',rightTitle:'RAW ROW DATA (TAP TO ASSIGN)',
+prev:'‹ Prev',next:'Next ›',skip:'⏭ Skip row',unskip:'↩ Unskip',add:'＋ Add row',doneNext:'✅ Done, next row',
+row:'Row',ofRow:'of',rowsUnit:'',complete:'complete',skipped:'skipped',autoName:'Name auto-detected; assign the rest',srcCol:'from',
+s3t:'3 · Export standard spreadsheet',s3d:'Fixed English headers: Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date. Skipped rows are excluded; incomplete rows are exported with blanks.',
+exportBtn:'⬇ Export standard Excel',toOrg:'Open renewal organizer →',exportNote:'Then import this file in the Policy Renewal Organizer — date, amount and type columns are recognized automatically.',
+loaded:'Loaded',fileErr:'Could not read this file. Make sure it is Excel/CSV.',libErr:'Spreadsheet library failed to load. Check connection and refresh.',noRows:'No data rows.',
+typeAuto:'🚗 Auto',typeHome:'🏠 Home',typeTenant:'🔑 Tenant',
+badDate:'No date recognized in that cell — pick another cell or set the date on the left.',badType:'No auto/home/tenant recognized in that cell — tap a type on the left.',badMoney:'No amount recognized in that cell — pick another cell or type it.',
+emptyCell:'(empty)',overview:'All rows (tap to jump)',statusDone:'✅ Complete',statusPart:'◐ Incomplete',statusSkip:'⏭ Skipped',srcRow:'Src'}};
+function t(k){return STR[LANG][k]}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var $=function(id){return document.getElementById(id)};
+var WB=null, AOA=[], RECORDS=[], CUR=0, ACTIVE='insuranceType', FILENAME='policies';
+
+/* ---------- value parsing ---------- */
+function cellText(v){if(v instanceof Date)return fmtDate(v);return v==null?'':String(v).trim()}
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function mkDate(y,m,d){if(m<1||m>12||d<1||d>31)return null;var dt=new Date(y,m-1,d);return(dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d)?dt:null}
+function parseDate(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate());
+  if(typeof v==='number'){if(v<20000||v>80000)return null;var d=new Date(Math.round((v-25569)*86400000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+  var s=String(v).trim(),m;
+  if(m=s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/(\d{4})年(\d{1,2})月(\d{1,2})日?/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/)){var a=+m[1],b=+m[2];return a>12?mkDate(+m[3],b,a):mkDate(+m[3],a,b)}
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/))return mkDate(+m[1],+m[2],+m[3]);
+  var p=Date.parse(s);if(!isNaN(p)){var q=new Date(p);return new Date(q.getFullYear(),q.getMonth(),q.getDate())}
+  return null;
+}
+function parseMoney(v){
+  if(typeof v==='number')return v;
+  var s=String(v==null?'':v).replace(/[$,，\s]/g,'').match(/-?\d+(\.\d+)?/);
+  return s?parseFloat(s[0]):null;
+}
+function parseType(v){
+  var s=String(v==null?'':v).toLowerCase();
+  if(/租客|租户|tenant|locataire/.test(s))return'Tenant';
+  if(/车|auto|vehicle|voiture|automobile|véhicule|vehicule/.test(s))return'Auto';
+  if(/房|home|house|property|condo|habitation|maison|résidentiel|residentiel|propriétaire|proprietaire/.test(s))return'Home';
+  return null;
+}
+/* client name: the one field we auto-parse */
+var NOT_NAME=/intact|td\b|aviva|desjardins|allstate|belair|beneva|promutuel|wawanesa|economical|gore|northbridge|保险|公司|客户|备注|提醒|新客|老客|insurance|assurance|auto|home|tenant|车险|房险|租客|保单|policy|premium|保费|生效|到期|effective|expiry|电话|phone|邮箱|email|地址|address/i;
+function nameScore(v){
+  var s=cellText(v);
+  if(!s||s.length>40||/\d|@/.test(s)||NOT_NAME.test(s))return -1;
+  if(/^[\u4e00-\u9fff]{2,4}$/.test(s))return 10;                       /* Chinese name */
+  if(/^[\u4e00-\u9fff]{2,4}[\s·][\u4e00-\u9fff]{1,4}$/.test(s))return 8;
+  if(/^[A-Za-zÀ-ÿ'’-]+( [A-Za-zÀ-ÿ'’-]+){1,2}$/.test(s))return 9;    /* English/French name */
+  if(/^[A-Za-zÀ-ÿ'’-]+$/.test(s)&&s.length>=3)return 3;
+  return -1;
+}
+function detectName(raw,nameCol){
+  if(nameCol!=null&&nameCol>=0&&nameScore(raw[nameCol])>0)
+    return{col:nameCol,value:cellText(raw[nameCol])};
+  var best=-1,bestScore=0;
+  raw.forEach(function(v,i){var sc=nameScore(v);if(sc>bestScore){bestScore=sc;best=i}});
+  return best>=0?{col:best,value:cellText(raw[best])}:null;
+}
+/* the name column is the one that looks like names in most rows */
+function detectNameColumn(rows){
+  var scores={};
+  rows.forEach(function(raw){raw.forEach(function(v,i){var sc=nameScore(v);if(sc>0)scores[i]=(scores[i]||0)+sc})});
+  var best=-1,bestScore=0;
+  Object.keys(scores).forEach(function(i){if(scores[i]>bestScore){bestScore=scores[i];best=+i}});
+  return best;
+}
+function colLetter(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+
+/* ---------- records ---------- */
+function blankFields(){var o={};FIELDS.forEach(function(f){o[f.k]=''});return o}
+function buildRecords(){
+  var start=$('headerChk').checked?1:0;
+  var dataRows=AOA.slice(start).filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
+  var nameCol=detectNameColumn(dataRows);
+  RECORDS=[];
+  for(var r=start;r<AOA.length;r++){
+    var raw=AOA[r];
+    if(!raw.some(function(c){return c!==''&&c!=null}))continue;
+    var rec={raw:raw,fields:blankFields(),src:{},skipped:false,srcRow:r+1};
+    var nm=detectName(raw,nameCol);
+    if(nm){rec.fields.clientName=nm.value;rec.src.clientName=nm.col}
+    RECORDS.push(rec);
+  }
+  CUR=0;ACTIVE=nextEmpty(0)||'insuranceType';
+  $('workCard').classList.toggle('hidden',!RECORDS.length);
+  $('outCard').classList.toggle('hidden',!RECORDS.length);
+  if(!RECORDS.length)$('err').textContent=t('noRows');
+  render();
+}
+function isComplete(rec){return FIELDS.every(function(f){return String(rec.fields[f.k]).trim()!==''})}
+function nextEmpty(idx){
+  var rec=RECORDS[idx];if(!rec)return null;
+  for(var i=0;i<FIELDS.length;i++)if(String(rec.fields[FIELDS[i].k]).trim()==='')return FIELDS[i].k;
+  return null;
+}
+
+/* ---------- render ---------- */
+function applyLang(){
+  document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  $('langZh').className=LANG==='zh'?'on':'';$('langEn').className=LANG==='en'?'on':'';
+  $('backBtn').textContent=t('back');$('pageTitle').textContent=t('title');$('privacy').innerHTML=t('privacy');
+  $('s1t').textContent=t('s1t');$('s1d').textContent=t('s1d');$('dropT').textContent=t('dropT');$('dropD').textContent=t('dropD');
+  $('sampleBtn').textContent=t('sample');$('sheetLab').textContent=t('sheetLab');$('headerChkLab').textContent=t('headerChk');
+  $('s2t').textContent=t('s2t');$('s2d').textContent=t('s2d');$('leftTitle').textContent=t('leftTitle');$('rightTitle').textContent=t('rightTitle');
+  $('prevBtn').textContent=t('prev');$('nextBtn').textContent=t('next');$('addBtn').textContent=t('add');$('doneNextBtn').textContent=t('doneNext');
+  $('s3t').textContent=t('s3t');$('s3d').textContent=t('s3d');$('exportBtn').textContent=t('exportBtn');$('toOrgBtn').textContent=t('toOrg');$('exportNote').textContent=t('exportNote');
+  render();
+}
+$('langZh').onclick=function(){LANG='zh';localStorage.setItem('mtlToolsLang',LANG);applyLang()};
+$('langEn').onclick=function(){LANG='en';localStorage.setItem('mtlToolsLang',LANG);applyLang()};
+
+function render(){
+  if(!RECORDS.length)return;
+  var rec=RECORDS[CUR];
+  $('posLab').textContent=LANG==='zh'
+    ? t('row')+' '+(CUR+1)+' '+t('ofRow')+' '+RECORDS.length+' '+t('rowsUnit')+'（'+t('srcRow')+' '+rec.srcRow+'）'
+    : t('row')+' '+(CUR+1)+' '+t('ofRow')+' '+RECORDS.length+' ('+t('srcRow')+' '+rec.srcRow+')';
+  $('skipBtn').textContent=rec.skipped?t('unskip'):t('skip');
+  $('prevBtn').disabled=CUR===0;$('nextBtn').disabled=CUR===RECORDS.length-1;
+  var done=RECORDS.filter(isComplete).length,skip=RECORDS.filter(function(r){return r.skipped}).length;
+  $('progBar').style.width=(RECORDS.length?Math.round(done/RECORDS.length*100):0)+'%';
+  $('progLab').textContent=done+' / '+RECORDS.length+' '+t('complete')+(skip?' · '+skip+' '+t('skipped'):'')+' · '+t('autoName');
+  /* left: standard fields */
+  $('fields').innerHTML=FIELDS.map(function(f){
+    var v=rec.fields[f.k],src=rec.src[f.k];
+    var input;
+    if(f.type==='type'){
+      input='<div class="seg">'+TYPES.map(function(tp){
+        return '<span data-type="'+tp+'" class="'+(v===tp?'on':'')+'">'+t('type'+tp)+'</span>'}).join('')+'</div>';
+    }else if(f.type==='date'){
+      input='<input type="date" data-field="'+f.k+'" value="'+esc(v)+'">';
+    }else{
+      input='<input type="text" data-field="'+f.k+'" value="'+esc(v)+'" '+(f.type==='money'?'inputmode="decimal"':'')+' placeholder="'+esc(f.en)+'">';
+    }
+    return '<div class="field'+(ACTIVE===f.k?' active':'')+(String(v).trim()?' done':'')+'" data-fieldbox="'+f.k+'">'+
+      '<div class="flab"><span><span class="fname">'+f.en+'</span> <span class="fzh">'+f.zh+'</span></span>'+
+      (src!=null?'<span class="src">'+t('srcCol')+' '+colLetter(src)+'</span>':'')+'</div>'+input+'</div>';
+  }).join('');
+  document.querySelectorAll('[data-fieldbox]').forEach(function(box){
+    box.addEventListener('click',function(){ACTIVE=box.dataset.fieldbox;render()});
+  });
+  document.querySelectorAll('#fields input').forEach(function(inp){
+    inp.addEventListener('click',function(e){e.stopPropagation()});
+    inp.addEventListener('focus',function(){if(ACTIVE!==inp.dataset.field){ACTIVE=inp.dataset.field;
+      document.querySelectorAll('[data-fieldbox]').forEach(function(b){b.classList.toggle('active',b.dataset.fieldbox===ACTIVE)})}});
+    inp.addEventListener('input',function(){
+      rec.fields[inp.dataset.field]=inp.value;delete rec.src[inp.dataset.field];
+      var box=inp.closest('[data-fieldbox]');if(box)box.classList.toggle('done',inp.value.trim()!=='');
+      renderOverview();renderProgress();
+    });
+  });
+  document.querySelectorAll('#fields [data-type]').forEach(function(sp){
+    sp.addEventListener('click',function(e){e.stopPropagation();ACTIVE='insuranceType';
+      rec.fields.insuranceType=sp.dataset.type;delete rec.src.insuranceType;advance();render()});
+  });
+  /* right: raw cells */
+  var usedCols={};Object.keys(rec.src).forEach(function(k){usedCols[rec.src[k]]=k});
+  var cells=rec.raw.map(function(v,i){return{v:v,i:i}}).filter(function(c){return cellText(c.v)!==''});
+  $('rawCells').innerHTML=cells.length?cells.map(function(c){
+    var used=usedCols[c.i];
+    var fname=used?FIELDS.filter(function(f){return f.k===used})[0].en:'';
+    return '<button class="rawcell'+(used?' used':'')+'" data-col="'+c.i+'"><span class="col">'+colLetter(c.i)+'</span><span>'+esc(cellText(c.v))+'</span>'+(used?'<span class="tag">✓ '+esc(fname)+'</span>':'')+'</button>';
+  }).join(''):'<div class="note">'+t('emptyCell')+'</div>';
+  document.querySelectorAll('.rawcell').forEach(function(btn){
+    btn.onclick=function(){assign(+btn.dataset.col)};
+  });
+  renderOverview();
+}
+function renderProgress(){
+  var done=RECORDS.filter(isComplete).length;
+  $('progBar').style.width=(RECORDS.length?Math.round(done/RECORDS.length*100):0)+'%';
+}
+function renderOverview(){
+  var head='<tr><th>#</th><th>'+t('srcRow')+'</th>'+FIELDS.map(function(f){return '<th>'+f.en+'</th>'}).join('')+'<th></th></tr>';
+  var body=RECORDS.map(function(rec,i){
+    var st=rec.skipped?t('statusSkip'):(isComplete(rec)?t('statusDone'):t('statusPart'));
+    return '<tr data-row="'+i+'" class="'+(i===CUR?'cur ':'')+(rec.skipped?'skip':'')+'"><td>'+(i+1)+'</td><td>'+rec.srcRow+'</td>'+
+      FIELDS.map(function(f){return '<td>'+esc(rec.fields[f.k])+'</td>'}).join('')+'<td>'+st+'</td></tr>';
+  }).join('');
+  $('overviewWrap').innerHTML='<table><caption style="text-align:left;padding:8px 10px;color:rgba(255,255,255,.6)">'+t('overview')+'</caption>'+head+body+'</table>';
+  document.querySelectorAll('#overviewWrap tbody tr, #overviewWrap tr[data-row]').forEach(function(tr){
+    tr.onclick=function(){CUR=+tr.dataset.row;ACTIVE=nextEmpty(CUR)||ACTIVE;$('assignWarn').textContent='';render()};
+  });
+}
+function advance(){
+  var n=nextEmpty(CUR);
+  if(n)ACTIVE=n;
+}
+function assign(col){
+  var rec=RECORDS[CUR],raw=rec.raw[col],f=FIELDS.filter(function(x){return x.k===ACTIVE})[0];
+  $('assignWarn').textContent='';
+  if(f.type==='type'){
+    var tp=parseType(raw);
+    if(!tp){$('assignWarn').textContent=t('badType');return}
+    rec.fields[f.k]=tp;
+  }else if(f.type==='date'){
+    var d=parseDate(raw);
+    if(!d){$('assignWarn').textContent=t('badDate');return}
+    rec.fields[f.k]=fmtDate(d);
+  }else if(f.type==='money'){
+    var m=parseMoney(raw);
+    if(m==null){$('assignWarn').textContent=t('badMoney');return}
+    rec.fields[f.k]=String(m);
+  }else{
+    rec.fields[f.k]=cellText(raw);
+  }
+  rec.src[f.k]=col;
+  advance();render();
+}
+
+/* ---------- navigation ---------- */
+function gotoRow(i){
+  CUR=Math.max(0,Math.min(RECORDS.length-1,i));
+  ACTIVE=nextEmpty(CUR)||ACTIVE;$('assignWarn').textContent='';render();
+}
+$('prevBtn').onclick=function(){gotoRow(CUR-1)};
+$('nextBtn').onclick=function(){gotoRow(CUR+1)};
+$('doneNextBtn').onclick=function(){if(CUR<RECORDS.length-1)gotoRow(CUR+1);else render()};
+$('skipBtn').onclick=function(){RECORDS[CUR].skipped=!RECORDS[CUR].skipped;render()};
+$('addBtn').onclick=function(){
+  RECORDS.splice(CUR+1,0,{raw:[],fields:blankFields(),src:{},skipped:false,srcRow:'—'});
+  gotoRow(CUR+1);
+};
+
+/* ---------- import ---------- */
+function loadSheet(name){
+  var ws=WB.Sheets[name];
+  AOA=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  $('headerChkWrap').classList.remove('hidden');
+  buildRecords();
+}
+function handleFile(f){
+  $('err').textContent='';
+  if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
+  FILENAME=f.name.replace(/\.[^.]+$/,'')||'policies';
+  f.arrayBuffer().then(function(buf){
+    try{
+      WB=XLSX.read(buf,{type:'array',cellDates:true});
+      $('fileInfo').textContent=t('loaded')+': '+f.name+' · '+WB.SheetNames.length+' sheet(s)';
+      if(WB.SheetNames.length>1){
+        $('sheetWrap').classList.remove('hidden');
+        $('sheetSel').innerHTML=WB.SheetNames.map(function(n){return '<option>'+esc(n)+'</option>'}).join('');
+      }else $('sheetWrap').classList.add('hidden');
+      loadSheet(WB.SheetNames[0]);
+    }catch(e){$('err').textContent=t('fileErr')}
+  });
+}
+$('drop').onclick=function(){$('file').click()};
+$('file').onchange=function(){if(this.files[0])handleFile(this.files[0])};
+['dragover','dragleave','drop'].forEach(function(ev){$('drop').addEventListener(ev,function(e){e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])})});
+$('sheetSel').onchange=function(){loadSheet(this.value)};
+$('headerChk').onchange=buildRecords;
+$('sampleBtn').onclick=function(){
+  if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
+  /* deliberately messy: mixed order, junk columns, mixed date/money formats */
+  var data=[['备注','客户','金额','公司','日期','单号','类别','电话'],
+    ['老客户','张三','$1,450','Intact','2026/1/1','AUTO-1001','车险','514-555-0101'],
+    ['','Marie Tremblay','980','TD Insurance','15/01/2026','HOME-2002','Home','514-555-0102'],
+    ['续保提醒','李四','1620.50','Aviva','2026年2月3日','AUTO-1003','汽车','514-555-0103'],
+    ['','Jean Côté','$870','Desjardins','2026-03-20','TEN-3004','租客','514-555-0104'],
+    ['新客户','王五','1,390','Beneva','03/28/2026','HOME-2005','房险','514-555-0105']];
+  WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
+  FILENAME='sample-messy-policies';$('sheetWrap').classList.add('hidden');
+  $('fileInfo').textContent=t('loaded')+': sample';
+  loadSheet('Sheet1');
+};
+
+/* ---------- export ---------- */
+function exportAoa(){
+  var aoa=[FIELDS.map(function(f){return f.en})];
+  RECORDS.filter(function(r){return !r.skipped}).forEach(function(rec){
+    aoa.push(FIELDS.map(function(f){
+      var v=rec.fields[f.k];
+      if(f.k==='premiumAmount'){var m=parseMoney(v);return m==null?v:m}
+      return v;
+    }));
+  });
+  return aoa;
+}
+$('exportBtn').onclick=function(){
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(exportAoa());
+  ws['!cols']=[{wch:20},{wch:15},{wch:17},{wch:19},{wch:16},{wch:15}];
+  ws['!autofilter']={ref:'A1:F'+exportAoa().length};
+  ws['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,ws,'Policies');
+  XLSX.writeFile(wb,FILENAME+'-standardized.xlsx');
+};
+
+applyLang();
+if(/[?&]sample=1/.test(location.search)){
+  $('sampleBtn').click();
+  if(/[?&]test=1/.test(location.search)){
+    /* simulate assigning row 1 (Zhang San) by clicking raw cells in field order */
+    ['insuranceType','policyNumber','insuranceCompany','premiumAmount','effectiveDate'].forEach(function(k){
+      ACTIVE=k;
+      var col={insuranceType:6,policyNumber:5,insuranceCompany:3,premiumAmount:2,effectiveDate:4}[k];
+      assign(col);
+    });
+    $('testOut').textContent='TEST records='+RECORDS.length+' names='+RECORDS.map(function(r){return r.fields.clientName}).join('|')+
+      ' row1='+JSON.stringify(RECORDS[0].fields)+' complete='+isComplete(RECORDS[0])+
+      ' export='+JSON.stringify(exportAoa());
+  }
+}
+</script>
+</body>
+</html>
