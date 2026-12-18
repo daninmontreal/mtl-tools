@@ -36,6 +36,51 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:-a
 .card p{margin:8px 0;line-height:1.55;font-size:15px}
 #start{pointer-events:auto;margin-top:12px;border:0;border-radius:999px;padding:14px 34px;font-size:18px;font-weight:900;color:#06202b;background:linear-gradient(90deg,#2dd4bf,#38bdf8);cursor:pointer}
 #back{position:fixed;z-index:21;left:12px;bottom:calc(176px + env(safe-area-inset-bottom));color:#7dd3fc;text-decoration:none;background:rgba(10,16,40,.7);padding:6px 10px;border-radius:999px;font-size:14px}
+
+/* ===== Tesla-style cockpit (first person) ===== */
+#btnView{right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;height:44px;border-radius:999px;padding:0 16px;font-size:15px}
+#cockpit{position:fixed;inset:0;z-index:9;pointer-events:none;display:none}
+body.cockpit #cockpit{display:block}
+body.cockpit #btnL,body.cockpit #btnR,body.cockpit #speedo,body.cockpit #street{display:none}
+body.cockpit #btnSigL{bottom:calc(38vh + env(safe-area-inset-bottom));left:calc(20px + env(safe-area-inset-left))}
+body.cockpit #btnSigR{bottom:calc(38vh + env(safe-area-inset-bottom));left:calc(80px + env(safe-area-inset-left))}
+body.cockpit #back{bottom:auto;top:calc(196px + env(safe-area-inset-top))}
+.cp-pillar{position:absolute;top:0;bottom:0;width:9vw;min-width:44px;background:linear-gradient(90deg,rgba(12,13,16,.96),rgba(12,13,16,.55) 55%,transparent)}
+.cp-pillar.l{left:0}.cp-pillar.r{right:0;transform:scaleX(-1)}
+.cp-roof{position:absolute;top:0;left:0;right:0;height:7vh;background:linear-gradient(180deg,rgba(12,13,16,.95),transparent)}
+.cp-dash{position:absolute;left:0;right:0;bottom:0;height:35vh;background:linear-gradient(180deg,#3a3d42 0,#232529 12%,#151619 55%,#0c0d0f 100%);border-top:3px solid #55585e;border-radius:46% 46% 0 0/14% 14% 0 0;box-shadow:0 -18px 44px rgba(0,0,0,.5)}
+.cp-dash::before{content:"";position:absolute;left:4%;right:4%;top:9%;height:2px;background:linear-gradient(90deg,transparent,#8b8f96,transparent);opacity:.7}
+.cp-vent{position:absolute;left:6%;right:6%;top:15%;height:7px;border-radius:99px;background:#0a0b0c;box-shadow:inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,.18)}
+#cpScreen{position:absolute;left:50%;transform:translateX(-38%);bottom:5.5vh;width:min(430px,44vw);min-width:230px;height:min(215px,26vh);background:#101114;border:3px solid #2c2e33;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.65);padding:12px 16px;color:#e8eaed;overflow:hidden}
+#cpScreen .cp-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#9aa0a6}
+#cpGear{font-weight:900;color:#fff;letter-spacing:3px}
+#cpSigL,#cpSigR{font-size:19px;color:#22c55e;opacity:.14}
+#cpSpeed{font-size:64px;font-weight:300;line-height:1.02;color:#fff}
+#cpSpeed small{font-size:16px;color:#9aa0a6}
+#cpLimit{display:inline-block;vertical-align:top;margin:10px 0 0 12px;background:#fff;color:#111;border:3px solid #dc2626;border-radius:50%;width:42px;height:42px;line-height:36px;text-align:center;font-weight:900}
+#cpStreet{font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cpDest{font-size:13px;color:#9aa0a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cpScore{font-size:13px;color:#facc15;margin-top:3px}
+#cpWheel{position:absolute;left:calc(3vw + env(safe-area-inset-left));bottom:calc(1.5vh + env(safe-area-inset-bottom));width:min(320px,38vw);height:min(320px,38vw);min-width:190px;min-height:190px;pointer-events:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 16px 22px rgba(0,0,0,.65))}
+#cpWheel:active{cursor:grabbing}
+#cpWheelRot{width:100%;height:100%;transform-origin:50% 50%;will-change:transform}
+#cpWheel svg{width:100%;height:100%;display:block}
+#cpHint{position:absolute;left:50%;transform:translateX(-38%);bottom:calc(1.2vh + env(safe-area-inset-bottom));width:min(430px,44vw);min-width:230px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+@media(orientation:portrait){
+ #cpWheel{width:min(310px,42vw);height:min(310px,42vw)}
+ #cpScreen{left:auto;right:calc(3vw + env(safe-area-inset-right));transform:none;width:52vw}
+ #cpHint{left:auto;right:calc(3vw + env(safe-area-inset-right));transform:none;width:52vw;min-width:0}
+ body.cockpit #btnGas{bottom:calc(31vh + env(safe-area-inset-bottom))}
+ body.cockpit #btnBrake{bottom:calc(31vh + env(safe-area-inset-bottom))}
+}
+@media(max-width:700px){
+ #cpScreen{transform:translateX(-30%);width:46vw;height:23vh;padding:9px 12px}
+ #cpSpeed{font-size:44px}#cpStreet{font-size:13px}
+ #cpWheel{width:44vw;height:44vw;min-width:170px;min-height:170px}
+ #cpHint{width:44vw;min-width:170px;font-size:12px}
+ body.cockpit #btnGas{bottom:calc(24vh + env(safe-area-inset-bottom))}
+ body.cockpit #btnBrake{bottom:calc(13vh + env(safe-area-inset-bottom))}
+}
 @media(max-width:640px){#map{width:92px;height:92px}#speedo{bottom:calc(176px + env(safe-area-inset-bottom));min-width:88px}#speed{font-size:30px}#street{bottom:calc(170px + env(safe-area-inset-bottom));font-size:13px}}
 </style>
 </head>
@@ -50,13 +95,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:-a
 <div class="hud" id="toast"></div>
 <div class="hud" id="street">Rue Saint-Denis</div>
 <div class="hud pill" id="speedo"><div id="speed">0</div><div>km/h</div><div id="limit">30</div></div>
+
+<button class="btn" id="btnView">🛞 第一视角</button>
+<div id="cockpit" aria-hidden="true">
+  <div class="cp-pillar l"></div><div class="cp-pillar r"></div><div class="cp-roof"></div>
+  <div class="cp-dash"><div class="cp-vent"></div></div>
+  <div id="cpHint">👆 单手拖动方向盘转向</div>
+  <div id="cpScreen">
+    <div class="cp-top"><span id="cpGear">D</span><span><span id="cpSigL">⬅</span> <span id="cpSigR">➡</span></span><span id="cpClock"></span></div>
+    <div><span id="cpSpeed">0<small> km/h</small></span><span id="cpLimit">30</span></div>
+    <div id="cpStreet">Rue Saint-Denis</div>
+    <div id="cpDest"></div>
+    <div id="cpScore">⭐ 0</div>
+  </div>
+  <div id="cpWheel"><div id="cpWheelRot">
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#17181a" stroke-width="19"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#3c3f45" stroke-width="3" stroke-dasharray="4 7" opacity=".65"/>
+      <circle cx="100" cy="100" r="77" fill="none" stroke="#26282c" stroke-width="2"/>
+      <path d="M100 100 L26 88 L24 104 L100 112 Z" fill="#1d1f23"/>
+      <path d="M100 100 L174 88 L176 104 L100 112 Z" fill="#1d1f23"/>
+      <path d="M92 108 L108 108 L104 176 L96 176 Z" fill="#1d1f23"/>
+      <rect x="66" y="76" width="68" height="50" rx="17" fill="#22242a" stroke="#3a3d44" stroke-width="2"/>
+      <path d="M84 90 L116 90 L110 96 L103 96 L100 116 L97 96 L90 96 Z" fill="#c7ccd4"/>
+      <circle cx="42" cy="96" r="7" fill="#101114" stroke="#454951" stroke-width="2"/>
+      <circle cx="158" cy="96" r="7" fill="#101114" stroke="#454951" stroke-width="2"/>
+    </svg>
+  </div></div>
+</div>
 <button class="btn" id="btnSigL">⬅</button><button class="btn" id="btnSigR">➡</button>
 <button class="btn" id="btnL">◀</button><button class="btn" id="btnR">▶</button>
 <button class="btn" id="btnBrake">刹车</button><button class="btn" id="btnGas">油门</button>
 <div id="menu"><div class="card">
   <h1>🚗 蒙特利尔开车</h1>
   <p id="menuSub">Plateau 街区 · ARRÊT 停牌 · 红绿灯 · 换道超车</p>
-  <p id="menuHelp">方向键/WASD 开车，Q/E 打转向灯换道，空格刹车。<br>停牌前停稳、红灯停、别超速（住宅区 30 / 大道 50）。<br>跟着黄色箭头去目的地，安全超车加分。</p>
+  <p id="menuHelp">方向键/WASD 开车，Q/E 打转向灯换道，空格刹车，V 切换视角。<br>第一视角单手拖动方向盘就能转向。<br>停牌前停稳、红灯停、别超速（住宅区 30 / 大道 50）。<br>跟着黄色箭头去目的地，安全超车加分。</p>
   <button id="start">开始开车</button>
 </div></div>
 <script type="module">
@@ -68,7 +141,7 @@ document.getElementById('back').textContent=T('‹ 游戏','‹ Games');
 document.getElementById('btnBrake').textContent=T('刹车','Brake');
 document.getElementById('btnGas').textContent=T('油门','Gas');
 if(LANG==='en'){document.querySelector('.card h1').textContent='🚗 Montréal Driving';
- document.getElementById('menuHelp').innerHTML='Arrows/WASD drive, Q/E signal &amp; change lane, Space brake.<br>Stop at ARRÊT signs and red lights. Limits: 30 residential / 50 boulevard.<br>Follow the yellow arrow. Safe overtakes score points.';
+ document.getElementById('menuHelp').innerHTML='Arrows/WASD drive, Q/E signal &amp; change lane, Space brake, V switches view.<br>In cockpit view, drag the steering wheel with one hand.<br>Stop at ARRÊT signs and red lights. Limits: 30 residential / 50 boulevard.<br>Follow the yellow arrow. Safe overtakes score points.';
  document.getElementById('start').textContent='Start driving';}
 
 /* ===== world layout: Montreal Plateau-inspired grid ===== */
@@ -330,6 +403,51 @@ for(var pi=0;pi<10;pi++){
 /* ===== player ===== */
 var playerCar=makeCar(0x14b8a6,true);
 var P={x:AVENUES[2]+LANE,z:78,h:Math.PI,speed:0,steer:0,signal:0,signalT:0};
+
+/* ===== view: Tesla-style cockpit / chase ===== */
+var WHEEL_MAX=150; /* degrees of wheel rotation = full lock */
+var wheelAngle=0,wheelDragging=false,wheelLastAng=null,wheelLastX=0;
+var viewMode=(/[?&]view=chase/.test(location.search))?'chase':
+  ((/[?&](cockpit=1|view=cockpit)/.test(location.search))?'cockpit':
+   (localStorage.getItem('driveView')==='chase'?'chase':'cockpit'));
+function setView(v){
+ viewMode=v;localStorage.setItem('driveView',v);
+ document.body.classList.toggle('cockpit',v==='cockpit');
+ playerCar.g.visible=(v!=='cockpit');
+ camera.fov=(v==='cockpit')?72:62;camera.updateProjectionMatrix();
+ document.getElementById('btnView').textContent=(v==='cockpit')
+   ?T('🚗 第三视角','🚗 Chase view'):T('🛞 第一视角','🛞 Cockpit');
+}
+document.getElementById('btnView').addEventListener('click',function(){
+ setView(viewMode==='cockpit'?'chase':'cockpit');});
+document.getElementById('cpHint').textContent=T('👆 单手拖动方向盘转向','👆 Drag the wheel with one hand');
+/* one-hand wheel drag: rotate by finger angle around wheel centre */
+(function(){
+ var el=document.getElementById('cpWheel');
+ function angOf(e){var r=el.getBoundingClientRect();
+   return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));}
+ function radiusOf(e){var r=el.getBoundingClientRect();
+   return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))/(r.width/2);}
+ el.addEventListener('pointerdown',function(e){
+   e.preventDefault();wheelDragging=true;wheelLastAng=angOf(e);wheelLastX=e.clientX;
+   try{el.setPointerCapture(e.pointerId);}catch(_){}
+ });
+ el.addEventListener('pointermove',function(e){
+   if(!wheelDragging)return;e.preventDefault();
+   if(radiusOf(e)<.22){ /* grabbed near hub: horizontal drag */
+     wheelAngle+=(e.clientX-wheelLastX)*.9;
+   }else{
+     var a=angOf(e),d=a-wheelLastAng;
+     while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+     wheelAngle+=d*180/Math.PI;wheelLastAng=a;
+   }
+   wheelLastX=e.clientX;
+   wheelAngle=Math.max(-WHEEL_MAX,Math.min(WHEEL_MAX,wheelAngle));
+ });
+ function end(e){wheelDragging=false;wheelLastAng=null;}
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+})();
+
 var score=0,violations=0,started=false;
 var dest=null,destMesh=null,arrow=null;
 function newDest(){
@@ -369,6 +487,7 @@ addEventListener('keydown',function(e){
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
  if(e.code==='KeyQ')setSignal(-1);
  if(e.code==='KeyE')setSignal(1);
+ if(e.code==='KeyV'||e.code==='KeyC')setView(viewMode==='cockpit'?'chase':'cockpit');
  if(!started&&(e.code==='Enter'||e.code==='Space'))startGame();
 });
 addEventListener('keyup',function(e){keys[e.code]=false;});
@@ -409,7 +528,11 @@ function readInput(){
    if(gp.buttons[4]&&!gp.buttons[4].pressed)readInput._l=0;
    if(gp.buttons[5]&&gp.buttons[5].pressed&&!readInput._r){setSignal(1);readInput._r=1;}
    if(gp.buttons[5]&&!gp.buttons[5].pressed)readInput._r=0;
+   if(gp.buttons[3]&&gp.buttons[3].pressed&&!readInput._v){setView(viewMode==='cockpit'?'chase':'cockpit');readInput._v=1;}
+   if(gp.buttons[3]&&!gp.buttons[3].pressed)readInput._v=0;
  }
+ if(steer!==0){wheelAngle=steer*WHEEL_MAX;}
+ else if(wheelDragging||Math.abs(wheelAngle)>.5){steer=wheelAngle/WHEEL_MAX;}
  return{steer:steer,gas:gas,brake:brake};
 }
 
@@ -542,10 +665,12 @@ function animate(){
  requestAnimationFrame(animate);frames++;
  var dt=Math.min(clock.getDelta(),.05);if(testMode)dt*=4;
  lightT+=dt;paintLights();
+ if(!wheelDragging&&Math.abs(wheelAngle)>0&&!(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD||touch.left||touch.right)){
+   var spr=320*dt;wheelAngle=Math.abs(wheelAngle)<=spr?0:wheelAngle-Math.sign(wheelAngle)*spr;}
  var inp=started?readInput():{steer:0,gas:0,brake:0};
  if(testMode){ /* autopilot: hold lane, brake for stop signs via simple rule */
    var targetX=AVENUES[2]+LANE;
-   inp.steer=Math.max(-1,Math.min(1,(P.x-targetX)*.12));
+   if(!wheelDragging)inp.steer=Math.max(-1,Math.min(1,(P.x-targetX)*.12));
    inp.gas=P.speed<8?1:0;inp.brake=0;
    var fx0=Math.sin(P.h),fz0=Math.cos(P.h);
    intersections.forEach(function(it){
@@ -624,23 +749,50 @@ function animate(){
  var kmh=Math.round(Math.abs(P.speed)*3.6);
  speedEl.textContent=kmh;speedEl.className=kmh>lim+5?'over':'';
  limitEl.textContent=lim;scoreEl.textContent='⭐ '+score;
+ document.getElementById('cpWheelRot').style.transform=
+   'rotate('+((wheelDragging?wheelAngle:P.steer*WHEEL_MAX).toFixed(1))+'deg)';
+ if(viewMode==='cockpit'){
+   var cpS=document.getElementById('cpSpeed');
+   cpS.innerHTML=kmh+'<small> km/h</small>';cpS.style.color=kmh>lim+5?'#f87171':'#fff';
+   document.getElementById('cpLimit').textContent=lim;
+   document.getElementById('cpGear').textContent=P.speed<-.5?'R':(P.speed>.5?'D':'N');
+   document.getElementById('cpSigL').style.opacity=(blink&&P.signal===-1)?1:.14;
+   document.getElementById('cpSigR').style.opacity=(blink&&P.signal===1)?1:.14;
+   document.getElementById('cpStreet').textContent=streetEl.textContent;
+   document.getElementById('cpDest').textContent='📍 '+dest.name;
+   document.getElementById('cpScore').textContent='⭐ '+score+'   ⚠️ '+violations;
+   var nowD=new Date();
+   document.getElementById('cpClock').textContent=
+     nowD.getHours()+':'+('0'+nowD.getMinutes()).slice(-2);
+ }
  var ai=nearest(AVENUES,P.x),sj=nearest(STREETS,P.z);
  streetEl.textContent=Math.abs(P.x-AVENUES[ai])<Math.abs(P.z-STREETS[sj])?AV_NAMES[ai]:ST_NAMES[sj];
  drawMap();
- /* camera chase */
- var back=13+Math.abs(P.speed)*.32,height=7.5+Math.abs(P.speed)*.1;
- var desired=new THREE.Vector3(P.x-fx*back,height,P.z-fz*back);
- camPos.lerp(desired,Math.min(1,dt*3.2));
- camera.position.copy(camPos);
- camera.lookAt(P.x+fx*9,1.4,P.z+fz*9);
+ if(viewMode==='cockpit'){
+   /* driver eye: left seat, slight look into the turn */
+   var rx=Math.cos(P.h),rz=-Math.sin(P.h); /* local +x (driver side) in world */
+   var ex=P.x+rx*.38+fx*.05,ez=P.z+rz*.38+fz*.05;
+   camera.position.set(ex,1.28+Math.sin(tNow*23)*Math.min(.012,Math.abs(P.speed)*.0006),ez);
+   var lh=P.h-P.steer*.09;
+   camera.lookAt(ex+Math.sin(lh)*24,1.12,ez+Math.cos(lh)*24);
+   camPos.copy(camera.position);
+ }else{
+   /* camera chase */
+   var back=13+Math.abs(P.speed)*.32,height=7.5+Math.abs(P.speed)*.1;
+   var desired=new THREE.Vector3(P.x-fx*back,height,P.z-fz*back);
+   camPos.lerp(desired,Math.min(1,dt*3.2));
+   camera.position.copy(camPos);
+   camera.lookAt(P.x+fx*9,1.4,P.z+fz*9);
+ }
  sun.position.set(P.x+80,120,P.z+40);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
  renderer.render(scene,camera);
 }
+setView(viewMode);
 animate();
 if(testMode)setInterval(function(){document.body.setAttribute('data-state',
  JSON.stringify({x:Math.round(P.x),z:Math.round(P.z),speed:Math.round(P.speed*3.6),score:score,violations:violations,ai:ais.length,frames:frames,h:+P.h.toFixed(2)}));},500);
 window.__drive={P:P,ais:ais,get score(){return score;},get violations(){return violations;},
- get dest(){return dest;},start:startGame,intersections:intersections,lightPhase:lightPhase};
+ get dest(){return dest;},start:startGame,setView:setView,get view(){return viewMode;},get wheelAngle(){return wheelAngle;},intersections:intersections,lightPhase:lightPhase};
 </script>
 <style>
 *,*::before,*::after{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
