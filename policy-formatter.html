@@ -89,6 +89,8 @@ tbody tr.skip{opacity:.45}
     <div id="fileInfo" class="note"></div>
     <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
     <label class="chk hidden" id="headerChkWrap"><input type="checkbox" id="headerChk" checked><span id="headerChkLab"></span></label>
+    <div id="resumeWrap" class="hidden"><div class="warn" id="resumeLab"></div>
+    <div class="btnrow"><button class="btn ghost" id="clearSavedBtn"></button></div></div>
     <div id="err" class="err"></div>
   </div>
 
@@ -143,7 +145,7 @@ var FIELDS=[
 ];
 var TYPES=['Auto','Home','Tenant'];
 var STR={
-zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传、不保存，刷新即清空。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',
+zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传。进度只保存在这台设备的浏览器里（方便下次续做），不发送到任何服务器；做完可点「清除保存的进度」。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',resume:'📌 有上次没做完的进度，已自动恢复。可以接着做，或清除重来。',clearSaved:'🗑 清除保存的进度',fillDown:'沿用上一行姓名（可改）',posPct:'进度',
 s1t:'1 · 导入乱表格',s1d:'支持 .xlsx / .xls / .csv，列顺序、表头怎么写都没关系。工具自动认出客户姓名，其余字段逐行点选指定。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例乱表试一下（虚构客户）',
 sheetLab:'选择工作表',headerChk:'第一行是表头（跳过，不当保单）',
 s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。',
@@ -156,7 +158,7 @@ loaded:'已读取',fileErr:'读不了这个文件，请确认是 Excel/CSV。',l
 typeAuto:'🚗 车险 Auto',typeHome:'🏠 房险 Home',typeTenant:'🔑 租客 Tenant',
 badDate:'这个格子认不出日期，请换一个格子或在左边直接选日期。',badType:'这个格子认不出车/房/租客，请在左边直接点选类别。',badMoney:'这个格子认不出金额，请换一个格子或直接输入。',
 emptyCell:'（空）',overview:'全部行总览（点一行跳过去）',statusDone:'✅ 完整',statusPart:'◐ 未完整',statusSkip:'⏭ 已跳过',srcRow:'原行'},
-en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored; refreshing clears it. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',
+en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded. Progress is saved only in this device’s browser so you can resume; clear it when done. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',resume:'📌 Unfinished progress restored — continue where you left off, or clear it.',clearSaved:'🗑 Clear saved progress',fillDown:'Carried from previous row (editable)',posPct:'Progress',
 s1t:'1 · Import messy spreadsheet',s1d:'.xlsx / .xls / .csv, any column order or headers. Client name is detected automatically; assign the other fields row by row.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try a messy sample (fictional clients)',
 sheetLab:'Worksheet',headerChk:'Row 1 is a header (skip it)',
 s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically.',
@@ -241,8 +243,15 @@ function buildRecords(){
     var raw=AOA[r];
     if(!raw.some(function(c){return c!==''&&c!=null}))continue;
     var rec={raw:raw,fields:blankFields(),src:{},skipped:false,srcRow:r+1};
-    var nm=detectName(raw,nameCol);
+    var nm=null;
+    if(nameCol>=0&&nameScore(raw[nameCol])>0)nm={col:nameCol,value:cellText(raw[nameCol])};
+    else if(nameCol<0)nm=detectName(raw,nameCol);
     if(nm){rec.fields.clientName=nm.value;rec.src.clientName=nm.col}
+    else if(RECORDS.length&&RECORDS[RECORDS.length-1].fields.clientName){
+      /* name only on first row of a client: blank rows belong to same client */
+      rec.fields.clientName=RECORDS[RECORDS.length-1].fields.clientName;
+      rec.src.clientName='fill';
+    }
     RECORDS.push(rec);
   }
   CUR=0;ACTIVE=nextEmpty(0)||'insuranceType';
@@ -267,7 +276,7 @@ function applyLang(){
   $('sampleBtn').textContent=t('sample');$('sheetLab').textContent=t('sheetLab');$('headerChkLab').textContent=t('headerChk');
   $('s2t').textContent=t('s2t');$('s2d').textContent=t('s2d');$('leftTitle').textContent=t('leftTitle');$('rightTitle').textContent=t('rightTitle');
   $('prevBtn').textContent=t('prev');$('nextBtn').textContent=t('next');$('addBtn').textContent=t('add');$('doneNextBtn').textContent=t('doneNext');
-  $('s3t').textContent=t('s3t');$('s3d').textContent=t('s3d');$('exportBtn').textContent=t('exportBtn');$('toOrgBtn').textContent=t('toOrg');$('exportNote').textContent=t('exportNote');
+  $('resumeLab').textContent=t('resume');$('clearSavedBtn').textContent=t('clearSaved');$('s3t').textContent=t('s3t');$('s3d').textContent=t('s3d');$('exportBtn').textContent=t('exportBtn');$('toOrgBtn').textContent=t('toOrg');$('exportNote').textContent=t('exportNote');
   render();
 }
 $('langZh').onclick=function(){LANG='zh';localStorage.setItem('mtlToolsLang',LANG);applyLang()};
@@ -283,7 +292,9 @@ function render(){
   $('prevBtn').disabled=CUR===0;$('nextBtn').disabled=CUR===RECORDS.length-1;
   var done=RECORDS.filter(isComplete).length,skip=RECORDS.filter(function(r){return r.skipped}).length;
   $('progBar').style.width=(RECORDS.length?Math.round(done/RECORDS.length*100):0)+'%';
-  $('progLab').textContent=done+' / '+RECORDS.length+' '+t('complete')+(skip?' · '+skip+' '+t('skipped'):'')+' · '+t('autoName');
+  var pct=RECORDS.length?Math.round(done/RECORDS.length*100):0;
+  $('progLab').textContent=t('posPct')+' '+(CUR+1)+'/'+RECORDS.length+' · '+done+' / '+RECORDS.length+' '+t('complete')+' ('+pct+'%)'+(skip?' · '+skip+' '+t('skipped'):'')+' · '+t('autoName');
+  saveProgress();
   /* left: standard fields */
   $('fields').innerHTML=FIELDS.map(function(f){
     var v=rec.fields[f.k],src=rec.src[f.k];
@@ -298,7 +309,7 @@ function render(){
     }
     return '<div class="field'+(ACTIVE===f.k?' active':'')+(String(v).trim()?' done':'')+'" data-fieldbox="'+f.k+'">'+
       '<div class="flab"><span><span class="fname">'+f.en+'</span> <span class="fzh">'+f.zh+'</span></span>'+
-      (src!=null?'<span class="src">'+t('srcCol')+' '+colLetter(src)+'</span>':'')+'</div>'+input+'</div>';
+      (src!=null?'<span class="src">'+(src==='fill'?t('fillDown'):t('srcCol')+' '+colLetter(src))+'</span>':'')+'</div>'+input+'</div>';
   }).join('');
   document.querySelectorAll('[data-fieldbox]').forEach(function(box){
     box.addEventListener('click',function(){ACTIVE=box.dataset.fieldbox;render()});
@@ -310,7 +321,7 @@ function render(){
     inp.addEventListener('input',function(){
       rec.fields[inp.dataset.field]=inp.value;delete rec.src[inp.dataset.field];
       var box=inp.closest('[data-fieldbox]');if(box)box.classList.toggle('done',inp.value.trim()!=='');
-      renderOverview();renderProgress();
+      renderOverview();renderProgress();saveProgress();
     });
   });
   document.querySelectorAll('#fields [data-type]').forEach(function(sp){
@@ -318,7 +329,7 @@ function render(){
       rec.fields.insuranceType=sp.dataset.type;delete rec.src.insuranceType;advance();render()});
   });
   /* right: raw cells */
-  var usedCols={};Object.keys(rec.src).forEach(function(k){usedCols[rec.src[k]]=k});
+  var usedCols={};Object.keys(rec.src).forEach(function(k){if(typeof rec.src[k]==='number')usedCols[rec.src[k]]=k});
   var cells=rec.raw.map(function(v,i){return{v:v,i:i}}).filter(function(c){return cellText(c.v)!==''});
   $('rawCells').innerHTML=cells.length?cells.map(function(c){
     var used=usedCols[c.i];
@@ -372,6 +383,30 @@ function assign(col){
   advance();render();
 }
 
+/* ---------- resume (this device only) ---------- */
+var SAVE_KEY='policyFormatterProgress';
+function saveProgress(){
+  if(!RECORDS.length)return;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({filename:FILENAME,cur:CUR,active:ACTIVE,records:RECORDS.map(function(r){
+    return{raw:r.raw.map(function(v){return v instanceof Date?fmtDate(v):v}),fields:r.fields,src:r.src,skipped:r.skipped,srcRow:r.srcRow}})}))}catch(e){}
+}
+function restoreProgress(){
+  try{
+    var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(!d||!d.records||!d.records.length)return false;
+    RECORDS=d.records;CUR=Math.min(d.cur||0,RECORDS.length-1);ACTIVE=d.active||'insuranceType';FILENAME=d.filename||FILENAME;
+    $('workCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
+    $('resumeWrap').classList.remove('hidden');
+    $('fileInfo').textContent=t('loaded')+': '+FILENAME;
+    return true;
+  }catch(e){return false}
+}
+$('clearSavedBtn').onclick=function(){
+  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  RECORDS=[];CUR=0;$('resumeWrap').classList.add('hidden');
+  $('workCard').classList.add('hidden');$('outCard').classList.add('hidden');$('fileInfo').textContent='';
+};
+
 /* ---------- navigation ---------- */
 function gotoRow(i){
   CUR=Math.max(0,Math.min(RECORDS.length-1,i));
@@ -419,9 +454,9 @@ $('sampleBtn').onclick=function(){
   /* deliberately messy: mixed order, junk columns, mixed date/money formats */
   var data=[['备注','客户','金额','公司','日期','单号','类别','电话'],
     ['老客户','张三','$1,450','Intact','2026/1/1','AUTO-1001','车险','514-555-0101'],
-    ['','Marie Tremblay','980','TD Insurance','15/01/2026','HOME-2002','Home','514-555-0102'],
-    ['续保提醒','李四','1620.50','Aviva','2026年2月3日','AUTO-1003','汽车','514-555-0103'],
-    ['','Jean Côté','$870','Desjardins','2026-03-20','TEN-3004','租客','514-555-0104'],
+    ['第二份','','980','TD Insurance','15/01/2026','HOME-2002','Home','514-555-0102'],
+    ['','Marie Tremblay','1620.50','Aviva','2026年2月3日','AUTO-1003','汽车','514-555-0103'],
+    ['','','$870','Desjardins','2026-03-20','TEN-3004','租客','514-555-0104'],
     ['新客户','王五','1,390','Beneva','03/28/2026','HOME-2005','房险','514-555-0105']];
   WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
   FILENAME='sample-messy-policies';$('sheetWrap').classList.add('hidden');
@@ -451,6 +486,7 @@ $('exportBtn').onclick=function(){
 };
 
 applyLang();
+if(!/[?&]sample=1/.test(location.search)&&restoreProgress())render();
 if(/[?&]sample=1/.test(location.search)){
   $('sampleBtn').click();
   if(/[?&]test=1/.test(location.search)){
