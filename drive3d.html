@@ -86,11 +86,21 @@ body.cockpit #back{bottom:auto;top:calc(196px + env(safe-area-inset-top))}
 #cpWheel svg{width:100%;height:100%;display:block}
 #cpHint{position:absolute;left:50%;transform:translateX(-38%);bottom:calc(1.2vh + env(safe-area-inset-bottom));width:min(430px,44vw);min-width:230px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 @media(orientation:portrait){
- #cpWheel{width:min(310px,42vw);height:min(310px,42vw)}
- #cpScreen{left:auto;right:calc(3vw + env(safe-area-inset-right));transform:none;width:52vw}
- #cpHint{left:auto;right:calc(3vw + env(safe-area-inset-right));transform:none;width:52vw;min-width:0}
- body.cockpit #btnGas{bottom:calc(31vh + env(safe-area-inset-bottom))}
- body.cockpit #btnBrake{bottom:calc(31vh + env(safe-area-inset-bottom))}
+ #cpWheel{width:min(250px,38vw);height:min(250px,38vw);min-width:150px;min-height:150px;bottom:calc(2vh + env(safe-area-inset-bottom))}
+ #cpScreen{left:auto;right:calc(3vw + env(safe-area-inset-right));transform:none;width:50vw;min-width:0;height:19vh;bottom:calc(8vh + env(safe-area-inset-bottom));padding:8px 10px}
+ #cpSpeed{font-size:38px}#cpStreet{font-size:13px}#cpDest,#cpScore{font-size:11px}
+ #cpHint{display:none}
+ .cp-dash{height:29vh}
+ body.cockpit #btnGas{bottom:calc(32vh + env(safe-area-inset-bottom));right:calc(14px + env(safe-area-inset-right));z-index:30}
+ body.cockpit #btnBrake{bottom:calc(32vh + env(safe-area-inset-bottom));right:calc(100px + env(safe-area-inset-right));z-index:30}
+ #btnGas,#btnBrake{z-index:30}
+ #raceHud{top:calc(64px + env(safe-area-inset-top));min-width:190px;padding:5px 9px}
+ #raceHud .big{font-size:17px}
+ #map{width:86px;height:86px;top:calc(124px + env(safe-area-inset-top))}
+ #top .pill{font-size:12px;padding:6px 9px}#score{font-size:15px}
+ #btnMode{top:calc(116px + env(safe-area-inset-top))}
+ #btnView{top:calc(64px + env(safe-area-inset-top))}
+ body.cockpit #btnSigL,body.cockpit #btnSigR{display:none}
 }
 @media(max-width:700px){
  #cpScreen{transform:translateX(-30%);width:46vw;height:23vh;padding:9px 12px}
@@ -150,6 +160,7 @@ body.cockpit #back{bottom:auto;top:calc(196px + env(safe-area-inset-top))}
 <button class="btn" id="btnSigL">⬅</button><button class="btn" id="btnSigR">➡</button>
 <button class="btn" id="btnL">◀</button><button class="btn" id="btnR">▶</button>
 <button class="btn" id="btnBrake">刹车</button><button class="btn" id="btnGas">油门</button>
+<div id="ver" style="position:fixed;left:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:31;font-size:11px;color:#7dd3fc;opacity:.85;pointer-events:none">v2026.12.18-0255 · F1岛上赛道</div>
 <div id="menu"><div class="card">
   <h1>🚗 蒙特利尔开车</h1>
   <p id="menuSub">Plateau 街区 · ARRÊT 停牌 · 红绿灯 · 换道超车</p>
@@ -534,17 +545,32 @@ function bindBtn(id,prop){
 }
 bindBtn('btnL','left');bindBtn('btnR','right');
 function bindPedal(id,prop){
- var el=document.getElementById(id);
- function depthOf(e){var r=el.getBoundingClientRect();
-   return Math.max(.18,Math.min(1,(e.clientY-r.top)/r.height*1.25));}
- function on(e){e.preventDefault();touch[prop]=depthOf(e);
-   el.style.setProperty('--depth',touch[prop]);el.classList.add('on');
-   try{el.setPointerCapture(e.pointerId);}catch(_){}}
- function move(e){if(touch[prop]>0)on(e);}
- function off(e){e.preventDefault();touch[prop]=0;
+ var el=document.getElementById(id),activeId=null;
+ function depthOf(y){var r=el.getBoundingClientRect();
+   return Math.max(.35,Math.min(1,(y-r.top)/r.height*1.25));}
+ function setOn(y){touch[prop]=depthOf(y);
+   el.style.setProperty('--depth',touch[prop]);el.classList.add('on');}
+ function setOff(){activeId=null;touch[prop]=0;
    el.style.setProperty('--depth',0);el.classList.remove('on');}
- el.addEventListener('pointerdown',on);el.addEventListener('pointermove',move);
- el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
+ el.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();
+   activeId='p'+e.pointerId;setOn(e.clientY);
+   try{el.setPointerCapture(e.pointerId);}catch(_){}},{passive:false});
+ el.addEventListener('pointermove',function(e){
+   if(activeId==='p'+e.pointerId){e.preventDefault();setOn(e.clientY);}},{passive:false});
+ function poff(e){if(activeId==='p'+e.pointerId){e.preventDefault();setOff();}}
+ el.addEventListener('pointerup',poff);el.addEventListener('pointercancel',poff);
+ /* iOS Safari fallback: raw touch events (multi-touch safe, per-finger id) */
+ el.addEventListener('touchstart',function(e){e.preventDefault();e.stopPropagation();
+   var t=e.changedTouches[0];activeId='t'+t.identifier;setOn(t.clientY);},{passive:false});
+ el.addEventListener('touchmove',function(e){e.preventDefault();
+   for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
+     if(activeId==='t'+t.identifier)setOn(t.clientY);}},{passive:false});
+ function toff(e){e.preventDefault();
+   for(var i=0;i<e.changedTouches.length;i++)
+     if(activeId==='t'+e.changedTouches[i].identifier)setOff();}
+ el.addEventListener('touchend',toff,{passive:false});
+ el.addEventListener('touchcancel',toff,{passive:false});
+ el.addEventListener('contextmenu',function(e){e.preventDefault();});
 }
 bindPedal('btnGas','gas');bindPedal('btnBrake','brake');
 document.getElementById('btnSigL').addEventListener('click',function(){setSignal(-1);});
@@ -1043,7 +1069,9 @@ function startRace(){
  document.getElementById('btnMode').textContent=T('🚗 自由','🚗 Free');
  race.state='countdown';race.cd=3.6;race.lap=1;race.cp=0;
  race.t=0;race.lapT=0;race.best=0;race.pos=6;race.lastPos=6;
- resetCarToGrid();paintCPs();
+ resetCarToGrid();
+ if(Math.abs(P.x-TRACK_C.x)>300){var gp2=trackPointAt(-27,-3.2);P.x=gp2.x;P.z=gp2.z;P.h=gp2.h;}
+ circuitGroup.visible=true;paintCPs();
  document.getElementById('mission').textContent=
    T('🏎️ Gilles Villeneuve 赛道 · 3 圈','🏎️ Gilles Villeneuve circuit · 3 laps');
  toast(T('🏁 岛上赛道 3 圈 · 护栏全程围合','🏁 Island circuit · 3 laps · barriers all round'),true);
@@ -1250,7 +1278,7 @@ function animate(stepDt,skipRender){
    }
  }
  var inp=started?readInput():{steer:0,gas:0,brake:0};
- if(MODE==='race'&&race.state==='countdown'){inp.gas=0;inp.brake=0;P.speed=0;P.vy=0;P.yaw=0;}
+ if(MODE==='race'&&race.state==='countdown'){P.speed=0;P.vy=0;P.yaw=0;inp.brake=0;}
  if(testMode){ /* autopilot: hold lane, brake for stop signs via simple rule */
    var targetX=AVENUES[2]+LANE;
    if(!wheelDragging)inp.steer=Math.max(-1,Math.min(1,(P.x-targetX)*.12));
