@@ -70,6 +70,7 @@ th{background:rgba(45,212,191,.16);position:sticky;top:0}
 tbody tr{cursor:pointer}
 tbody tr.cur{background:rgba(45,212,191,.16)}
 tbody tr.skip{opacity:.45}
+.ver{font-size:11.5px;color:rgba(255,255,255,.45);margin-top:4px}
 </style>
 </head>
 <body>
@@ -135,6 +136,7 @@ tbody tr.skip{opacity:.45}
     </div>
     <div class="note" id="exportNote"></div>
   </div>
+  <div class="ver">v2026.12.18-1205 · 姓名列原文</div>
   <div id="testOut" class="hidden"></div>
 </div>
 <script>
@@ -496,11 +498,14 @@ function loadSheet(name){
   var ws=WB.Sheets[name];
   AOA=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true});
   var width=AOA.reduce(function(m,r){return Math.max(m,r.length)},0),prev=$('nameColSel').value;
+  if(!prev){try{prev=localStorage.getItem('policyFormatterNameCol')||''}catch(e){prev=''}}
   SHEET_WIDTH=width;
   AOA.forEach(function(r){while(r.length<width)r.push('')}); /* pad short rows so trailing/blank columns list too */
   $('nameColSel').innerHTML='<option value="auto">'+t('nameAuto')+'</option>'+
     Array.from({length:width},function(_,i){return '<option value="'+i+'">'+colLetter(i)+' '+t('nameColLab')+'</option>'}).join('');
-  $('nameColSel').value=(prev&&prev!=='')?prev:'auto';
+  /* remember the specified name column (e.g. B) across re-imports; a stored
+     column beyond this sheet's width falls back to auto-detect */
+  $('nameColSel').value=(prev&&prev!==''&&(prev==='auto'||+prev<width))?prev:'auto';
   $('cfgWrap').classList.remove('hidden');$('cfgNote').classList.remove('hidden');
   buildRecords();
 }
@@ -522,7 +527,8 @@ $('drop').onclick=function(){$('file').click()};
 $('file').onchange=function(){if(this.files[0])handleFile(this.files[0])};
 ['dragover','dragleave','drop'].forEach(function(ev){$('drop').addEventListener(ev,function(e){e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])})});
 $('sheetSel').onchange=function(){loadSheet(this.value)};
-$('startRow').onchange=buildRecords;$('nameColSel').onchange=buildRecords;
+$('startRow').onchange=buildRecords;
+$('nameColSel').onchange=function(){try{localStorage.setItem('policyFormatterNameCol',this.value)}catch(e){}buildRecords()};
 $('sampleBtn').onclick=function(){
   if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
   /* deliberately messy: mixed order, junk columns, mixed date/money formats */
