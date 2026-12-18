@@ -124,7 +124,7 @@ s3t:'3 · 生成',s3d:'新 Excel 按续保月份分 tab 页（2027-01、2027-02�
 xlsxBtn:'⬇ 生成按月 Excel',icsBtn:'⬇ 生成日历 .ics（导入手机）',icsNote:'手机导入：把 .ics 发到手机（邮件/微信文件/AirDrop），点开选择添加到日历即可。提醒在续保日当天 9:00 的事件上，提前设定天数弹出。',
 rows:'行数据',valid:'可识别日期',months:'个月份',bad:'行日期无法识别',badNote:'无法识别日期的行会放进 Excel 的「未识别日期」页，不进日历。请检查日期列选对没有。',
 noColsErr:'至少勾选一列。',noValid:'没有可识别的日期，请检查日期列。',fileErr:'读不了这个文件，请确认是 Excel/CSV 且第一行是表头。',libErr:'表格库加载失败（需联网加载一次），请检查网络后刷新。',
-loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 出租房 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',homeRented:'🏘️ 出租房',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',homeRentedCount:'出租房数',homeRentedAmt:'出租房金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
+loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 公寓 / 出租房 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',condo:'🏢 公寓',homeRented:'🏘️ 出租房',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',condoCount:'公寓数',condoAmt:'公寓金额',homeRentedCount:'出租房数',homeRentedAmt:'出租房金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
 en:{back:'‹ Back',title:'🗂️ Policy Renewals',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored. Refreshing clears it. Keep the exported Excel / calendar files safe.',
 s1t:'1 · Import spreadsheet',s1d:'.xlsx / .xls / .csv. Row 1 is the header, each following row is one policy.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try sample data (fictional clients)',fmt:'🧹 Messy sheet? Format it row by row first →',
 sheetLab:'Worksheet',s2t:'2 · Pick date column & output columns',s2d:'Guessed from headers and remembered for next time; change manually if the structure changes.',dateLab:'Date column (effective or expiry)',titleLab:'Calendar title column (client name)',
@@ -134,7 +134,7 @@ s3t:'3 · Generate',s3d:'New Excel: one tab per renewal month (2027-01, 2027-02�
 xlsxBtn:'⬇ Monthly Excel',icsBtn:'⬇ Calendar .ics (phone import)',icsNote:'Phone import: send the .ics to your phone (email / AirDrop), open it and add to calendar. Events are 9:00 on renewal day with an alarm the set days before.',
 rows:'rows',valid:'valid dates',months:'months',bad:'rows with unreadable dates',badNote:'Rows with unreadable dates go to an “Unknown date” sheet and are skipped in the calendar. Check the date column.',
 noColsErr:'Select at least one column.',noValid:'No readable dates — check the date column.',fileErr:'Could not read this file. Make sure it is Excel/CSV with headers in row 1.',libErr:'Spreadsheet library failed to load (needs network once). Check connection and refresh.',
-loaded:'Loaded',preview:'Preview (first 8 rows)',renewalCol:'Renewal date',unknownSheet:'Unknown date',eventPrefix:'Policy renewal',effDate:'Effective date',renDate:'Renewal date',amountLab:'Amount column (premium, optional)',typeLab:'Policy type column (optional)',typeMapLab:'Type mapping (auto / home / home-rented / other)',noneOpt:'(none)',auto:'🚗 Auto',home:'🏠 Home',homeRented:'🏘️ Home-Rented',other:'Other',summary:'Summary',month:'Renewal month',count:'Policies',totalAmt:'Total amount',autoCount:'Auto count',autoAmt:'Auto amount',homeCount:'Home count',homeAmt:'Home amount',homeRentedCount:'Home-Rented count',homeRentedAmt:'Home-Rented amount',otherCount:'Other count',otherAmt:'Other amount',totalRow:'Total'}};
+loaded:'Loaded',preview:'Preview (first 8 rows)',renewalCol:'Renewal date',unknownSheet:'Unknown date',eventPrefix:'Policy renewal',effDate:'Effective date',renDate:'Renewal date',amountLab:'Amount column (premium, optional)',typeLab:'Policy type column (optional)',typeMapLab:'Type mapping (auto / home / condo / home-rented / other)',noneOpt:'(none)',auto:'🚗 Auto',home:'🏠 Home',condo:'🏢 Condo',homeRented:'🏘️ Home-Rented',other:'Other',summary:'Summary',month:'Renewal month',count:'Policies',totalAmt:'Total amount',autoCount:'Auto count',autoAmt:'Auto amount',homeCount:'Home count',homeAmt:'Home amount',condoCount:'Condo count',condoAmt:'Condo amount',homeRentedCount:'Home-Rented count',homeRentedAmt:'Home-Rented amount',otherCount:'Other count',otherAmt:'Other amount',totalRow:'Total'}};
 function t(k){return STR[LANG][k]}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var $=function(id){return document.getElementById(id)};
@@ -336,7 +336,7 @@ function parseAmount(v){
   }
   return best==null?0:Math.round(best*100)/100;
 }
-function guessType(v){var s=String(v||'').toLowerCase();if(/出租房|出租|home[- ]?rented|rented|landlord|rental|locatif|loué|loue/.test(s))return'homeRented';if(/车|auto|vehicle|car|voiture|automobile|véhicule|vehicule/.test(s))return'auto';if(/房|home|house|property|condo|tenant|租|habitation|maison|résidentiel|residentiel|locataire|propriétaire|proprietaire/.test(s))return'home';return'other'}
+function guessType(v){var s=String(v||'').toLowerCase();if(/出租房|出租|home[- ]?rented|rented|landlord|rental|locatif|loué|loue/.test(s))return'homeRented';if(/车|auto|vehicle|car|voiture|automobile|véhicule|vehicule/.test(s))return'auto';if(/公寓|condo|condominium|copropriété|copropriete/.test(s))return'condo';if(/房|home|house|property|tenant|租|habitation|maison|résidentiel|residentiel|locataire|propriétaire|proprietaire/.test(s))return'home';return'other'}
 function buildTypeMap(){
   var idx=+$('typeCol').value,wrap=$('typeMapWrap');
   if(idx<0||!ROWS.length){wrap.classList.add('hidden');$('typeMap').innerHTML='';return}
@@ -344,9 +344,9 @@ function buildTypeMap(){
   ROWS.forEach(function(r){var v=cellText(r[idx]).trim();if(v&&!seen[v]){seen[v]=1;vals.push(v)}});
   wrap.classList.remove('hidden');
   $('typeMap').innerHTML=vals.map(function(v){
-    var guessed=guessType(v),g=guessed==='homeRented'?guessed:((SAVED_TYPE_MAP&&SAVED_TYPE_MAP[v])||guessed);
+    var guessed=guessType(v),g=(guessed==='homeRented'||guessed==='condo')?guessed:((SAVED_TYPE_MAP&&SAVED_TYPE_MAP[v])||guessed);
     return '<div class="grid2" style="align-items:center;margin-bottom:8px"><div style="font-size:14px;word-break:break-word">'+esc(v)+'</div><select class="typeMapSel" data-val="'+esc(v)+'">'+
-      ['auto','home','homeRented','other'].map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+t(k)+'</option>'}).join('')+'</select></div>';
+      ['auto','home','condo','homeRented','other'].map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+t(k)+'</option>'}).join('')+'</select></div>';
   }).join('');
   document.querySelectorAll('.typeMapSel').forEach(function(sel){sel.onchange=refresh});
 }
@@ -358,7 +358,7 @@ function typeOf(row){
 }
 function monthStats(items){
   var amtIdx=+$('amountCol').value;
-  var st={count:items.length,total:0,auto:{count:0,total:0},home:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
+  var st={count:items.length,total:0,auto:{count:0,total:0},home:{count:0,total:0},condo:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
   items.forEach(function(x){var a=amtIdx>=0?parseAmount(x.row[amtIdx]):0;st.total+=a;var k=typeOf(x.row);st[k].count++;st[k].total+=a});
   return st;
 }
@@ -376,7 +376,7 @@ function refresh(){
   $('stats').innerHTML='<span class="stat"><b>'+ROWS.length+'</b> '+t('rows')+'</span><span class="stat"><b>'+valid+'</b> '+t('valid')+'</span><span class="stat"><b>'+g.keys.length+'</b> '+t('months')+'</span>'+(g.bad.length?'<span class="stat" style="border-color:rgba(252,211,77,.6)"><b>'+g.bad.length+'</b> '+t('bad')+'</span>':'');
   $('warn').textContent=g.bad.length?t('badNote'):'';
   if(+$('amountCol').value>=0){var all=[];g.keys.forEach(function(k){all=all.concat(g.map[k])});var st0=monthStats(all);
-    $('stats').innerHTML+='<span class="stat">💰 <b>'+money(st0.total).toLocaleString()+'</b></span><span class="stat">'+t('auto')+' <b>'+st0.auto.count+'</b> · '+money(st0.auto.total).toLocaleString()+'</span><span class="stat">'+t('home')+' <b>'+st0.home.count+'</b> · '+money(st0.home.total).toLocaleString()+'</span><span class="stat">'+t('homeRented')+' <b>'+st0.homeRented.count+'</b> · '+money(st0.homeRented.total).toLocaleString()+'</span>';}
+    $('stats').innerHTML+='<span class="stat">💰 <b>'+money(st0.total).toLocaleString()+'</b></span><span class="stat">'+t('auto')+' <b>'+st0.auto.count+'</b> · '+money(st0.auto.total).toLocaleString()+'</span><span class="stat">'+t('home')+' <b>'+st0.home.count+'</b> · '+money(st0.home.total).toLocaleString()+'</span><span class="stat">'+t('condo')+' <b>'+st0.condo.count+'</b> · '+money(st0.condo.total).toLocaleString()+'</span><span class="stat">'+t('homeRented')+' <b>'+st0.homeRented.count+'</b> · '+money(st0.homeRented.total).toLocaleString()+'</span>';}
   var cols=selectedCols();
   var head='<tr>'+cols.map(function(i){return '<th>'+esc(HEADERS[i])+'</th>'}).join('')+($('addRenewal').checked?'<th>'+t('renewalCol')+'</th>':'')+'</tr>';
   var body=ROWS.slice(0,8).map(function(r){var d=renewalOf(r);return '<tr>'+cols.map(function(i){return '<td>'+esc(cellText(r[i]))+'</td>'}).join('')+($('addRenewal').checked?'<td>'+(d?fmt(d):'—')+'</td>':'')+'</tr>'}).join('');
@@ -391,13 +391,13 @@ function buildWorkbook(){
   var cols=selectedCols(),g=grouped(),wb=XLSX.utils.book_new();
   var head=cols.map(function(i){return HEADERS[i]});if($('addRenewal').checked)head.push(t('renewalCol'));
   /* summary sheet */
-  var sumHead=[t('month'),t('count'),t('totalAmt'),t('autoCount'),t('autoAmt'),t('homeCount'),t('homeAmt'),t('homeRentedCount'),t('homeRentedAmt'),t('otherCount'),t('otherAmt')];
-  var sumAoa=[sumHead],grand={count:0,total:0,auto:{count:0,total:0},home:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
+  var sumHead=[t('month'),t('count'),t('totalAmt'),t('autoCount'),t('autoAmt'),t('homeCount'),t('homeAmt'),t('condoCount'),t('condoAmt'),t('homeRentedCount'),t('homeRentedAmt'),t('otherCount'),t('otherAmt')];
+  var sumAoa=[sumHead],grand={count:0,total:0,auto:{count:0,total:0},home:{count:0,total:0},condo:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
   g.keys.forEach(function(k){var st=monthStats(g.map[k]);
-    sumAoa.push([k,st.count,money(st.total),st.auto.count,money(st.auto.total),st.home.count,money(st.home.total),st.homeRented.count,money(st.homeRented.total),st.other.count,money(st.other.total)]);
-    grand.count+=st.count;grand.total+=st.total;['auto','home','homeRented','other'].forEach(function(x){grand[x].count+=st[x].count;grand[x].total+=st[x].total});
+    sumAoa.push([k,st.count,money(st.total),st.auto.count,money(st.auto.total),st.home.count,money(st.home.total),st.condo.count,money(st.condo.total),st.homeRented.count,money(st.homeRented.total),st.other.count,money(st.other.total)]);
+    grand.count+=st.count;grand.total+=st.total;['auto','home','condo','homeRented','other'].forEach(function(x){grand[x].count+=st[x].count;grand[x].total+=st[x].total});
   });
-  sumAoa.push([t('totalRow'),grand.count,money(grand.total),grand.auto.count,money(grand.auto.total),grand.home.count,money(grand.home.total),grand.homeRented.count,money(grand.homeRented.total),grand.other.count,money(grand.other.total)]);
+  sumAoa.push([t('totalRow'),grand.count,money(grand.total),grand.auto.count,money(grand.auto.total),grand.home.count,money(grand.home.total),grand.condo.count,money(grand.condo.total),grand.homeRented.count,money(grand.homeRented.total),grand.other.count,money(grand.other.total)]);
   var sws=XLSX.utils.aoa_to_sheet(sumAoa);
   sws['!cols']=sumHead.map(function(){return{wch:15}});sws['!freeze']={xSplit:0,ySplit:1};
   XLSX.utils.book_append_sheet(wb,sws,t('summary'));
@@ -411,6 +411,7 @@ function buildWorkbook(){
     aoa.push([t('totalRow'),st.count,t('totalAmt'),money(st.total)]);
     aoa.push([t('auto'),st.auto.count,t('autoAmt'),money(st.auto.total)]);
     aoa.push([t('home'),st.home.count,t('homeAmt'),money(st.home.total)]);
+    aoa.push([t('condo'),st.condo.count,t('condoAmt'),money(st.condo.total)]);
     aoa.push([t('homeRented'),st.homeRented.count,t('homeRentedAmt'),money(st.homeRented.total)]);
     if(st.other.count)aoa.push([t('other'),st.other.count,t('otherAmt'),money(st.other.total)]);
     var ws=XLSX.utils.aoa_to_sheet(aoa);
