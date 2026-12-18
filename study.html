@@ -449,6 +449,34 @@ function withPress(pt, p) { if (p != null) pt.push(Math.round(p * 100) / 100); r
    setPointerCapture 偶尔失效、抬笔事件落到别处时，不会把 penActive 卡死
    导致之后所有手指触摸被永久忽略 */
 var penActive = {}, lastPenAt = -1e9;
+/* Stroke-level debug logging ONLY: slog() never influences any decision;
+   it reports pen id, accept/reject reason, point count and
+   commit/undo/delete to the debug logger at the end of the page. */
+function slog(action, surface, eOrId, st, extra) {
+  try {
+    if (!window.__mtlStrokeLog) return;
+    var id = '-';
+    if (typeof eOrId === 'string') id = eOrId;
+    else if (eOrId) id = (eOrId.pointerType || '?') + ':' + eOrId.pointerId;
+    var info = st && window.__mtlStrokeInfo ? window.__mtlStrokeInfo(st)
+                                             : { seq: '-', ageMs: '-', fresh: 1 };
+    var pts = st && st.pts ? st.pts.length : '-';
+    window.__mtlStrokeLog(action, 'surface=' + surface + ' penId=' + id +
+      ' seq=' + info.seq + ' pts=' + pts +
+      (info.fresh ? '' : ' ageMs=' + info.ageMs) +
+      (extra ? ' ' + extra : ''));
+  } catch (err) {}
+}
+var slogMoveAt = {};
+function slogMove(surface, eOrId, reason) { /* throttled: at most 1/s per pen */
+  var id = typeof eOrId === 'string' ? eOrId
+           : (eOrId ? (eOrId.pointerType || '?') + ':' + eOrId.pointerId : '-');
+  var k = surface + '|' + id + '|' + reason, now = Date.now();
+  if (slogMoveAt[k] && now - slogMoveAt[k] < 1000) return;
+  slogMoveAt[k] = now;
+  slog('move-reject', surface, eOrId, null, 'reason=' + reason);
+}
+
 function penSeen(e) {
   if (e.pointerType === 'pen') { penActive[e.pointerId] = performance.now(); lastPenAt = performance.now(); }
 }
@@ -547,6 +575,7 @@ function cancelTouchWork() {
   });
   if (had) {
     if (drawing && curStroke && drawPage) {
+      slog('delete', 'stage', null, curStroke, 'reason=cancel-touch-work-pen-takeover page=' + drawPage.num);
       (strokesByPage[drawPage.num] || []).pop(); redrawStrokesFor(drawPage);
     }
     drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null;
@@ -557,7 +586,7 @@ function cancelTouchWork() {
     if (wbPointers[k].t === 'touch') { delete wbPointers[k]; had = true; }
   });
   if (had) {
-    if (wbDrawing && wbStroke) wbStrokes().pop(); // 删除手掌刚画的笔画
+    if (wbDrawing && wbStroke) { slog('delete', 'board', null, wbStroke, 'reason=cancel-touch-work-pen-takeover'); wbStrokes().pop(); } // 删除手掌刚画的笔画
     var wasGesture = wbGesturing || wbPanning;
     wbDrawing = false; wbStroke = null; wbPress = null;
     wbPanning = false; wbPanLast = null; wbGesturing = false; wbG = null;
@@ -570,7 +599,7 @@ function cancelTouchWork() {
       if (cropPointers[k].t === 'touch') { delete cropPointers[k]; had = true; }
     });
     if (had && typeof cropSheet === 'function') {
-      if (cropDrawing && cropStroke && cropSheet()) cropSheet().strokes.pop();
+      if (cropDrawing && cropStroke && cropSheet()) { slog('delete', 'crop', null, cropStroke, 'reason=cancel-touch-work-pen-takeover'); cropSheet().strokes.pop(); }
       cropDrawing = false; cropStroke = null; cropPress = null;
       cropPanning = false; cropPanLast = null; cropGesturing = false; cropG = null;
       if (typeof cropObjDrag !== 'undefined') cropObjDrag = null;
@@ -590,15 +619,15 @@ function resetInputState() {
   penActive = {}; touchIds.stage = {}; touchIds.board = {}; touchIds.crop = {}; touchIds.cropSel = {};
   if (typeof pointers !== 'undefined') pointers = {};
   gesturing = false; gMid = null; gIntent = null; moveLast = null;
-  if (drawing) { drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
+  if (drawing) { slog('commit', 'stage', null, curStroke, 'reason=reset-input-state'); drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
   if (typeof wbPointers !== 'undefined') wbPointers = {};
   wbGesturing = false; wbG = null; wbPanning = false; wbPanLast = null; wbSpace = false;
-  if (typeof wbDrawing !== 'undefined' && wbDrawing) { wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
+  if (typeof wbDrawing !== 'undefined' && wbDrawing) { slog('commit', 'board', null, wbStroke, 'reason=reset-input-state'); wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
   if (typeof cropPointers !== 'undefined') cropPointers = {};
   if (typeof cropGesturing !== 'undefined') { cropGesturing = false; cropG = null; cropPanning = false; cropPanLast = null; }
   if (typeof cropObjDrag !== 'undefined') cropObjDrag = null;
   if (typeof cropClearLong === 'function') cropClearLong();
-  if (typeof cropDrawing !== 'undefined' && cropDrawing) { cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
+  if (typeof cropDrawing !== 'undefined' && cropDrawing) { slog('commit', 'crop', null, cropStroke, 'reason=reset-input-state'); cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
 }
 function pruneStalePointers(map, maxAge) { // 返回是否清过；at 为落指/最近 move 时间
   var now = performance.now(), had = false;
@@ -621,10 +650,13 @@ setInterval(function () {
   }
   /* 孤儿笔画：drawing 却没有活跃指针 = 抬笔事件丢了，保存并复位，别卡死下一笔 */
   if (drawing && typeof pointers !== 'undefined' && !ptrList().length) {
+    slog('commit', 'stage', null, curStroke, 'reason=orphan-patrol-no-pointers');
     drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
   if (typeof wbDrawing !== 'undefined' && wbDrawing && typeof wbPointers !== 'undefined' && !wbPtrList().length) {
+    slog('commit', 'board', null, wbStroke, 'reason=orphan-patrol-no-pointers');
     wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
   if (typeof cropDrawing !== 'undefined' && cropDrawing && typeof cropPointers !== 'undefined' && !cropPtrList().length) {
+    slog('commit', 'crop', null, cropStroke, 'reason=orphan-patrol-no-pointers');
     cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
 }, 5000);
 window.addEventListener('blur', resetInputState);
@@ -1048,23 +1080,24 @@ function pageAtPoint(x, y) { // 按坐标找页，不靠 e.target：落点在页
   return best; // 间隙/边缘落笔归最近页，normPos 会把坐标钳到页内
 }
 function stagePointerDown(e) {
-  if (isTouchPointer(e)) return; // 手指走 TouchEvents，pointer 路径忽略
-  if (!pdfDoc) return;
+  if (isTouchPointer(e)) { slog('reject', 'stage', e, null, 'reason=touch-pointer-route'); return; } // 手指走 TouchEvents，pointer 路径忽略
+  if (!pdfDoc) { slog('reject', 'stage', e, null, 'reason=no-pdf'); return; }
   e.preventDefault();
-  if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
+  if (isPalmTouch(e)) { slog('reject', 'stage', e, null, 'reason=palm-touch-window'); return; } // 手掌：不跟踪、不起笔、不计入手势
   if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork();
     /* 一支 Pencil 不可能有两个活跃指针：旧指针必是丢了抬笔事件的残留，
        全部清掉，否则新笔会被当成双指手势、整笔写不上 */
-    if (drawing) { drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
+    if (drawing) { slog('commit', 'stage', e, curStroke, 'reason=superseded-by-new-pen-down'); drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
     pointers = {}; gesturing = false; gMid = null; gIntent = null; moveLast = null; }
   pruneStalePointers(pointers, 2500); // 2.5 秒没动静的旧指针多半是丢了抬指事件的残留
   if (gesturing && ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; } // 标志与指针表不一致：自愈
   try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType, at: performance.now() };
   var list = ptrList();
-  if (locked && list.length >= 2) { delete pointers[e.pointerId]; return; } // 锁定：第二指忽略，不取消书写、不平移缩放
+  if (locked && list.length >= 2) { slog('reject', 'stage', e, null, 'reason=locked-second-pointer pointers=' + list.length); delete pointers[e.pointerId]; return; } // 锁定：第二指忽略，不取消书写、不平移缩放
   if (list.length === 2) {
     if (drawing && curStroke && drawPage) { // 取消刚起笔
+      slog('delete', 'stage', e, curStroke, 'reason=second-pointer-gesture page=' + drawPage.num);
       (strokesByPage[drawPage.num] || []).pop(); redrawStrokesFor(drawPage);
     }
     drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; gesturing = true;
@@ -1074,10 +1107,10 @@ function stagePointerDown(e) {
     gIntent = { m0: { x: gMid.x, y: gMid.y }, d0: gDist, lock: null };
     return;
   }
-  if (list.length > 2 || gesturing) return;
-  if (moveMode && e.pointerType !== 'pen') { moveLast = { x: e.clientX, y: e.clientY }; return; } // 笔永远书写，移动模式只管手指/鼠标
+  if (list.length > 2 || gesturing) { slog('reject', 'stage', e, null, 'reason=' + (gesturing ? 'gesturing' : 'too-many-pointers') + ' pointers=' + list.length); return; }
+  if (moveMode && e.pointerType !== 'pen') { slog('reject', 'stage', e, null, 'reason=move-mode-pan'); moveLast = { x: e.clientX, y: e.clientY }; return; } // 笔永远书写，移动模式只管手指/鼠标
   drawPage = pageAtPoint(e.clientX, e.clientY);
-  if (!drawPage) return;
+  if (!drawPage) { slog('reject', 'stage', e, null, 'reason=no-page-at-point'); return; }
   var num = drawPage.num;
   ensureDrawCanvas(drawPage);
   if (num !== pageNum) setCurrentPage(num); // 在哪页写，当前页/白板就跟到哪页
@@ -1087,11 +1120,12 @@ function stagePointerDown(e) {
   curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [withPress(normPos(e, drawPage.drawCv), curPress)] };
   if (!strokesByPage[num]) strokesByPage[num] = [];
   strokesByPage[num].push(curStroke);
+  slog('accept', 'stage', e, curStroke, 'page=' + num + ' erase=' + erase + ' moveMode=' + moveMode + ' locked=' + locked + ' total=' + strokesByPage[num].length);
   drawSegmentFor(drawPage, curStroke, curStroke.pts[0], curStroke.pts[0]);
 }
 function stagePointerMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
-  if (!pointers[e.pointerId]) return;
+  if (!pointers[e.pointerId]) { if (e.pointerType === 'pen') slogMove('stage', e, 'untracked-pointer'); return; }
   e.preventDefault();
   pointers[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType, at: performance.now() };
   if (gesturing) {
@@ -1117,7 +1151,7 @@ function stagePointerMove(e) {
     moveLast = { x: e.clientX, y: e.clientY };
     return;
   }
-  if (!drawing || !curStroke || !drawPage) return;
+  if (!drawing || !curStroke || !drawPage) { slogMove('stage', e, 'no-active-stroke drawing=' + drawing); return; }
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; // 高频采样点全收，墨迹跟手
   if (!evs.length) evs = [e];
   for (var i = 0; i < evs.length; i++) {
@@ -1132,6 +1166,7 @@ function endStroke(e) {
   if (e) {
     penGone(e);
     if (!pointers[e.pointerId]) { // 被忽略的手掌抬起：不能结束 pen 的笔画
+      if (drawing || gesturing) slog('reject', 'stage', e, null, 'reason=end-untracked-pointer drawing=' + drawing);
       if (gesturing && ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; }
       return;
     }
@@ -1139,13 +1174,16 @@ function endStroke(e) {
     try { stageEl.releasePointerCapture(e.pointerId); } catch (err) {}
   }
   if (gesturing) {
+    slog('reject', 'stage', e, null, 'reason=end-gesture pointers=' + ptrList().length);
     if (ptrList().length < 2) { gesturing = false; gMid = null; gIntent = null; renderVisible(); }
     return;
   }
   moveLast = null;
-  if (!drawing) return;
+  if (!drawing) { slog('reject', 'stage', e, null, 'reason=end-no-drawing'); return; }
+  var _st = curStroke, _pg = drawPage ? drawPage.num : '-';
   drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null;
   saveStrokes();
+  slog('commit', 'stage', e, _st, 'reason=pointer-end page=' + _pg + ' total=' + (strokesByPage[_pg] || []).length);
 }
 stageEl.addEventListener('pointerdown', stagePointerDown);
 stageEl.addEventListener('pointermove', stagePointerMove);
@@ -1347,13 +1385,13 @@ function wbPos(e) { // 屏幕坐标 -> 世界坐标（不钳制，纸无限大�
   return [(p.x - v.tx) / k, (p.y - v.ty) / k];
 }
 function wbPointerDown(e) {
-  if (isTouchPointer(e)) return;
+  if (isTouchPointer(e)) { slog('reject', 'board', e, null, 'reason=touch-pointer-route'); return; }
   e.preventDefault();
-  if (!pdfDoc && !boardOnly) return;
-  if (!ensureBoardSized()) return; // 画布还没真实尺寸：不起笔，免得存进除零的坏坐标
-  if (isPalmTouch(e)) return; // 手掌：不跟踪、不起笔、不计入手势
+  if (!pdfDoc && !boardOnly) { slog('reject', 'board', e, null, 'reason=no-pdf-not-board-only'); return; }
+  if (!ensureBoardSized()) { slog('reject', 'board', e, null, 'reason=board-not-sized'); return; } // 画布还没真实尺寸：不起笔，免得存进除零的坏坐标
+  if (isPalmTouch(e)) { slog('reject', 'board', e, null, 'reason=palm-touch-window'); return; } // 手掌：不跟踪、不起笔、不计入手势
   if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork(); // 先取消手掌笔画（还在旧草纸上）
-    if (wbDrawing) { wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
+    if (wbDrawing) { slog('commit', 'board', e, wbStroke, 'reason=superseded-by-new-pen-down'); wbDrawing = false; wbStroke = null; wbPress = null; saveWb(); }
     wbPointers = {}; wbGesturing = false; wbG = null; wbPanning = false; wbPanLast = null; }
   flushBoardSwitch(); // 落笔前确保白板已切到当前页草纸
   pruneStalePointers(wbPointers, 2500);
@@ -1363,9 +1401,9 @@ function wbPointerDown(e) {
   wbPointers[e.pointerId].t = e.pointerType;
   wbPointers[e.pointerId].at = performance.now();
   var list = wbPtrList();
-  if (locked && list.length >= 2) { delete wbPointers[e.pointerId]; return; } // 锁定：第二指忽略
+  if (locked && list.length >= 2) { slog('reject', 'board', e, null, 'reason=locked-second-pointer pointers=' + list.length); delete wbPointers[e.pointerId]; return; } // 锁定：第二指忽略
   if (list.length === 2) {
-    if (wbDrawing && wbStroke) { wbStrokes().pop(); } // 取消刚起笔
+    if (wbDrawing && wbStroke) { slog('delete', 'board', e, wbStroke, 'reason=second-pointer-gesture'); wbStrokes().pop(); } // 取消刚起笔
     wbDrawing = false; wbStroke = null; wbPress = null; wbPanning = false; wbGesturing = true;
     var v = wbView();
     wbG = { mid: { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 },
@@ -1375,18 +1413,19 @@ function wbPointerDown(e) {
     redrawBoard();
     return;
   }
-  if (list.length > 2 || wbGesturing) return;
-  if (locked && (wbSpace || e.button === 1)) { delete wbPointers[e.pointerId]; return; } // 锁定：空格/中键不平移也不误写
-  if (!locked && ((moveMode && e.pointerType !== 'pen') || wbSpace || e.button === 1)) { wbPanning = true; wbPanLast = wbLocal(e); return; } // 笔永远书写
+  if (list.length > 2 || wbGesturing) { slog('reject', 'board', e, null, 'reason=' + (wbGesturing ? 'gesturing' : 'too-many-pointers') + ' pointers=' + list.length); return; }
+  if (locked && (wbSpace || e.button === 1)) { slog('reject', 'board', e, null, 'reason=locked-space-or-middle-button'); delete wbPointers[e.pointerId]; return; } // 锁定：空格/中键不平移也不误写
+  if (!locked && ((moveMode && e.pointerType !== 'pen') || wbSpace || e.button === 1)) { slog('reject', 'board', e, null, 'reason=move-mode-pan'); wbPanning = true; wbPanLast = wbLocal(e); return; } // 笔永远书写
   wbDrawing = true;
   wbPress = erase ? null : rawPress(e);
   wbStroke = { c: color, w: erase ? 40 : 4, e: erase, pts: [withPress(wbPos(e), wbPress)] };
   wbStrokes().push(wbStroke);
+  slog('accept', 'board', e, wbStroke, 'erase=' + erase + ' moveMode=' + moveMode + ' locked=' + locked + ' total=' + wbStrokes().length);
   wbSegment(wbStroke, wbStroke.pts[0], wbStroke.pts[0]);
 }
 function wbPointerMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e); // 续命，防长笔画被过期清理
-  if (!wbPointers[e.pointerId]) return;
+  if (!wbPointers[e.pointerId]) { if (e.pointerType === 'pen') slogMove('board', e, 'untracked-pointer'); return; }
   e.preventDefault();
   wbPointers[e.pointerId] = wbLocal(e);
   wbPointers[e.pointerId].t = e.pointerType;
@@ -1417,7 +1456,7 @@ function wbPointerMove(e) {
     scheduleBoard();
     return;
   }
-  if (!wbDrawing || !wbStroke) return;
+  if (!wbDrawing || !wbStroke) { slogMove('board', e, 'no-active-stroke drawing=' + wbDrawing); return; }
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   if (!evs.length) evs = [e];
   var k = wbK();
@@ -1433,6 +1472,7 @@ function wbEnd(e) {
   if (e) {
     penGone(e);
     if (!wbPointers[e.pointerId]) { // 被忽略的手掌抬起：不能结束 pen 的笔画
+      if (wbDrawing || wbGesturing) slog('reject', 'board', e, null, 'reason=end-untracked-pointer drawing=' + wbDrawing);
       if (wbGesturing && wbPtrList().length < 2) { wbGesturing = false; wbG = null; }
       return;
     }
@@ -1440,13 +1480,16 @@ function wbEnd(e) {
     try { wbCv.releasePointerCapture(e.pointerId); } catch (err) {}
   }
   if (wbGesturing) {
+    slog('reject', 'board', e, null, 'reason=end-gesture pointers=' + wbPtrList().length);
     if (wbPtrList().length < 2) { wbGesturing = false; wbG = null; saveWb(); } // 手势结束存视图
     return;
   }
-  if (wbPanning) { wbPanning = false; wbPanLast = null; saveWb(); return; }
-  if (!wbDrawing) return;
+  if (wbPanning) { slog('reject', 'board', e, null, 'reason=end-pan'); wbPanning = false; wbPanLast = null; saveWb(); return; }
+  if (!wbDrawing) { slog('reject', 'board', e, null, 'reason=end-no-drawing'); return; }
+  var _wst = wbStroke;
   wbDrawing = false; wbStroke = null; wbPress = null;
   saveWb();
+  slog('commit', 'board', e, _wst, 'reason=pointer-end total=' + wbStrokes().length);
 }
 wbCv.addEventListener('pointerdown', wbPointerDown);
 wbCv.addEventListener('pointermove', wbPointerMove);
@@ -1620,6 +1663,7 @@ $('wbPrintBtn').onclick = function () {
 };
 $('wbClearBtn').onclick = function () {
   if (!armOnce(this)) return;
+  slog('delete-all', 'board', null, null, 'reason=clear-button count=' + wbPage().strokes.length);
   wbPage().strokes = []; redrawBoard(); saveWb(); // 清空笔迹，视图不动
 };
 
@@ -1655,12 +1699,13 @@ Array.prototype.forEach.call(document.querySelectorAll('#colorPop .dot'), functi
   };
 });
 $('undoBtn').onclick = function () {
-  if (boardOnly) { wbStrokes().pop(); redrawBoard(); saveWb(); return; }
-  pageStrokes().pop(); redrawStrokes(); saveStrokes();
+  if (boardOnly) { var _u1 = wbStrokes().pop(); slog('undo', 'board', null, _u1, 'total=' + wbStrokes().length); redrawBoard(); saveWb(); return; }
+  var _u2 = pageStrokes().pop(); slog('undo', 'stage', null, _u2, 'page=' + pageNum + ' total=' + pageStrokes().length); redrawStrokes(); saveStrokes();
 }; // 当前页
 $('clearBtn').onclick = function () {
   if (boardOnly) { $('wbClearBtn').onclick(); return; }
   if (!armOnce(this)) return;
+  slog('delete-all', 'stage', null, null, 'reason=clear-button page=' + pageNum + ' count=' + (strokesByPage[pageNum] || []).length);
   strokesByPage[pageNum] = []; redrawStrokes(); saveStrokes();
 };
 /* dock 按钮可靠点按：iPad 上 dock 是横向滚动容器，手指落点稍有滑动
@@ -2302,12 +2347,13 @@ Array.prototype.forEach.call(document.querySelectorAll('#cropColorPop .cdot'), f
   d.onclick = function () { cropColor = d.getAttribute('data-c'); cropMode = 'pen'; closePops(); syncCropTools(); };
 });
 $('cropUndoBtn').onclick = function () {
-  var sh = cropSheet(); if (sh) sh.strokes.pop();
+  var sh = cropSheet(); var _cu = sh ? sh.strokes.pop() : null;
+  slog('undo', 'crop', null, _cu, 'total=' + (sh ? sh.strokes.length : '-'));
   redrawCrop(); renderCropSheets(); saveCrop();
 };
 $('cropClearBtn').onclick = function () {
   if (!armOnce(this)) return;
-  var sh = cropSheet(); if (sh) sh.strokes = [];
+  var sh = cropSheet(); slog('delete-all', 'crop', null, null, 'reason=clear-button count=' + (sh ? sh.strokes.length : '-')); if (sh) sh.strokes = [];
   redrawCrop(); renderCropSheets(); saveCrop();
 };
 $('cropBgBtn').onclick = function () {
@@ -2347,13 +2393,13 @@ function cropSegment(st, p0, p1) {
   ctx.globalCompositeOperation = 'source-over';
 }
 function cropDown(e) {
-  if (isTouchPointer(e)) return;
+  if (isTouchPointer(e)) { slog('reject', 'crop', e, null, 'reason=touch-pointer-route'); return; }
   e.preventDefault();
-  if (!cropOpen || !cropSheet()) return;
-  if (!cropCssW) { sizeCrop(); if (!cropCssW) return; }
-  if (isPalmTouch(e)) return;
+  if (!cropOpen || !cropSheet()) { slog('reject', 'crop', e, null, 'reason=crop-not-open-or-no-sheet'); return; }
+  if (!cropCssW) { sizeCrop(); if (!cropCssW) { slog('reject', 'crop', e, null, 'reason=crop-not-sized'); return; } }
+  if (isPalmTouch(e)) { slog('reject', 'crop', e, null, 'reason=palm-touch-window'); return; }
   if (e.pointerType === 'pen') { penSeen(e); cancelTouchWork();
-    if (cropDrawing) { cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
+    if (cropDrawing) { slog('commit', 'crop', e, cropStroke, 'reason=superseded-by-new-pen-down'); cropDrawing = false; cropStroke = null; cropPress = null; saveCrop(); }
     cropPointers = {}; cropGesturing = false; cropG = null; cropPanning = false; cropPanLast = null;
     cropObjDrag = null; cropClearLong(); }
   pruneStalePointers(cropPointers, 2500);
@@ -2363,9 +2409,9 @@ function cropDown(e) {
   cropPointers[e.pointerId].t = e.pointerType;
   cropPointers[e.pointerId].at = performance.now();
   var list = cropPtrList();
-  if (locked && list.length >= 2) { delete cropPointers[e.pointerId]; return; }
+  if (locked && list.length >= 2) { slog('reject', 'crop', e, null, 'reason=locked-second-pointer pointers=' + list.length); delete cropPointers[e.pointerId]; return; }
   if (list.length === 2) {
-    if (cropDrawing && cropStroke) cropSheet().strokes.pop();
+    if (cropDrawing && cropStroke) { slog('delete', 'crop', e, cropStroke, 'reason=second-pointer-gesture'); cropSheet().strokes.pop(); }
     cropDrawing = false; cropStroke = null; cropPress = null; cropPanning = false; cropGesturing = true;
     cropObjDrag = null; cropClearLong();
     var v = cropView();
@@ -2376,9 +2422,9 @@ function cropDown(e) {
     redrawCrop();
     return;
   }
-  if (list.length > 2 || cropGesturing) return;
+  if (list.length > 2 || cropGesturing) { slog('reject', 'crop', e, null, 'reason=' + (cropGesturing ? 'gesturing' : 'too-many-pointers') + ' pointers=' + list.length); return; }
   var wp0 = cropPos(e), obj0 = cropObj();
-  if (!locked && cropHandleHit(e)) { // 已选中：拖把手缩放（任意模式）
+  if (!locked && cropHandleHit(e)) { slog('reject', 'crop', e, null, 'reason=object-resize-handle'); // 已选中：拖把手缩放（任意模式）
     cropObjDrag = { type: 'resize', id: e.pointerId, sx: wp0[0], sy: wp0[1],
                     orig: { x: obj0.x, y: obj0.y, w: obj0.w, h: obj0.h } };
     return;
@@ -2386,6 +2432,7 @@ function cropDown(e) {
   if (!locked && cropMode === 'move' && e.pointerType !== 'pen' && !wbSpace && e.button !== 1 && cropObjHit(wp0)) { // 笔落题目上是书写不是拖动
     cropObjSel = true;
     $('status').textContent = I18N[LANG].cropObjHint;
+    slog('reject', 'crop', e, null, 'reason=object-move-drag');
     cropObjDrag = { type: 'move', id: e.pointerId, sx: wp0[0], sy: wp0[1],
                     orig: { x: obj0.x, y: obj0.y, w: obj0.w, h: obj0.h } };
     redrawCrop();
@@ -2393,15 +2440,17 @@ function cropDown(e) {
   }
   if (cropMode === 'move' && !cropObjHit(wp0) && cropObjSel) { cropObjSel = false; redrawCrop(); }
   if (!locked && ((cropMode === 'move' && e.pointerType !== 'pen') || wbSpace || e.button === 1)) { // 笔永远书写
+    slog('reject', 'crop', e, null, 'reason=move-mode-pan');
     cropPanning = true; cropPanLast = cropLocal(e); return;
   }
-  if (locked && (wbSpace || e.button === 1)) { delete cropPointers[e.pointerId]; return; }
+  if (locked && (wbSpace || e.button === 1)) { slog('reject', 'crop', e, null, 'reason=locked-space-or-middle-button'); delete cropPointers[e.pointerId]; return; }
   var eraseNow = cropMode === 'erase';
   cropDrawing = true;
   cropPress = eraseNow ? null : rawPress(e);
   cropStroke = { c: cropColor, w: eraseNow ? 40 : 4, e: eraseNow,
                  pts: [withPress(cropPos(e), cropPress)] };
   cropSheet().strokes.push(cropStroke);
+  slog('accept', 'crop', e, cropStroke, 'erase=' + eraseNow + ' mode=' + cropMode + ' locked=' + locked + ' total=' + cropSheet().strokes.length);
   cropSegment(cropStroke, cropStroke.pts[0], cropStroke.pts[0]);
   if (!locked && cropMode === 'pen' && cropObjHit(cropPos(e))) { // 长按题目：选中并拖动
     cropClearLong();
@@ -2410,6 +2459,7 @@ function cropDown(e) {
     cropLongTimer = setTimeout(function () {
       cropLongTimer = null;
       if (!cropDrawing || !cropPointers[pid]) return;
+      slog('delete', 'crop', 'pen:' + pid, cropStroke, 'reason=long-press-object-drag');
       cropSheet().strokes.pop(); // 长按不是书写，撤掉刚起的笔画
       cropDrawing = false; cropStroke = null; cropPress = null;
       cropObjSel = true;
@@ -2423,7 +2473,7 @@ function cropDown(e) {
 }
 function cropMove(e) {
   if (e.pointerType === 'pen' && penActive[e.pointerId]) penSeen(e);
-  if (!cropPointers[e.pointerId]) return;
+  if (!cropPointers[e.pointerId]) { if (e.pointerType === 'pen') slogMove('crop', e, 'untracked-pointer'); return; }
   e.preventDefault();
   cropPointers[e.pointerId] = cropLocal(e);
   cropPointers[e.pointerId].t = e.pointerType;
@@ -2468,7 +2518,7 @@ function cropMove(e) {
     scheduleCrop();
     return;
   }
-  if (!cropDrawing || !cropStroke) return;
+  if (!cropDrawing || !cropStroke) { slogMove('crop', e, 'no-active-stroke drawing=' + cropDrawing); return; }
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   if (!evs.length) evs = [e];
   var k = cropK();
@@ -2485,6 +2535,7 @@ function cropEnd(e) {
   if (e) {
     penGone(e);
     if (!cropPointers[e.pointerId]) {
+      if (cropDrawing || cropGesturing) slog('reject', 'crop', e, null, 'reason=end-untracked-pointer drawing=' + cropDrawing);
       if (cropGesturing && cropPtrList().length < 2) { cropGesturing = false; cropG = null; }
       return;
     }
@@ -2493,16 +2544,20 @@ function cropEnd(e) {
   }
   cropClearLong();
   if (cropObjDrag && (!e || e.pointerId === cropObjDrag.id)) {
+    slog('reject', 'crop', e, null, 'reason=end-object-drag');
     cropObjDrag = null; redrawCrop(); saveCrop(); return;
   }
   if (cropGesturing) {
+    slog('reject', 'crop', e, null, 'reason=end-gesture pointers=' + cropPtrList().length);
     if (cropPtrList().length < 2) { cropGesturing = false; cropG = null; saveCrop(); }
     return;
   }
-  if (cropPanning) { cropPanning = false; cropPanLast = null; saveCrop(); return; }
-  if (!cropDrawing) return;
+  if (cropPanning) { slog('reject', 'crop', e, null, 'reason=end-pan'); cropPanning = false; cropPanLast = null; saveCrop(); return; }
+  if (!cropDrawing) { slog('reject', 'crop', e, null, 'reason=end-no-drawing'); return; }
+  var _cst = cropStroke;
   cropDrawing = false; cropStroke = null; cropPress = null;
   renderCropSheets(); saveCrop();
+  slog('commit', 'crop', e, _cst, 'reason=pointer-end total=' + (cropSheet() ? cropSheet().strokes.length : '-'));
 }
 cropCv.addEventListener('pointerdown', cropDown);
 cropCv.addEventListener('pointermove', cropMove);
@@ -2682,7 +2737,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.18-0827-logonly', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.18-0856-strokelog', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
@@ -2694,6 +2749,19 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
     if(buf.length>MAX) buf.splice(0, buf.length-MAX);
     save();
   }catch(e){} }
+  /* Stroke-level diagnostic (log only): seq/age live in a WeakMap keyed by
+     the stroke object, never on the stroke itself, so saved data and app
+     behaviour are unchanged. No coordinates or handwriting content. */
+  var strokeSeq=0, strokeMeta=(typeof WeakMap!=='undefined')?new WeakMap():null;
+  window.__mtlStrokeInfo=function(st){
+    if(!st||!strokeMeta) return {seq:'-',ageMs:'-',fresh:1};
+    var m=strokeMeta.get(st);
+    if(!m){ m={seq:++strokeSeq,at:Date.now()}; strokeMeta.set(st,m);
+      return {seq:m.seq,ageMs:0,fresh:1}; }
+    return {seq:m.seq,ageMs:Date.now()-m.at,fresh:0};
+  };
+  window.__mtlStrokeLog=function(action,detail){
+    log('STROKE '+action+(detail?' '+detail:'')); };
   try{ var prev=JSON.parse(sessionStorage.getItem(KEY)||'[]');
     if(prev && prev.length){ buf=prev.slice(-MAX); log('--- page reload, previous log restored ('+prev.length+' entries) ---'); }
   }catch(e){}
@@ -2821,8 +2889,8 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
   var panel=document.createElement('div'); panel.id='mtlDbg';
   var en=lang()==='en';
   panel.innerHTML='<div id="mtlDbgBox"><h3>'+(en?'🐞 Debug log':'🐞 调试日志')+' · '+PAGE+' v'+VERSION+'</h3>'+
-    '<p>'+(en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, mode and fullscreen changes, and errors. No handwriting content.'
-             :'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、模式和全屏变化、报错，不含书写内容。')+'</p>'+
+    '<p>'+(en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, stroke accept/reject/commit counts, mode and fullscreen changes, and errors. No handwriting content.'
+             :'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、笔画接受/拒绝/提交计数、模式和全屏变化、报错，不含书写内容。')+'</p>'+
     '<textarea id="mtlDbgText" readonly></textarea>'+
     '<div id="mtlDbgBtns"><button id="mtlDbgCopy" class="primary">'+(en?'📋 Copy log':'📋 复制日志')+'</button>'+
     '<button id="mtlDbgDl">'+(en?'⬇ Download':'⬇ 下载')+'</button>'+
