@@ -179,7 +179,7 @@ emptyCell:'(empty)',overview:'All rows (tap to jump)',statusDone:'✅ Complete',
 function t(k){return STR[LANG][k]}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var $=function(id){return document.getElementById(id)};
-var WB=null, AOA=[], RECORDS=[], CUR=0, ACTIVE='insuranceType', FILENAME='policies', SHEET_WIDTH=0;
+var WB=null, AOA=[], RECORDS=[], CUR=0, ACTIVE='insuranceType', FILENAME='policies', SHEET_WIDTH=0, HEADERS=[];
 
 /* ---------- value parsing ---------- */
 function cellText(v){if(v instanceof Date)return fmtDate(v);return v==null?'':String(v).trim()}
@@ -283,8 +283,16 @@ function colLetter(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCo
 
 /* ---------- records ---------- */
 function blankFields(){var o={};FIELDS.forEach(function(f){o[f.k]=''});return o}
+function colLabel(i){
+  var h=cellText(HEADERS[i]);
+  return colLetter(i)+(h?'('+h+')':''); /* e.g. B(client) */
+}
 function buildRecords(){
   var start=Math.max(1,parseInt($('startRow').value)||2)-1;
+  HEADERS=start>0?(AOA[start-1]||[]):[]; /* original header row just above data */
+  Array.prototype.forEach.call($('nameColSel').options,function(o){
+    if(o.value!=='auto')o.textContent=colLabel(+o.value);
+  });
   var dataRows=AOA.slice(start).filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
   var nameCol=$('nameColSel').value==='auto'||$('nameColSel').value==='' ? detectNameColumn(dataRows) : +$('nameColSel').value;
   RECORDS=[];
@@ -358,7 +366,7 @@ function render(){
     }
     return '<div class="field'+(ACTIVE===f.k?' active':'')+(String(v).trim()?' done':'')+'" data-fieldbox="'+f.k+'">'+
       '<div class="flab"><span><span class="fname">'+f.en+'</span> <span class="fzh">'+f.zh+'</span></span>'+
-      (src!=null?'<span class="src">'+(src==='fill'?t('fillDown'):t('srcCol')+' '+colLetter(src))+'</span>':'')+'</div>'+input+'</div>';
+      (src!=null?'<span class="src">'+(src==='fill'?t('fillDown'):t('srcCol')+' '+esc(colLabel(src)))+'</span>':'')+'</div>'+input+'</div>';
   }).join('');
   document.querySelectorAll('[data-fieldbox]').forEach(function(box){
     box.addEventListener('click',function(){ACTIVE=box.dataset.fieldbox;render()});
@@ -377,19 +385,16 @@ function render(){
     sp.addEventListener('click',function(e){e.stopPropagation();ACTIVE='insuranceType';
       rec.fields.insuranceType=sp.dataset.type;delete rec.src.insuranceType;advance();render()});
   });
-  /* right: raw cells — list every column up to sheet width; blanks are shown
-     as （空） placeholders instead of being filtered out, so columns after a
-     blank still appear (previously blanks vanished and short rows looked
-     like the listing stopped at the first empty cell). */
+  /* right: raw cells — scan every column up to sheet width; blank columns
+     are skipped in the display but scanning continues, so columns after a
+     blank column still appear. Labels carry the original header, B(client). */
   var usedCols={};Object.keys(rec.src).forEach(function(k){if(typeof rec.src[k]==='number')usedCols[rec.src[k]]=k});
   var width=Math.max(rec.raw.length,SHEET_WIDTH);
-  var cells=[];for(var ci=0;ci<width;ci++)cells.push({v:ci<rec.raw.length?rec.raw[ci]:'',i:ci});
+  var cells=[];for(var ci=0;ci<width;ci++){var cv=ci<rec.raw.length?rec.raw[ci]:'';if(cellText(cv)!=='')cells.push({v:cv,i:ci})}
   $('rawCells').innerHTML=cells.length?cells.map(function(c){
-    if(cellText(c.v)==='')
-      return '<div class="rawcell empty"><span class="col">'+colLetter(c.i)+'</span><span>'+t('emptyCell')+'</span></div>';
     var used=usedCols[c.i];
     var fname=used?FIELDS.filter(function(f){return f.k===used})[0].en:'';
-    return '<button class="rawcell'+(used?' used':'')+'" data-col="'+c.i+'"><span class="col">'+colLetter(c.i)+'</span><span>'+esc(cellText(c.v))+'</span>'+(used?'<span class="tag">✓ '+esc(fname)+'</span>':'')+'</button>';
+    return '<button class="rawcell'+(used?' used':'')+'" data-col="'+c.i+'"><span class="col">'+esc(colLabel(c.i))+'</span><span>'+esc(cellText(c.v))+'</span>'+(used?'<span class="tag">✓ '+esc(fname)+'</span>':'')+'</button>';
   }).join(''):'<div class="note">'+t('emptyCell')+'</div>';
   document.querySelectorAll('button.rawcell').forEach(function(btn){
     btn.onclick=function(){assign(+btn.dataset.col)};
@@ -442,7 +447,7 @@ function assign(col){
 var SAVE_KEY='policyFormatterProgress';
 function saveProgress(){
   if(!RECORDS.length)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({filename:FILENAME,cur:CUR,active:ACTIVE,records:RECORDS.map(function(r){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({filename:FILENAME,cur:CUR,active:ACTIVE,headers:HEADERS,records:RECORDS.map(function(r){
     return{raw:r.raw.map(function(v){return v instanceof Date?fmtDate(v):v}),fields:r.fields,src:r.src,skipped:r.skipped,srcRow:r.srcRow}})}))}catch(e){}
 }
 function restoreProgress(){
@@ -450,7 +455,7 @@ function restoreProgress(){
     var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
     if(!d||!d.records||!d.records.length)return false;
     RECORDS=d.records;CUR=Math.min(d.cur||0,RECORDS.length-1);ACTIVE=d.active||'insuranceType';FILENAME=d.filename||FILENAME;
-    SHEET_WIDTH=RECORDS.reduce(function(m,r){return Math.max(m,(r.raw||[]).length)},0);
+    SHEET_WIDTH=RECORDS.reduce(function(m,r){return Math.max(m,(r.raw||[]).length)},0);HEADERS=d.headers||[];
     $('workCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
     $('resumeWrap').classList.remove('hidden');
     $('fileInfo').textContent=t('loaded')+': '+FILENAME;
