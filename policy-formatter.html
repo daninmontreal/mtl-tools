@@ -88,7 +88,11 @@ tbody tr.skip{opacity:.45}
     <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button></div>
     <div id="fileInfo" class="note"></div>
     <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
-    <label class="chk hidden" id="headerChkWrap"><input type="checkbox" id="headerChk" checked><span id="headerChkLab"></span></label>
+    <div class="grid2 hidden" id="cfgWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label class="f" id="startRowLab"></label><input type="number" id="startRow" value="2" min="1" step="1" style="width:100%;background:rgba(13,20,48,.95);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:11px 13px;font-size:16px;color:#fff;outline:none"></div>
+      <div><label class="f" id="nameColLab"></label><select id="nameColSel"></select></div>
+    </div>
+    <div class="note hidden" id="cfgNote"></div>
     <div id="resumeWrap" class="hidden"><div class="warn" id="resumeLab"></div>
     <div class="btnrow"><button class="btn ghost" id="clearSavedBtn"></button></div></div>
     <div id="err" class="err"></div>
@@ -147,7 +151,7 @@ var TYPES=['Auto','Home','Tenant'];
 var STR={
 zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传。进度只保存在这台设备的浏览器里（方便下次续做），不发送到任何服务器；做完可点「清除保存的进度」。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',resume:'📌 有上次没做完的进度，已自动恢复。可以接着做，或清除重来。',clearSaved:'🗑 清除保存的进度',fillDown:'沿用上一行姓名（可改）',posPct:'进度',
 s1t:'1 · 导入乱表格',s1d:'支持 .xlsx / .xls / .csv，列顺序、表头怎么写都没关系。工具自动认出客户姓名，其余字段逐行点选指定。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例乱表试一下（虚构客户）',
-sheetLab:'选择工作表',headerChk:'第一行是表头（跳过，不当保单）',
+sheetLab:'选择工作表',startRowLab:'数据从第几行开始（表头/标题行跳过）',nameColLab:'客户姓名在哪一列',nameAuto:'自动识别',cfgNote:'改起始行或姓名列会重新读取，未导出的修改会丢失。姓名只在客户第一行、后面空着的，会自动沿用上一行姓名（可改）。',
 s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。',
 leftTitle:'标准字段（英文表头）',rightTitle:'这一行的原始数据（点选赋值）',
 prev:'‹ 上一行',next:'下一行 ›',skip:'⏭ 跳过这行',unskip:'↩ 取消跳过',add:'＋ 加一行',doneNext:'✅ 完成这行，下一行',
@@ -160,7 +164,7 @@ badDate:'这个格子认不出日期，请换一个格子或在左边直接选�
 emptyCell:'（空）',overview:'全部行总览（点一行跳过去）',statusDone:'✅ 完整',statusPart:'◐ 未完整',statusSkip:'⏭ 已跳过',srcRow:'原行'},
 en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded. Progress is saved only in this device’s browser so you can resume; clear it when done. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',resume:'📌 Unfinished progress restored — continue where you left off, or clear it.',clearSaved:'🗑 Clear saved progress',fillDown:'Carried from previous row (editable)',posPct:'Progress',
 s1t:'1 · Import messy spreadsheet',s1d:'.xlsx / .xls / .csv, any column order or headers. Client name is detected automatically; assign the other fields row by row.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try a messy sample (fictional clients)',
-sheetLab:'Worksheet',headerChk:'Row 1 is a header (skip it)',
+sheetLab:'Worksheet',startRowLab:'Data starts at row (headers above are skipped)',nameColLab:'Client name column',nameAuto:'Auto-detect',cfgNote:'Changing start row or name column reloads the sheet and discards unexported edits. Blank name rows carry the previous client name (editable).',
 s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically.',
 leftTitle:'STANDARD FIELDS',rightTitle:'RAW ROW DATA (TAP TO ASSIGN)',
 prev:'‹ Prev',next:'Next ›',skip:'⏭ Skip row',unskip:'↩ Unskip',add:'＋ Add row',doneNext:'✅ Done, next row',
@@ -235,9 +239,9 @@ function colLetter(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCo
 /* ---------- records ---------- */
 function blankFields(){var o={};FIELDS.forEach(function(f){o[f.k]=''});return o}
 function buildRecords(){
-  var start=$('headerChk').checked?1:0;
+  var start=Math.max(1,parseInt($('startRow').value)||2)-1;
   var dataRows=AOA.slice(start).filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
-  var nameCol=detectNameColumn(dataRows);
+  var nameCol=$('nameColSel').value==='auto'||$('nameColSel').value==='' ? detectNameColumn(dataRows) : +$('nameColSel').value;
   RECORDS=[];
   for(var r=start;r<AOA.length;r++){
     var raw=AOA[r];
@@ -273,7 +277,7 @@ function applyLang(){
   $('langZh').className=LANG==='zh'?'on':'';$('langEn').className=LANG==='en'?'on':'';
   $('backBtn').textContent=t('back');$('pageTitle').textContent=t('title');$('privacy').innerHTML=t('privacy');
   $('s1t').textContent=t('s1t');$('s1d').textContent=t('s1d');$('dropT').textContent=t('dropT');$('dropD').textContent=t('dropD');
-  $('sampleBtn').textContent=t('sample');$('sheetLab').textContent=t('sheetLab');$('headerChkLab').textContent=t('headerChk');
+  $('sampleBtn').textContent=t('sample');$('sheetLab').textContent=t('sheetLab');$('startRowLab').textContent=t('startRowLab');$('nameColLab').textContent=t('nameColLab');$('cfgNote').textContent=t('cfgNote');
   $('s2t').textContent=t('s2t');$('s2d').textContent=t('s2d');$('leftTitle').textContent=t('leftTitle');$('rightTitle').textContent=t('rightTitle');
   $('prevBtn').textContent=t('prev');$('nextBtn').textContent=t('next');$('addBtn').textContent=t('add');$('doneNextBtn').textContent=t('doneNext');
   $('resumeLab').textContent=t('resume');$('clearSavedBtn').textContent=t('clearSaved');$('s3t').textContent=t('s3t');$('s3d').textContent=t('s3d');$('exportBtn').textContent=t('exportBtn');$('toOrgBtn').textContent=t('toOrg');$('exportNote').textContent=t('exportNote');
@@ -425,7 +429,11 @@ $('addBtn').onclick=function(){
 function loadSheet(name){
   var ws=WB.Sheets[name];
   AOA=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
-  $('headerChkWrap').classList.remove('hidden');
+  var width=AOA.reduce(function(m,r){return Math.max(m,r.length)},0),prev=$('nameColSel').value;
+  $('nameColSel').innerHTML='<option value="auto">'+t('nameAuto')+'</option>'+
+    Array.from({length:width},function(_,i){return '<option value="'+i+'">'+colLetter(i)+' '+t('nameColLab')+'</option>'}).join('');
+  $('nameColSel').value=(prev&&prev!=='')?prev:'auto';
+  $('cfgWrap').classList.remove('hidden');$('cfgNote').classList.remove('hidden');
   buildRecords();
 }
 function handleFile(f){
@@ -448,7 +456,7 @@ $('drop').onclick=function(){$('file').click()};
 $('file').onchange=function(){if(this.files[0])handleFile(this.files[0])};
 ['dragover','dragleave','drop'].forEach(function(ev){$('drop').addEventListener(ev,function(e){e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])})});
 $('sheetSel').onchange=function(){loadSheet(this.value)};
-$('headerChk').onchange=buildRecords;
+$('startRow').onchange=buildRecords;$('nameColSel').onchange=buildRecords;
 $('sampleBtn').onclick=function(){
   if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
   /* deliberately messy: mixed order, junk columns, mixed date/money formats */
