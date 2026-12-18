@@ -163,7 +163,9 @@ function mkDate(y,m,d){if(m<1||m>12||d<1||d>31)return null;var dt=new Date(y,m-1
 function parseDate(v){
   if(v==null||v==='')return null;
   if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate());
-  if(typeof v==='number'){ /* Excel serial */
+  if(typeof v==='number'){
+    var ns=String(v);if(/^\d{8}$/.test(ns))return mkDate(+ns.slice(0,4),+ns.slice(4,6),+ns.slice(6,8)); /* YYYYMMDD e.g. 20260416 */
+    /* Excel serial */
     if(v<20000||v>80000)return null;
     var d=new Date(Math.round((v-25569)*86400000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
   }
@@ -171,7 +173,7 @@ function parseDate(v){
   if(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))return mkDate(+m[1],+m[2],+m[3]);
   if(m=s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日?/))return mkDate(+m[1],+m[2],+m[3]);
   if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/)){var a=+m[1],b=+m[2];return a>12?mkDate(+m[3],b,a):mkDate(+m[3],a,b)} /* mm/dd/yyyy, dd/mm if first>12 */
-  if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})(?:\.0+)?$/))return mkDate(+m[1],+m[2],+m[3]); /* YYYYMMDD text */
   var p=Date.parse(s);if(!isNaN(p)){var q=new Date(p);return new Date(q.getFullYear(),q.getMonth(),q.getDate())}
   return null;
 }
@@ -265,7 +267,7 @@ $('sampleBtn').onclick=function(){
     ['李四','TD','HOME-2002','房险','2026-01-15',980,'514-555-0102'],
     ['王五','Aviva','AUTO-1003','车险','2026-02-03',1620,'514-555-0103'],
     ['赵六','Desjardins','HOME-2004','房险','2026-03-20',870,'514-555-0104'],
-    ['Marie Tremblay','Intact','AUTO-1005','Auto','2026-03-28',1390,'514-555-0105'],
+    ['Marie Tremblay','Intact','AUTO-1005','Auto',20260416,1390,'514-555-0105'],
     ['Jean Côté','TD','HOME-2006','Home','2025-12-10',1040,'514-555-0106'],
     ['陈七','Aviva','AUTO-1007','车险','日期待确认',1500,'514-555-0107']];
   WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
