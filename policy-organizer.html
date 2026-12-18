@@ -117,7 +117,7 @@ var LANG=localStorage.getItem('mtlToolsLang')||'zh';
 var STR={
 zh:{back:'‹ 返回',title:'🗂️ 保单续保整理',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传、不保存。刷新页面即清空。客户资料请放心使用，但导出的 Excel / 日历文件请妥善保管。',
 s1t:'1 · 导入表格',s1d:'支持 .xlsx / .xls / .csv。第一行是表头，后面每行一份保单。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例数据试一下（虚构客户）',
-sheetLab:'选择工作表',s2t:'2 · 指定日期列和输出列',s2d:'工具已按表头自动猜测，请核对。',dateLab:'日期列（生效日期或到期日期）',titleLab:'日历标题列（客户姓名）',
+sheetLab:'选择工作表',s2t:'2 · 指定日期列和输出列',s2d:'工具已按表头自动猜测并记住你的选择，下次自动套用；表结构变了手动改即可。',dateLab:'日期列（生效日期或到期日期）',titleLab:'日历标题列（客户姓名）',
 meaningLab:'这列日期是？',eff:'生效日期（+期限=续保日）',ren:'到期/续保日期（直接用）',termLab:'保单期限（年）',remindLab:'提前几天提醒',
 colsLab:'新表格保留哪些列（勾选）',all:'全选',none:'全不选',addRen:'在新表格里加一列「续保日期」',
 s3t:'3 · 生成',s3d:'新 Excel 按续保月份分 tab 页（2027-01、2027-02…），月内按续保日排序。日历 .ics 每份保单一个续保事件，带提前提醒。',
@@ -127,7 +127,7 @@ noColsErr:'至少勾选一列。',noValid:'没有可识别的日期，请检查�
 loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
 en:{back:'‹ Back',title:'🗂️ Policy Renewals',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored. Refreshing clears it. Keep the exported Excel / calendar files safe.',
 s1t:'1 · Import spreadsheet',s1d:'.xlsx / .xls / .csv. Row 1 is the header, each following row is one policy.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try sample data (fictional clients)',
-sheetLab:'Worksheet',s2t:'2 · Pick date column & output columns',s2d:'Guessed from headers — please verify.',dateLab:'Date column (effective or expiry)',titleLab:'Calendar title column (client name)',
+sheetLab:'Worksheet',s2t:'2 · Pick date column & output columns',s2d:'Guessed from headers and remembered for next time; change manually if the structure changes.',dateLab:'Date column (effective or expiry)',titleLab:'Calendar title column (client name)',
 meaningLab:'This date column is…',eff:'Effective date (+term = renewal)',ren:'Expiry / renewal date (use as-is)',termLab:'Policy term (years)',remindLab:'Remind days before',
 colsLab:'Columns to keep in the new file',all:'Select all',none:'Select none',addRen:'Add a “Renewal date” column',
 s3t:'3 · Generate',s3d:'New Excel: one tab per renewal month (2027-01, 2027-02…), sorted by renewal date. Calendar .ics: one renewal event per policy with an advance alarm.',
@@ -138,7 +138,7 @@ loaded:'Loaded',preview:'Preview (first 8 rows)',renewalCol:'Renewal date',unkno
 function t(k){return STR[LANG][k]}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var $=function(id){return document.getElementById(id)};
-var WB=null, HEADERS=[], ROWS=[], FILENAME='policies', meaning='effective';
+var WB=null, HEADERS=[], ROWS=[], FILENAME='policies', meaning='effective', SAVED_TYPE_MAP=null;
 
 function applyLang(){
   document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
@@ -182,6 +182,35 @@ function renewalOf(row){
   return meaning==='effective'?addYears(d,Math.max(1,parseInt($('termYears').value)||1)):d;
 }
 
+
+/* ---------- saved defaults (localStorage, by header name) ---------- */
+function loadDefaults(){try{return JSON.parse(localStorage.getItem('policyOrganizerDefaults')||'null')}catch(e){return null}}
+function saveDefaults(){
+  if(!HEADERS.length)return;
+  var d={headers:HEADERS.slice(),
+    dateCol:HEADERS[+$('dateCol').value],titleCol:HEADERS[+$('titleCol').value],
+    amountCol:+$('amountCol').value>=0?HEADERS[+$('amountCol').value]:null,
+    typeCol:+$('typeCol').value>=0?HEADERS[+$('typeCol').value]:null,
+    meaning:meaning,termYears:$('termYears').value,remindDays:$('remindDays').value,
+    addRenewal:$('addRenewal').checked,
+    cols:selectedCols().map(function(i){return HEADERS[i]}),typeMap:{}};
+  document.querySelectorAll('.typeMapSel').forEach(function(sel){d.typeMap[sel.dataset.val]=sel.value});
+  try{localStorage.setItem('policyOrganizerDefaults',JSON.stringify(d))}catch(e){}
+}
+function applyDefaults(){
+  var d=loadDefaults();if(!d)return false;
+  function setByName(id,name){if(name==null){$(id).value='-1';return true}var i=HEADERS.indexOf(name);if(i<0)return false;$(id).value=String(i);return true}
+  setByName('dateCol',d.dateCol);setByName('titleCol',d.titleCol);
+  setByName('amountCol',d.amountCol);setByName('typeCol',d.typeCol);
+  if(d.meaning){meaning=d.meaning;
+    document.querySelectorAll('#meaningSeg span').forEach(function(x){x.classList.toggle('on',x.dataset.v===meaning)});
+    $('termWrap').style.opacity=meaning==='effective'?'1':'.35';$('termYears').disabled=meaning!=='effective';}
+  if(d.termYears)$('termYears').value=d.termYears;
+  if(d.remindDays!=null)$('remindDays').value=d.remindDays;
+  if(d.addRenewal!=null)$('addRenewal').checked=!!d.addRenewal;
+  SAVED_TYPE_MAP=d.typeMap||null;
+  return d;
+}
 /* ---------- import ---------- */
 function guessCol(re,fallback){for(var i=0;i<HEADERS.length;i++)if(re.test(HEADERS[i]))return i;return fallback}
 function loadSheet(name){
@@ -200,8 +229,11 @@ function loadSheet(name){
   var optNone='<option value="-1">'+t('noneOpt')+'</option>';
   $('amountCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===amtGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
   $('typeCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===typeGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
+  var saved=applyDefaults();
   buildTypeMap();
-  $('cols').innerHTML=HEADERS.map(function(h,i){return '<label class="col"><input type="checkbox" class="colChk" value="'+i+'" checked><span>'+esc(h)+'</span></label>'}).join('');
+  $('cols').innerHTML=HEADERS.map(function(h,i){
+    var on=!saved||!saved.cols?true:saved.cols.indexOf(h)>=0;
+    return '<label class="col"><input type="checkbox" class="colChk" value="'+i+'"'+(on?' checked':'')+'><span>'+esc(h)+'</span></label>'}).join('');
   document.querySelectorAll('.colChk').forEach(function(c){c.onchange=refresh});
   $('cfgCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
   refresh();
@@ -265,7 +297,7 @@ function buildTypeMap(){
   ROWS.forEach(function(r){var v=cellText(r[idx]).trim();if(v&&!seen[v]){seen[v]=1;vals.push(v)}});
   wrap.classList.remove('hidden');
   $('typeMap').innerHTML=vals.map(function(v){
-    var g=guessType(v);
+    var g=(SAVED_TYPE_MAP&&SAVED_TYPE_MAP[v])||guessType(v);
     return '<div class="grid2" style="align-items:center;margin-bottom:8px"><div style="font-size:14px;word-break:break-word">'+esc(v)+'</div><select class="typeMapSel" data-val="'+esc(v)+'">'+
       ['auto','home','other'].map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+t(k)+'</option>'}).join('')+'</select></div>';
   }).join('');
@@ -303,6 +335,7 @@ function refresh(){
   var body=ROWS.slice(0,8).map(function(r){var d=renewalOf(r);return '<tr>'+cols.map(function(i){return '<td>'+esc(cellText(r[i]))+'</td>'}).join('')+($('addRenewal').checked?'<td>'+(d?fmt(d):'—')+'</td>':'')+'</tr>'}).join('');
   $('previewWrap').innerHTML='<table><caption style="text-align:left;padding:8px 10px;color:rgba(255,255,255,.6)">'+t('preview')+'</caption>'+head+body+'</table>';
   $('xlsxBtn').disabled=!cols.length;$('icsBtn').disabled=!valid;
+  saveDefaults();
 }
 
 /* ---------- outputs ---------- */
@@ -381,7 +414,7 @@ if(/[?&]sample=1/.test(location.search)){
   $('sampleBtn').click();
   if(/[?&]test=1/.test(location.search)){
     var wb=buildWorkbook(),r=buildIcs();
-    $('testOut').textContent='TEST sheets='+wb.SheetNames.join(',')+' summary='+JSON.stringify(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}))+' icsEvents='+r.count+' trigger='+(r.ics.match(/TRIGGER:[^\r]+/)||[])[0]+' firstSummary='+(r.ics.match(/SUMMARY:[^\r]+/)||[])[0];
+    $('testOut').textContent='TEST sheets='+wb.SheetNames.join(',')+' summary='+JSON.stringify(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}))+' icsEvents='+r.count+' trigger='+(r.ics.match(/TRIGGER:[^\r]+/)||[])[0]+' defaults='+(localStorage.getItem('policyOrganizerDefaults')||'none')+' firstSummary='+(r.ics.match(/SUMMARY:[^\r]+/)||[])[0];
   }
 }
 </script>
