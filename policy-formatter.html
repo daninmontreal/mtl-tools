@@ -187,12 +187,12 @@ function mkDate(y,m,d){if(m<1||m>12||d<1||d>31)return null;var dt=new Date(y,m-1
 function parseDate(v){
   if(v==null||v==='')return null;
   if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate());
-  if(typeof v==='number'){if(v<20000||v>80000)return null;var d=new Date(Math.round((v-25569)*86400000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+  if(typeof v==='number'){var ns=String(v);if(/^\d{8}$/.test(ns))return mkDate(+ns.slice(0,4),+ns.slice(4,6),+ns.slice(6,8)); /* YYYYMMDD e.g. 20260416 */ if(v<20000||v>80000)return null;var d=new Date(Math.round((v-25569)*86400000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
   var s=String(v).trim(),m;
   if(m=s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))return mkDate(+m[1],+m[2],+m[3]);
   if(m=s.match(/(\d{4})年(\d{1,2})月(\d{1,2})日?/))return mkDate(+m[1],+m[2],+m[3]);
   if(m=s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/)){var a=+m[1],b=+m[2];return a>12?mkDate(+m[3],b,a):mkDate(+m[3],a,b)}
-  if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})(?:\.0+)?$/))return mkDate(+m[1],+m[2],+m[3]); /* YYYYMMDD text */
   var p=Date.parse(s);if(!isNaN(p)){var q=new Date(p);return new Date(q.getFullYear(),q.getMonth(),q.getDate())}
   return null;
 }
@@ -463,7 +463,7 @@ $('sampleBtn').onclick=function(){
     ['第二份','','980','TD Insurance','15/01/2026','HOME-2002','Home','514-555-0102'],
     ['','Marie Tremblay','1620.50','Aviva','2026年2月3日','AUTO-1003','汽车','514-555-0103'],
     ['','','$870','Desjardins','2026-03-20','TEN-3004','租客','514-555-0104'],
-    ['新客户','王五','1,390','Beneva','03/28/2026','HOME-2005','房险','514-555-0105']];
+    ['新客户','王五','1,390','Beneva',20260416,'HOME-2005','房险','514-555-0105']];
   WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
   FILENAME='sample-messy-policies';$('sheetWrap').classList.add('hidden');
   $('fileInfo').textContent=t('loaded')+': sample';
