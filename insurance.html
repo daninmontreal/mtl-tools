@@ -115,7 +115,7 @@ var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
 var STR = {
   zh: {
     back: '‹ 返回',
-    insTitle: '🛡️ 保险', regT: '📋 信息登记', regD: '填写客户保险信息，复制发给经纪 →', propT: '🏠 房产查询', propD: '输入地址查建造年份、面积、评估价 →', evalT: '🚗 车辆保险评估', evalD: '输入 VIN 或车型，查保险风险指数 →',
+    insTitle: '🛡️ 保险', regT: '📋 信息登记', regD: '填写客户保险信息，复制发给经纪 →', propT: '🏠 房产查询', propD: '输入地址查建造年份、面积、评估价 →', evalT: '🚗 车辆保险评估', evalD: '输入 VIN 或车型，查保险风险指数 →', polT: '🗂️ 保单续保整理', polD: '导入保单 Excel，按续保月份分表 + 生成手机日历提醒（本地处理）→',
     prTitle: '🏠 房产信息查询', prDesc: '输入地址查建造年份、面积、评估价', prBtn: '查一查 →',
     prPh: '输入地址或邮编，如 123 Rue … / H3A 1A1', search: '查询',
     prHint: '输邮编列出地址点选；输地址直接查评估卷。',
@@ -132,7 +132,7 @@ var STR = {
   },
   en: {
     back: '‹ Back',
-    insTitle: '🛡️ Insurance', regT: '📋 Information Registration', regD: 'Fill in client insurance info, copy and send to broker →', propT: '🏠 Property Lookup', propD: 'Year built, area and assessed value by address →', evalT: '🚗 Vehicle Insurance Rating', evalD: 'Enter a VIN or model to check insurance risk indexes →',
+    insTitle: '🛡️ Insurance', regT: '📋 Information Registration', regD: 'Fill in client insurance info, copy and send to broker →', propT: '🏠 Property Lookup', propD: 'Year built, area and assessed value by address →', evalT: '🚗 Vehicle Insurance Rating', evalD: 'Enter a VIN or model to check insurance risk indexes →', polT: '🗂️ Policy Renewal Organizer', polD: 'Import policy Excel, split by renewal month + phone calendar reminders (local only) →',
     prTitle: '🏠 Property Lookup', prDesc: 'Year built, area and assessed value by address', prBtn: 'Look up →',
     prPh: 'Address or postal code, e.g. 123 Rue … / H3A 1A1', search: 'Search',
     prHint: 'Postal code lists addresses to pick from; an address searches the assessment roll directly.',
@@ -339,7 +339,9 @@ function viewInsurance() {
     '<a class="linkcard" href="#/property">' +
     '<div class="t">' + t('propT') + '</div><div class="d">' + t('propD') + '</div></a>' +
     '<a class="linkcard" href="eval.html">' +
-    '<div class="t">' + t('evalT') + '</div><div class="d">' + t('evalD') + '</div></a>';
+    '<div class="t">' + t('evalT') + '</div><div class="d">' + t('evalD') + '</div></a>' +
+    '<a class="linkcard" href="policy-organizer.html">' +
+    '<div class="t">' + t('polT') + '</div><div class="d">' + t('polD') + '</div></a>';
 }
 
 /* ---------- router + language ---------- */
