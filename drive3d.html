@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:-a
 #btnSigL{left:calc(28px + env(safe-area-inset-left));bottom:calc(110px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:20px}
 #btnSigR{left:calc(112px + env(safe-area-inset-left));bottom:calc(110px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:20px}
 #btnSigL.on,#btnSigR.on{background:#f59e0b;color:#111}
-#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,8,24,.55);padding:16px}
+#menu{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,8,24,.55);padding:16px}
 .card{max-width:520px;width:100%;background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);border-radius:22px;padding:22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .card h1{margin:0 0 6px;font-size:28px;color:#fff}
 .card p{margin:8px 0;line-height:1.55;font-size:15px}
@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:-a
 #countdown{left:50%;top:34%;transform:translate(-50%,-50%);font-size:96px;font-weight:900;color:#facc15;text-shadow:0 6px 30px rgba(0,0,0,.7);display:none}
 #btnMode{right:calc(14px + env(safe-area-inset-right));top:calc(116px + env(safe-area-inset-top));width:auto;height:44px;border-radius:999px;padding:0 16px;font-size:15px}
 #startRace{pointer-events:auto;margin:12px 0 0 8px;border:0;border-radius:999px;padding:14px 30px;font-size:18px;font-weight:900;color:#111;background:linear-gradient(90deg,#facc15,#f97316);cursor:pointer}
-#finish{position:fixed;inset:0;z-index:22;display:none;place-items:center;background:rgba(5,8,24,.55);padding:16px}
+#finish{position:fixed;inset:0;z-index:41;display:none;place-items:center;background:rgba(5,8,24,.55);padding:16px}
 #btnView{right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;height:44px;border-radius:999px;padding:0 16px;font-size:15px}
 #btnGear{right:calc(14px + env(safe-area-inset-right));top:calc(168px + env(safe-area-inset-top));width:auto;height:44px;border-radius:999px;padding:0 16px;font-size:15px}
 #btnGear.on{background:radial-gradient(circle at 35% 30%,#fecaca,#dc2626 70%)}
@@ -111,6 +111,12 @@ body.cockpit #back{bottom:auto;top:calc(196px + env(safe-area-inset-top))}
  body.cockpit #btnBrake{bottom:calc(13vh + env(safe-area-inset-bottom))}
 }
 @media(max-width:640px){#map{width:92px;height:92px}#speedo{bottom:calc(176px + env(safe-area-inset-bottom));min-width:88px}#speed{font-size:30px}#street{bottom:calc(170px + env(safe-area-inset-bottom));font-size:13px}}
+@media(orientation:portrait){
+ body.cockpit #btnGas{bottom:calc(31vh + env(safe-area-inset-bottom));right:calc(14px + env(safe-area-inset-right))}
+ body.cockpit #btnBrake{bottom:calc(31vh + env(safe-area-inset-bottom));right:calc(100px + env(safe-area-inset-right))}
+ #raceHud{left:12px;transform:none}
+ body.cockpit #back{top:calc(218px + env(safe-area-inset-top))}
+}
 </style>
 </head>
 <body>
@@ -160,7 +166,7 @@ body.cockpit #back{bottom:auto;top:calc(196px + env(safe-area-inset-top))}
 <button class="btn" id="btnSigL">⬅</button><button class="btn" id="btnSigR">➡</button>
 <button class="btn" id="btnL">◀</button><button class="btn" id="btnR">▶</button>
 <button class="btn" id="btnBrake">刹车</button><button class="btn" id="btnGas">油门</button>
-<div id="ver" style="position:fixed;left:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:31;font-size:11px;color:#7dd3fc;opacity:.85;pointer-events:none">v2026.12.18-0255 · F1岛上赛道</div>
+<div id="ver" style="position:fixed;left:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:42;font-size:11px;color:#7dd3fc;opacity:.85;pointer-events:none">v2026.12.18-0256 · F1岛上赛道</div>
 <div id="menu"><div class="card">
   <h1>🚗 蒙特利尔开车</h1>
   <p id="menuSub">Plateau 街区 · ARRÊT 停牌 · 红绿灯 · 换道超车</p>
@@ -1262,10 +1268,14 @@ var streetEl=document.getElementById('street'),speedEl=document.getElementById('
     limitEl=document.getElementById('limit'),scoreEl=document.getElementById('score');
 var crashCool=0,stopBonusCool={};
 function animate(stepDt,skipRender){
- if(typeof stepDt!=='number')requestAnimationFrame(animate);
+ /* rAF passes a millisecond timestamp as arg 1: only a small number is a
+    manual step() dt. Treating the timestamp as dt killed the loop on
+    frame 2 (frozen scene, dead pedals/countdown/minimap). */
+ var isStep=(typeof stepDt==='number'&&stepDt<=1);
+ if(!isStep)requestAnimationFrame(animate);
  frames++;
- var dt=(typeof stepDt==='number')?stepDt:Math.min(clock.getDelta(),.05);
- if(testMode&&typeof stepDt!=='number')dt*=4;
+ var dt=isStep?stepDt:Math.min(clock.getDelta(),.05);
+ if(testMode&&!isStep)dt*=4;
  lightT+=dt;paintLights();
  if(!wheelDragging){
    var ks=(keys.ArrowRight||keys.KeyD||touch.right?1:0)-(keys.ArrowLeft||keys.KeyA||touch.left?1:0);
@@ -1540,7 +1550,7 @@ animate();
 if(testMode)setInterval(function(){document.body.setAttribute('data-state',
  JSON.stringify({x:Math.round(P.x),z:Math.round(P.z),speed:Math.round(P.speed*3.6),score:score,violations:violations,ai:ais.length,frames:frames,h:+P.h.toFixed(2),delta:+(P.delta*57.3).toFixed(1),ay:+P.ay.toFixed(2),thr:+P.throttle.toFixed(2),gear:P.gear,eff:effectiveGear()}));},500);
 window.__drive={P:P,ais:ais,get score(){return score;},get violations(){return violations;},
- get dest(){return dest;},start:startGame,startRace:startRace,startFree:startFree,race:race,rivals:rivals,get mode(){return MODE;},CPS:CPS,setView:setView,get view(){return viewMode;},get wheelAngle(){return wheelAngle;},intersections:intersections,lightPhase:lightPhase,toggleGear:toggleGear,resetCarStuck:resetCarStuck,effectiveGear:effectiveGear,colliders:colliders,TRACK_LEN:TRACK_LEN,trackPointAt:trackPointAt,nearestTrack:nearestTrack,get playerLat(){return playerLat;},step:function(n,dt){n=n||1;for(var i=0;i<n;i++)animate(dt||1/60,i<n-1);}};
+ get dest(){return dest;},start:startGame,startRace:startRace,startFree:startFree,race:race,rivals:rivals,get mode(){return MODE;},CPS:CPS,setView:setView,get view(){return viewMode;},get wheelAngle(){return wheelAngle;},intersections:intersections,lightPhase:lightPhase,toggleGear:toggleGear,resetCarStuck:resetCarStuck,effectiveGear:effectiveGear,colliders:colliders,TRACK_LEN:TRACK_LEN,trackPointAt:trackPointAt,nearestTrack:nearestTrack,get playerLat(){return playerLat;},get frames(){return frames;},step:function(n,dt){n=n||1;for(var i=0;i<n;i++)animate(dt||1/60,i<n-1);}};
 </script>
 <style>
 *,*::before,*::after{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
