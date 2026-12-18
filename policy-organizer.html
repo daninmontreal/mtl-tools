@@ -191,12 +191,12 @@ function loadSheet(name){
   if(!aoa.length){$('err').textContent=t('fileErr');return}
   HEADERS=aoa[0].map(function(h,i){return String(h==null||h===''?'Column '+(i+1):h).trim()});
   ROWS=aoa.slice(1);
-  var dateGuess=guessCol(/生效|到期|续保|effective|expiry|expiration|renewal|date|日期/i,0);
-  var titleGuess=guessCol(/姓名|客户|name|client|insured|被保险/i,0);
+  var dateGuess=guessCol(/生效|到期|续保|effective|expiry|expiration|renewal|effet|échéance|echeance|renouvellement|date|日期/i,0);
+  var titleGuess=guessCol(/姓名|客户|name|client|insured|被保险|assuré|assure|nom/i,0);
   $('dateCol').innerHTML=HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===dateGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
   $('titleCol').innerHTML=HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===titleGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
-  var amtGuess=guessCol(/保费|金额|premium|amount|price/i,-1);
-  var typeGuess=guessCol(/险种|类型|type|line|product/i,-1);
+  var amtGuess=guessCol(/保费|金额|premium|amount|price|prime|montant/i,-1);
+  var typeGuess=guessCol(/险种|类型|type|line|product|produit|branche/i,-1);
   var optNone='<option value="-1">'+t('noneOpt')+'</option>';
   $('amountCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===amtGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
   $('typeCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===typeGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
@@ -257,7 +257,7 @@ $('noCols').onclick=function(){document.querySelectorAll('.colChk').forEach(func
 function selectedCols(){return Array.prototype.map.call(document.querySelectorAll('.colChk:checked'),function(c){return +c.value})}
 
 function parseAmount(v){if(typeof v==='number')return v;if(v==null)return 0;var n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n}
-function guessType(v){var s=String(v||'').toLowerCase();if(/车|auto|vehicle|car/.test(s))return'auto';if(/房|home|house|property|condo|tenant|租/.test(s))return'home';return'other'}
+function guessType(v){var s=String(v||'').toLowerCase();if(/车|auto|vehicle|car|voiture|automobile|véhicule|vehicule/.test(s))return'auto';if(/房|home|house|property|condo|tenant|租|habitation|maison|résidentiel|residentiel|locataire|propriétaire|proprietaire/.test(s))return'home';return'other'}
 function buildTypeMap(){
   var idx=+$('typeCol').value,wrap=$('typeMapWrap');
   if(idx<0||!ROWS.length){wrap.classList.add('hidden');$('typeMap').innerHTML='';return}
