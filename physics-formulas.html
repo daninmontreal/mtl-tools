@@ -631,7 +631,7 @@ function hasScratch(f) {
     var d = JSON.parse(s); return !!(d && d.strokes && d.strokes.length); } catch (e) { return false; }
 }
 var S = { idx: -1, strokes: [], view: { s: 1, tx: 0, ty: 0 }, mode: 'pen', color: '#1d4ed8',
-          pointers: {}, gesture: null, drawing: null, penUntil: 0, palmUntil: 0, ignored: {}, penId: null, penAt: 0, raf: 0, clearArm: 0 };
+          pointers: {}, gesture: null, drawing: null, penUntil: 0, penId: null, penAt: 0, raf: 0, clearArm: 0 };
 var scratchEl = document.getElementById('scratch');
 var gridCv = document.getElementById('sgrid'), inkCv = document.getElementById('sink');
 
@@ -737,25 +737,8 @@ function drawScratch() {
 }
 /* ---- 输入：统一 down/move/up，id 区分来源 ---- */
 function penBusyS() { return S.penId !== null && Date.now() - S.penAt < 15000; }
-/* 手掌样触点（与 study.html 同规则，2026-12-18）：pen 落笔中/抬笔 1.2s 内
-   一切 touch 忽略；抬笔 6s 内大接触面/贴左右下边缘/三点以上按手掌忽略，
-   正常手指照常；接触面极大任何时候忽略。被判手掌的触点 id 全程追踪，
-   手掌滚动不复活。纯手指用户（无 pen 会话）不受影响 */
-function palmLikeS(t, total) {
-  var rx = t.radiusX || 0, ry = t.radiusY || 0;
-  var maxr = Math.max(rx, ry), area = rx * ry;
-  if (maxr >= 42 || area >= 1400) return true;
-  if (Date.now() >= S.palmUntil) return false;
-  if (total >= 3) return true;
-  var edge = Math.min(t.clientX, innerWidth - t.clientX, innerHeight - t.clientY);
-  if (maxr >= 30 || area >= 750) return true;
-  if (edge <= 26 && maxr >= 16) return true;
-  if (edge <= 40 && area >= 450) return true;
-  if (!maxr && edge <= 20) return true;
-  return false;
-}
 function resetScratchInput() { /* 丢事件自愈：清指针/手势，进行中笔画保存不丢 */
-  S.pointers = {}; S.gesture = null; S.penId = null; S.ignored = {};
+  S.pointers = {}; S.gesture = null; S.penId = null;
   if (S.drawing) { S.drawing = null; saveScratch(); }
 }
 window.addEventListener('blur', resetScratchInput);
@@ -827,25 +810,16 @@ function sUp(id) {
 ['touchstart', 'touchmove'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     e.preventDefault();
+    if (penBusyS() || Date.now() < S.penUntil) return; /* 笔在写/刚抬笔：手指=手掌，忽略 */
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i];
-      var id = 't' + t.identifier;
-      if (S.ignored[id]) continue; /* 已判手掌：滚动不复活 */
-      if (penBusyS() || Date.now() < S.penUntil ||
-          (type === 'touchstart' && palmLikeS(t, e.touches.length))) {
-        if (type === 'touchstart') S.ignored[id] = Date.now();
-        continue;
-      }
-      if (type === 'touchstart') sDown(id, t.clientX, t.clientY);
-      else sMove(id, t.clientX, t.clientY); }
+      if (type === 'touchstart') sDown('t' + t.identifier, t.clientX, t.clientY);
+      else sMove('t' + t.identifier, t.clientX, t.clientY); }
   }, { passive: false });
 });
 ['touchend', 'touchcancel'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     e.preventDefault();
-    for (var i = 0; i < e.changedTouches.length; i++) {
-      var id = 't' + e.changedTouches[i].identifier;
-      if (S.ignored[id]) { delete S.ignored[id]; continue; }
-      sUp(id); }
+    for (var i = 0; i < e.changedTouches.length; i++) sUp('t' + e.changedTouches[i].identifier);
   }, { passive: false });
 });
 /* Apple Pencil / 鼠标：PointerEvents（忽略 touch 型，避免与上面重复） */
@@ -856,8 +830,6 @@ inkCv.addEventListener('pointerdown', function (e) {
     /* 手掌先落：先删掉手掌笔划再清指针（旧代码先 sUp 把手掌线保存了）；
        一支 Pencil 不可能有两个活跃指针，旧指针全是残留，一并清 */
     if (S.drawing) { S.strokes.pop(); S.drawing = null; }
-    Object.keys(S.pointers).forEach(function (k) {
-      if (k.charAt(0) === 't') S.ignored[k] = Date.now(); });
     S.pointers = {}; S.gesture = null; }
   try { inkCv.setPointerCapture(e.pointerId); } catch (err) {}
   sDown('p' + e.pointerId, e.clientX, e.clientY);
@@ -865,8 +837,6 @@ inkCv.addEventListener('pointerdown', function (e) {
 inkCv.addEventListener('pointermove', function (e) {
   if (e.pointerType === 'touch') return;
   if (e.pointerType === 'pen' && S.penId === 'p' + e.pointerId) S.penAt = Date.now();
-  if (e.pointerType === 'pen' && !e.buttons) { /* Pencil 悬停=正要写 */
-    S.penUntil = Date.now() + 300; S.palmUntil = Date.now() + 6000; }
   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!evs.length) evs = [e];
   evs.forEach(function (ev) { sMove('p' + e.pointerId, ev.clientX, ev.clientY); });
@@ -874,7 +844,7 @@ inkCv.addEventListener('pointermove', function (e) {
 ['pointerup', 'pointercancel'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     if (e.pointerType === 'touch') return;
-    if (e.pointerType === 'pen') { S.penUntil = Date.now() + 1200; S.palmUntil = Date.now() + 6000; if (S.penId === 'p' + e.pointerId) S.penId = null; }
+    if (e.pointerType === 'pen') { S.penUntil = Date.now() + 800; if (S.penId === 'p' + e.pointerId) S.penId = null; }
     sUp('p' + e.pointerId);
   });
 });
@@ -887,7 +857,7 @@ inkCv.addEventListener('wheel', function (e) {
 }, { passive: false });
 window.addEventListener('pointerup', function (e) {
   if (e.pointerType === 'pen' && S.penId === 'p' + e.pointerId) {
-    S.penUntil = Date.now() + 1200; S.palmUntil = Date.now() + 6000; S.penId = null; sUp('p' + e.pointerId);
+    S.penUntil = Date.now() + 800; S.penId = null; sUp('p' + e.pointerId);
   }
 }, true);
 window.__mtlOnFsChange = function () { resetScratchInput(); resizeScratch(); };
@@ -1011,7 +981,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='physics-formulas.html', VERSION='2026.12.18-0730', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='physics-formulas.html', VERSION='2026.12.18-0827-logonly', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
@@ -1019,7 +989,7 @@ render();
   function save(){ if(saveTimer) return; saveTimer=setTimeout(function(){ saveTimer=0;
     try{sessionStorage.setItem(KEY, JSON.stringify(buf.slice(-MAX)))}catch(e){} },800); }
   function log(msg){ try{
-    buf.push(stamp()+' +'+((Date.now()-t0)/1000).toFixed(1)+'s '+msg);
+    buf.push(stamp()+' +'+((Date.now()-t0)/1000).toFixed(3)+'s '+msg);
     if(buf.length>MAX) buf.splice(0, buf.length-MAX);
     save();
   }catch(e){} }
@@ -1046,29 +1016,66 @@ render();
       ' dpr='+(window.devicePixelRatio||1)+' lang='+lang()+' standalone='+
       !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))+
       modeState()+' ua='+navigator.userAgent);
-  /* input events (down/up/cancel; move sampled) */
-  var lastMove=0;
+  /* input events (down/up/cancel; move sampled).
+     LOG-ONLY diagnostic (2026-12-18): palm-rejection behaviour is the
+     pre-0730 code, unchanged. This logger only adds contact geometry
+     (touch radiusX/radiusY/force, pointer width/height), coordinates,
+     touch identifiers, and timing relative to the last pen down/up
+     observed by the logger, so a future log can confirm or refute
+     whether a palm touch is what swallows a stroke. Logger state below
+     is never read by the app. */
+  var lastMove=0, lastTouchMove=0, logPenDownAt=0, logPenUpAt=0, logPenIsDown=false;
+  function penTiming(){
+    var now=Date.now(), s=' penDown='+logPenIsDown;
+    if(logPenDownAt) s+=' dtPenDown='+(now-logPenDownAt)+'ms';
+    if(logPenUpAt) s+=' dtPenUp='+(now-logPenUpAt)+'ms';
+    return s;
+  }
+  function ptrGeom(e){
+    return ' wh='+Math.round(e.width||0)+'x'+Math.round(e.height||0)+
+      (e.pointerType==='pen'?' p='+(e.pressure||0).toFixed(2)+
+        ' tilt='+Math.round(e.tiltX||0)+','+Math.round(e.tiltY||0):'');
+  }
   ['pointerdown','pointerup','pointercancel'].forEach(function(type){
     document.addEventListener(type,function(e){
-      log(type+' '+e.pointerType+' id='+e.pointerId+' @'+Math.round(e.clientX)+','+Math.round(e.clientY)+
-          (e.pointerType==='pen'?' p='+(e.pressure||0).toFixed(2):'')+' btn='+e.button+'/'+e.buttons+
+      if(e.pointerType==='pen'){
+        if(type==='pointerdown'){ logPenDownAt=Date.now(); logPenIsDown=true; }
+        else { logPenUpAt=Date.now(); logPenIsDown=false; }
+      }
+      log(type+' '+e.pointerType+' id='+e.pointerId+' primary='+!!e.isPrimary+
+          ' @'+Math.round(e.clientX)+','+Math.round(e.clientY)+ptrGeom(e)+
+          ' btn='+e.button+'/'+e.buttons+penTiming()+
           ' tgt='+targetDesc(e.target)+modeState());
     },{capture:true,passive:true});
   });
   document.addEventListener('pointermove',function(e){
-    if(!e.buttons) return; var now=Date.now(); if(now-lastMove<700) return; lastMove=now;
-    log('pointermove '+e.pointerType+' id='+e.pointerId+' @'+Math.round(e.clientX)+','+Math.round(e.clientY)+
-        (e.pointerType==='pen'?' p='+(e.pressure||0).toFixed(2):''));
+    var hoverPen=(e.pointerType==='pen'&&!e.buttons);
+    if(!e.buttons&&!hoverPen) return;
+    var now=Date.now(); if(now-lastMove<700) return; lastMove=now;
+    log('pointermove'+(hoverPen?'(hover)':'')+' '+e.pointerType+' id='+e.pointerId+
+        ' @'+Math.round(e.clientX)+','+Math.round(e.clientY)+ptrGeom(e)+penTiming());
   },{capture:true,passive:true});
+  function touchDesc(list){
+    var out=[];
+    for(var i=0;i<list.length;i++){ var t=list[i];
+      out.push('#'+t.identifier+'@'+Math.round(t.clientX)+','+Math.round(t.clientY)+
+        ' r='+Math.round(t.radiusX||0)+'x'+Math.round(t.radiusY||0)+
+        ' f='+(t.force||0).toFixed(2)+
+        (t.rotationAngle?' rot='+Math.round(t.rotationAngle):'')); }
+    return '['+out.join(' ')+']';
+  }
   ['touchstart','touchend','touchcancel'].forEach(function(type){
     document.addEventListener(type,function(e){
-      var ct=[]; for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
-        ct.push(Math.round(t.clientX)+','+Math.round(t.clientY)+' r='+
-          Math.round(t.radiusX||0)+'x'+Math.round(t.radiusY||0));}
       log(type+' touches='+e.touches.length+' changed='+e.changedTouches.length+
-          ' ['+ct.join(' ')+'] tgt='+targetDesc(e.target));
+          ' '+touchDesc(e.changedTouches)+' all='+touchDesc(e.touches)+
+          penTiming()+' tgt='+targetDesc(e.target));
     },{capture:true,passive:true});
   });
+  document.addEventListener('touchmove',function(e){
+    var now=Date.now(); if(now-lastTouchMove<500) return; lastTouchMove=now;
+    log('touchmove touches='+e.touches.length+' '+touchDesc(e.changedTouches)+
+        penTiming()+' tgt='+targetDesc(e.target));
+  },{capture:true,passive:true});
   document.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('#mtlDbg,#mtlVer')) return;
     var b=e.target.closest&&e.target.closest('button');
