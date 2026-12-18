@@ -69,7 +69,7 @@ th{background:rgba(45,212,191,.16);position:sticky;top:0}
     <p class="step" id="s1t"></p><p class="hint" id="s1d"></p>
     <div class="drop" id="drop"><div class="big">📥</div><div class="t" id="dropT"></div><div class="d" id="dropD"></div></div>
     <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
-    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button></div>
+    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button><a class="btn ghost" href="policy-formatter.html" id="fmtBtn"></a></div>
     <div id="fileInfo" class="note"></div>
     <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
     <div id="err" class="err"></div>
@@ -116,7 +116,7 @@ th{background:rgba(45,212,191,.16);position:sticky;top:0}
 var LANG=localStorage.getItem('mtlToolsLang')||'zh';
 var STR={
 zh:{back:'‹ 返回',title:'🗂️ 保单续保整理',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传、不保存。刷新页面即清空。客户资料请放心使用，但导出的 Excel / 日历文件请妥善保管。',
-s1t:'1 · 导入表格',s1d:'支持 .xlsx / .xls / .csv。第一行是表头，后面每行一份保单。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例数据试一下（虚构客户）',
+s1t:'1 · 导入表格',s1d:'支持 .xlsx / .xls / .csv。第一行是表头，后面每行一份保单。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例数据试一下（虚构客户）',fmt:'🧹 表格太乱？先逐行格式化 →',
 sheetLab:'选择工作表',s2t:'2 · 指定日期列和输出列',s2d:'工具已按表头自动猜测并记住你的选择，下次自动套用；表结构变了手动改即可。',dateLab:'日期列（生效日期或到期日期）',titleLab:'日历标题列（客户姓名）',
 meaningLab:'这列日期是？',eff:'生效日期（+期限=续保日）',ren:'到期/续保日期（直接用）',termLab:'保单期限（年）',remindLab:'提前几天提醒',
 colsLab:'新表格保留哪些列（勾选）',all:'全选',none:'全不选',addRen:'在新表格里加一列「续保日期」',
@@ -126,7 +126,7 @@ rows:'行数据',valid:'可识别日期',months:'个月份',bad:'行日期无法
 noColsErr:'至少勾选一列。',noValid:'没有可识别的日期，请检查日期列。',fileErr:'读不了这个文件，请确认是 Excel/CSV 且第一行是表头。',libErr:'表格库加载失败（需联网加载一次），请检查网络后刷新。',
 loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
 en:{back:'‹ Back',title:'🗂️ Policy Renewals',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored. Refreshing clears it. Keep the exported Excel / calendar files safe.',
-s1t:'1 · Import spreadsheet',s1d:'.xlsx / .xls / .csv. Row 1 is the header, each following row is one policy.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try sample data (fictional clients)',
+s1t:'1 · Import spreadsheet',s1d:'.xlsx / .xls / .csv. Row 1 is the header, each following row is one policy.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try sample data (fictional clients)',fmt:'🧹 Messy sheet? Format it row by row first →',
 sheetLab:'Worksheet',s2t:'2 · Pick date column & output columns',s2d:'Guessed from headers and remembered for next time; change manually if the structure changes.',dateLab:'Date column (effective or expiry)',titleLab:'Calendar title column (client name)',
 meaningLab:'This date column is…',eff:'Effective date (+term = renewal)',ren:'Expiry / renewal date (use as-is)',termLab:'Policy term (years)',remindLab:'Remind days before',
 colsLab:'Columns to keep in the new file',all:'Select all',none:'Select none',addRen:'Add a “Renewal date” column',
@@ -145,7 +145,7 @@ function applyLang(){
   $('langZh').className=LANG==='zh'?'on':'';$('langEn').className=LANG==='en'?'on':'';
   $('backBtn').textContent=t('back');$('pageTitle').textContent=t('title');$('privacy').innerHTML=t('privacy');
   $('s1t').textContent=t('s1t');$('s1d').textContent=t('s1d');$('dropT').textContent=t('dropT');$('dropD').textContent=t('dropD');
-  $('sampleBtn').textContent=t('sample');$('sheetLab').textContent=t('sheetLab');
+  $('sampleBtn').textContent=t('sample');$('fmtBtn').textContent=t('fmt');$('sheetLab').textContent=t('sheetLab');
   $('s2t').textContent=t('s2t');$('s2d').textContent=t('s2d');$('dateLab').textContent=t('dateLab');$('titleLab').textContent=t('titleLab');
   $('meaningLab').textContent=t('meaningLab');$('amountLab').textContent=t('amountLab');$('typeLab').textContent=t('typeLab');$('typeMapLab').textContent=t('typeMapLab');
   document.querySelector('#meaningSeg [data-v=effective]').textContent=t('eff');
