@@ -56,6 +56,7 @@ select,input[type=text],input[type=date]{width:100%;background:rgba(13,20,48,.95
 .rawcell{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer;color:#fff;font-size:14.5px;word-break:break-word}
 .rawcell:active{transform:scale(.99)}
 .rawcell.used{border-color:rgba(52,211,153,.7);background:rgba(52,211,153,.12)}
+.rawcell.empty{opacity:.42;cursor:default;background:transparent;border-style:dashed}
 .rawcell .col{flex:none;font-size:11px;font-weight:800;color:#06202b;background:linear-gradient(90deg,#2dd4bf,#38bdf8);border-radius:6px;padding:2px 7px;margin-top:1px}
 .rawcell .tag{margin-left:auto;flex:none;font-size:11px;color:#6ee7b7}
 .progress{height:10px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;margin:10px 0 4px}
@@ -178,7 +179,7 @@ emptyCell:'(empty)',overview:'All rows (tap to jump)',statusDone:'✅ Complete',
 function t(k){return STR[LANG][k]}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var $=function(id){return document.getElementById(id)};
-var WB=null, AOA=[], RECORDS=[], CUR=0, ACTIVE='insuranceType', FILENAME='policies';
+var WB=null, AOA=[], RECORDS=[], CUR=0, ACTIVE='insuranceType', FILENAME='policies', SHEET_WIDTH=0;
 
 /* ---------- value parsing ---------- */
 function cellText(v){if(v instanceof Date)return fmtDate(v);return v==null?'':String(v).trim()}
@@ -259,6 +260,7 @@ function nameScore(v){
   if(/^[\u4e00-\u9fff]{2,4}$/.test(s))return 10;                       /* Chinese name */
   if(/^[\u4e00-\u9fff]{2,4}[\s·][\u4e00-\u9fff]{1,4}$/.test(s))return 8;
   if(/^[A-Za-zÀ-ÿ'’-]+( [A-Za-zÀ-ÿ'’-]+){1,2}$/.test(s))return 9;    /* English/French name */
+  if(/^[A-Za-zÀ-ÿ'’-]+( [A-Za-zÀ-ÿ'’-]+){0,2}\s*[,，]\s*[A-Za-zÀ-ÿ'’-]+( [A-Za-zÀ-ÿ'’-]+){0,2}$/.test(s))return 9; /* Last, First e.g. Lee Chung, Elizabeth Seiun */
   if(/^[A-Za-zÀ-ÿ'’-]+$/.test(s)&&s.length>=3)return 3;
   return -1;
 }
@@ -375,15 +377,21 @@ function render(){
     sp.addEventListener('click',function(e){e.stopPropagation();ACTIVE='insuranceType';
       rec.fields.insuranceType=sp.dataset.type;delete rec.src.insuranceType;advance();render()});
   });
-  /* right: raw cells */
+  /* right: raw cells — list every column up to sheet width; blanks are shown
+     as （空） placeholders instead of being filtered out, so columns after a
+     blank still appear (previously blanks vanished and short rows looked
+     like the listing stopped at the first empty cell). */
   var usedCols={};Object.keys(rec.src).forEach(function(k){if(typeof rec.src[k]==='number')usedCols[rec.src[k]]=k});
-  var cells=rec.raw.map(function(v,i){return{v:v,i:i}}).filter(function(c){return cellText(c.v)!==''});
+  var width=Math.max(rec.raw.length,SHEET_WIDTH);
+  var cells=[];for(var ci=0;ci<width;ci++)cells.push({v:ci<rec.raw.length?rec.raw[ci]:'',i:ci});
   $('rawCells').innerHTML=cells.length?cells.map(function(c){
+    if(cellText(c.v)==='')
+      return '<div class="rawcell empty"><span class="col">'+colLetter(c.i)+'</span><span>'+t('emptyCell')+'</span></div>';
     var used=usedCols[c.i];
     var fname=used?FIELDS.filter(function(f){return f.k===used})[0].en:'';
     return '<button class="rawcell'+(used?' used':'')+'" data-col="'+c.i+'"><span class="col">'+colLetter(c.i)+'</span><span>'+esc(cellText(c.v))+'</span>'+(used?'<span class="tag">✓ '+esc(fname)+'</span>':'')+'</button>';
   }).join(''):'<div class="note">'+t('emptyCell')+'</div>';
-  document.querySelectorAll('.rawcell').forEach(function(btn){
+  document.querySelectorAll('button.rawcell').forEach(function(btn){
     btn.onclick=function(){assign(+btn.dataset.col)};
   });
   renderOverview();
@@ -442,6 +450,7 @@ function restoreProgress(){
     var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
     if(!d||!d.records||!d.records.length)return false;
     RECORDS=d.records;CUR=Math.min(d.cur||0,RECORDS.length-1);ACTIVE=d.active||'insuranceType';FILENAME=d.filename||FILENAME;
+    SHEET_WIDTH=RECORDS.reduce(function(m,r){return Math.max(m,(r.raw||[]).length)},0);
     $('workCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
     $('resumeWrap').classList.remove('hidden');
     $('fileInfo').textContent=t('loaded')+': '+FILENAME;
@@ -471,8 +480,10 @@ $('addBtn').onclick=function(){
 /* ---------- import ---------- */
 function loadSheet(name){
   var ws=WB.Sheets[name];
-  AOA=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  AOA=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true});
   var width=AOA.reduce(function(m,r){return Math.max(m,r.length)},0),prev=$('nameColSel').value;
+  SHEET_WIDTH=width;
+  AOA.forEach(function(r){while(r.length<width)r.push('')}); /* pad short rows so trailing/blank columns list too */
   $('nameColSel').innerHTML='<option value="auto">'+t('nameAuto')+'</option>'+
     Array.from({length:width},function(_,i){return '<option value="'+i+'">'+colLetter(i)+' '+t('nameColLab')+'</option>'}).join('');
   $('nameColSel').value=(prev&&prev!=='')?prev:'auto';
