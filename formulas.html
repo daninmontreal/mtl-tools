@@ -957,6 +957,34 @@ var S = { idx: -1, strokes: [], view: { s: 1, tx: 0, ty: 0 }, mode: 'pen', color
           pointers: {}, gesture: null, drawing: null, penUntil: 0, penId: null, penAt: 0, raf: 0, clearArm: 0 };
 var scratchEl = document.getElementById('scratch');
 var gridCv = document.getElementById('sgrid'), inkCv = document.getElementById('sink');
+/* Stroke-level debug logging ONLY: slog() never influences any decision;
+   it reports pen id, accept/reject reason, point count and
+   commit/undo/delete to the debug logger at the end of the page. */
+function slog(action, surface, eOrId, st, extra) {
+  try {
+    if (!window.__mtlStrokeLog) return;
+    var id = '-';
+    if (typeof eOrId === 'string') id = eOrId;
+    else if (eOrId) id = (eOrId.pointerType || '?') + ':' + eOrId.pointerId;
+    var info = st && window.__mtlStrokeInfo ? window.__mtlStrokeInfo(st)
+                                             : { seq: '-', ageMs: '-', fresh: 1 };
+    var pts = st && st.pts ? st.pts.length : '-';
+    window.__mtlStrokeLog(action, 'surface=' + surface + ' penId=' + id +
+      ' seq=' + info.seq + ' pts=' + pts +
+      (info.fresh ? '' : ' ageMs=' + info.ageMs) +
+      (extra ? ' ' + extra : ''));
+  } catch (err) {}
+}
+var slogMoveAt = {};
+function slogMove(surface, eOrId, reason) { /* throttled: at most 1/s per pen */
+  var id = typeof eOrId === 'string' ? eOrId
+           : (eOrId ? (eOrId.pointerType || '?') + ':' + eOrId.pointerId : '-');
+  var k = surface + '|' + id + '|' + reason, now = Date.now();
+  if (slogMoveAt[k] && now - slogMoveAt[k] < 1000) return;
+  slogMoveAt[k] = now;
+  slog('move-reject', surface, eOrId, null, 'reason=' + reason);
+}
+
 
 function openScratch(idx) {
   S.idx = idx; var f = F[idx];
@@ -972,6 +1000,7 @@ function openScratch(idx) {
   setMode('pen'); setColor(S.color); resizeScratch(); fitFormula(fe);
 }
 function closeScratch() {
+  if (S.drawing) slog('commit', 'scratch', S.penId, S.drawing, 'reason=close-scratch total=' + S.strokes.length);
   saveScratch();
   scratchEl.classList.remove('open'); scratchEl.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = ''; S.idx = -1; S.pointers = {}; S.gesture = null; S.drawing = null;
@@ -1001,12 +1030,12 @@ document.getElementById('seraser').onclick = function () { setMode('eraser'); };
 document.getElementById('smove').onclick = function () { setMode('move'); };
 document.querySelectorAll('.scolor').forEach(function (b) {
   b.onclick = function () { setColor(b.getAttribute('data-color')); }; });
-document.getElementById('sundo').onclick = function () { S.strokes.pop(); saveScratch(); drawScratch(); };
+document.getElementById('sundo').onclick = function () { var _su = S.strokes.pop(); slog('undo', 'scratch', null, _su, 'total=' + S.strokes.length); saveScratch(); drawScratch(); };
 document.getElementById('shome').onclick = function () { S.view = { s: 1, tx: 0, ty: 0 }; saveScratch(); drawScratch(); };
 document.getElementById('sclose').onclick = closeScratch;
 document.getElementById('sclear').onclick = function () {
   var b = this, now = Date.now();
-  if (now - S.clearArm < 2500) { S.strokes = []; S.clearArm = 0;
+  if (now - S.clearArm < 2500) { slog('delete-all', 'scratch', null, null, 'reason=clear-button count=' + S.strokes.length); S.strokes = []; S.clearArm = 0;
     b.className = 'stool'; b.textContent = '🗑'; saveScratch(); drawScratch(); }
   else { S.clearArm = now; b.className = 'stool danger'; b.textContent = I18N[LANG].clearAsk;
     setTimeout(function () { if (Date.now() - S.clearArm >= 2500) { b.className = 'stool'; b.textContent = '🗑'; } }, 2600); }
@@ -1061,6 +1090,7 @@ function drawScratch() {
 /* ---- 输入：统一 down/move/up，id 区分来源 ---- */
 function penBusyS() { return S.penId !== null && Date.now() - S.penAt < 15000; }
 function resetScratchInput() { /* 丢事件自愈：清指针/手势，进行中笔画保存不丢 */
+  if (S.drawing) slog('commit', 'scratch', S.penId, S.drawing, 'reason=reset-input total=' + S.strokes.length);
   S.pointers = {}; S.gesture = null; S.penId = null;
   if (S.drawing) { S.drawing = null; saveScratch(); }
 }
@@ -1083,22 +1113,24 @@ function sDown(id, x, y) {
   S.pointers[id] = { x: x, y: y, at: now };
   var ids = Object.keys(S.pointers);
   if (ids.length === 2) { /* 第二指落下：取消刚起的笔划，转双指平移/缩放 */
-    if (S.drawing) { S.strokes.pop(); S.drawing = null; }
+    if (S.drawing) { slog('delete', 'scratch', id, S.drawing, 'reason=second-pointer-gesture'); S.strokes.pop(); S.drawing = null; }
     var a = S.pointers[ids[0]], b = S.pointers[ids[1]];
     S.gesture = { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
                   d: Math.hypot(a.x - b.x, a.y - b.y), view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } };
     drawScratch(); return;
   }
-  if (ids.length > 2 || S.gesture) return;
-  if (S.mode === 'move') { S.gesture = { pan: true, mx: x, my: y,
+  if (ids.length > 2 || S.gesture) { slog('reject', 'scratch', id, null, 'reason=' + (S.gesture ? 'gesturing' : 'too-many-pointers') + ' pointers=' + ids.length + ' mode=' + S.mode); return; }
+  if (S.mode === 'move') { slog('reject', 'scratch', id, null, 'reason=move-mode-pan'); S.gesture = { pan: true, mx: x, my: y,
     view: { s: S.view.s, tx: S.view.tx, ty: S.view.ty } }; return; }
   var w = toWorld(x, y);
   S.drawing = { color: S.color, erase: S.mode === 'eraser',
                 width: (S.mode === 'eraser' ? 36 : 3.2) / S.view.s, pts: [[+w[0].toFixed(1), +w[1].toFixed(1)]] };
-  S.strokes.push(S.drawing); drawScratch();
+  S.strokes.push(S.drawing);
+  slog('accept', 'scratch', id, S.drawing, 'erase=' + S.drawing.erase + ' mode=' + S.mode + ' total=' + S.strokes.length);
+  drawScratch();
 }
 function sMove(id, x, y) {
-  if (!S.pointers[id]) return;
+  if (!S.pointers[id]) { slogMove('scratch', id, 'untracked-pointer'); return; }
   S.pointers[id] = { x: x, y: y, at: Date.now() };
   if (S.gesture && S.gesture.pan) {
     S.view.tx = S.gesture.view.tx + (x - S.gesture.mx);
@@ -1120,20 +1152,24 @@ function sMove(id, x, y) {
     var w = toWorld(x, y), last = S.drawing.pts[S.drawing.pts.length - 1];
     if (Math.hypot(w[0] - last[0], w[1] - last[1]) * S.view.s >= 1.2) {
       S.drawing.pts.push([+w[0].toFixed(1), +w[1].toFixed(1)]); drawScratch(); }
-  }
+  } else slogMove('scratch', id, 'no-active-stroke mode=' + S.mode);
 }
 function sUp(id) {
+  var tracked = !!S.pointers[id];
   delete S.pointers[id];
   if (Object.keys(S.pointers).length === 0) {
-    if (S.drawing) { S.drawing = null; saveScratch(); }
+    if (S.drawing) { var _sd = S.drawing; S.drawing = null; saveScratch();
+      slog('commit', 'scratch', id, _sd, 'reason=pointer-end total=' + S.strokes.length); }
+    else if (tracked || S.gesture) slog('reject', 'scratch', id, null, 'reason=' + (tracked ? 'end-no-drawing' : 'end-untracked-pointer') + ' gesture=' + !!S.gesture + ' mode=' + S.mode);
     if (S.gesture) { S.gesture = null; saveScratch(); }
-  } else if (S.gesture && !S.gesture.pan) { S.gesture = null; saveScratch(); }
+  } else if (S.gesture && !S.gesture.pan) { slog('reject', 'scratch', id, null, 'reason=end-gesture pointers=' + Object.keys(S.pointers).length); S.gesture = null; saveScratch(); }
+  else slog('reject', 'scratch', id, null, 'reason=end-pointers-remain pointers=' + Object.keys(S.pointers).length + ' drawing=' + !!S.drawing);
 }
 /* 手指：原生 TouchEvents */
 ['touchstart', 'touchmove'].forEach(function (type) {
   inkCv.addEventListener(type, function (e) {
     e.preventDefault();
-    if (penBusyS() || Date.now() < S.penUntil) return; /* 笔在写/刚抬笔：手指=手掌，忽略 */
+    if (penBusyS() || Date.now() < S.penUntil) { if (type === 'touchstart') for (var j = 0; j < e.changedTouches.length; j++) slog('reject', 'scratch', 't' + e.changedTouches[j].identifier, null, 'reason=palm-touch-window'); return; } /* 笔在写/刚抬笔：手指=手掌，忽略 */
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i];
       if (type === 'touchstart') sDown('t' + t.identifier, t.clientX, t.clientY);
       else sMove('t' + t.identifier, t.clientX, t.clientY); }
@@ -1147,12 +1183,12 @@ function sUp(id) {
 });
 /* Apple Pencil / 鼠标：PointerEvents（忽略 touch 型，避免与上面重复） */
 inkCv.addEventListener('pointerdown', function (e) {
-  if (e.pointerType === 'touch') return;
+  if (e.pointerType === 'touch') { slog('reject', 'scratch', 'p' + e.pointerId, null, 'reason=touch-pointer-route'); return; }
   e.preventDefault();
   if (e.pointerType === 'pen') { S.penId = 'p' + e.pointerId; S.penAt = Date.now();
     /* 手掌先落：先删掉手掌笔划再清指针（旧代码先 sUp 把手掌线保存了）；
        一支 Pencil 不可能有两个活跃指针，旧指针全是残留，一并清 */
-    if (S.drawing) { S.strokes.pop(); S.drawing = null; }
+    if (S.drawing) { slog('delete', 'scratch', 'p' + e.pointerId, S.drawing, 'reason=pen-takeover-delete-in-progress'); S.strokes.pop(); S.drawing = null; }
     S.pointers = {}; S.gesture = null; }
   try { inkCv.setPointerCapture(e.pointerId); } catch (err) {}
   sDown('p' + e.pointerId, e.clientX, e.clientY);
@@ -1304,7 +1340,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='formulas.html', VERSION='2026.12.18-0827-logonly', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='formulas.html', VERSION='2026.12.18-0856-strokelog', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
@@ -1316,6 +1352,19 @@ render();
     if(buf.length>MAX) buf.splice(0, buf.length-MAX);
     save();
   }catch(e){} }
+  /* Stroke-level diagnostic (log only): seq/age live in a WeakMap keyed by
+     the stroke object, never on the stroke itself, so saved data and app
+     behaviour are unchanged. No coordinates or handwriting content. */
+  var strokeSeq=0, strokeMeta=(typeof WeakMap!=='undefined')?new WeakMap():null;
+  window.__mtlStrokeInfo=function(st){
+    if(!st||!strokeMeta) return {seq:'-',ageMs:'-',fresh:1};
+    var m=strokeMeta.get(st);
+    if(!m){ m={seq:++strokeSeq,at:Date.now()}; strokeMeta.set(st,m);
+      return {seq:m.seq,ageMs:0,fresh:1}; }
+    return {seq:m.seq,ageMs:Date.now()-m.at,fresh:0};
+  };
+  window.__mtlStrokeLog=function(action,detail){
+    log('STROKE '+action+(detail?' '+detail:'')); };
   try{ var prev=JSON.parse(sessionStorage.getItem(KEY)||'[]');
     if(prev && prev.length){ buf=prev.slice(-MAX); log('--- page reload, previous log restored ('+prev.length+' entries) ---'); }
   }catch(e){}
@@ -1443,8 +1492,8 @@ render();
   var panel=document.createElement('div'); panel.id='mtlDbg';
   var en=lang()==='en';
   panel.innerHTML='<div id="mtlDbgBox"><h3>'+(en?'🐞 Debug log':'🐞 调试日志')+' · '+PAGE+' v'+VERSION+'</h3>'+
-    '<p>'+(en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, mode and fullscreen changes, and errors. No handwriting content.'
-             :'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、模式和全屏变化、报错，不含书写内容。')+'</p>'+
+    '<p>'+(en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, stroke accept/reject/commit counts, mode and fullscreen changes, and errors. No handwriting content.'
+             :'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、笔画接受/拒绝/提交计数、模式和全屏变化、报错，不含书写内容。')+'</p>'+
     '<textarea id="mtlDbgText" readonly></textarea>'+
     '<div id="mtlDbgBtns"><button id="mtlDbgCopy" class="primary">'+(en?'📋 Copy log':'📋 复制日志')+'</button>'+
     '<button id="mtlDbgDl">'+(en?'⬇ Download':'⬇ 下载')+'</button>'+
@@ -1455,7 +1504,7 @@ render();
   function localize(){ en=lang()==='en';
     ver.title=en?'Tap 3 times for debug log':'连点 3 次打开调试日志';
     panel.querySelector('h3').textContent=(en?'🐞 Debug log':'🐞 调试日志')+' · '+PAGE+' v'+VERSION;
-    panel.querySelector('p').textContent=en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, mode and fullscreen changes, and errors. No handwriting content.':'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、模式和全屏变化、报错，不含书写内容。';
+    panel.querySelector('p').textContent=en?'If something goes wrong, copy this log and send it over — no need to describe the problem. It only records taps, pen/finger events, stroke accept/reject/commit counts, mode and fullscreen changes, and errors. No handwriting content.':'出问题时把这份日志复制发过来就行，不用描述问题。只记录点按、笔/手指事件、笔画接受/拒绝/提交计数、模式和全屏变化、报错，不含书写内容。';
     panel.querySelector('#mtlDbgCopy').textContent=en?'📋 Copy log':'📋 复制日志';
     panel.querySelector('#mtlDbgDl').textContent=en?'⬇ Download':'⬇ 下载';
     panel.querySelector('#mtlDbgClear').textContent=en?'Clear':'清空';
