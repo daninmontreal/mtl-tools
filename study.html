@@ -448,9 +448,30 @@ function withPress(pt, p) { if (p != null) pt.push(Math.round(p * 100) / 100); r
    penActive 存时间戳并过期清理 + 全局 pointerup/cancel 兜底：Safari 上
    setPointerCapture 偶尔失效、抬笔事件落到别处时，不会把 penActive 卡死
    导致之后所有手指触摸被永久忽略 */
-var penActive = {}, lastPenAt = -1e9;
+var penActive = {}, lastPenAt = -1e9, lastPenX = -9999, lastPenY = -9999;
+var ignoredTouchIds = {}; // 已判手掌的触点 id，抬起前全程忽略，滚动/移位不复活
 function penSeen(e) {
-  if (e.pointerType === 'pen') { penActive[e.pointerId] = performance.now(); lastPenAt = performance.now(); }
+  if (e.pointerType === 'pen') { penActive[e.pointerId] = performance.now(); lastPenAt = performance.now();
+    if (e.clientX != null) { lastPenX = e.clientX; lastPenY = e.clientY; } }
+}
+/* 手掌样触点（2026-12-18 加强：手掌压屏写、抬笔间隙手掌滚动产生新触点，
+   旧 800ms 窗口过后新触点会起手指笔划/平移页面，下一笔像写不上）。
+   分层：pen 落笔中/抬笔 1.2s 内一切 touch 都忽略；抬笔 6s 内只有
+   手掌样（接触面大 / 贴左右下边缘 / 三点以上）忽略，正常手指照常写；
+   接触面极大（手指不可能）任何时候都忽略，手掌先落也挡。
+   接触面只作弱信号且只在 pen 会话窗口内用，纯手指用户不受影响。
+   日志实证：手掌触点多在右边缘 x=783..809（屏宽 810） */
+function palmLikeTouch(x, y, rx, ry) {
+  rx = rx || 0; ry = ry || 0;
+  var maxr = Math.max(rx, ry), area = rx * ry;
+  if (maxr >= 42 || area >= 1400) return true; // 极大接触面：任何时候
+  if (performance.now() - lastPenAt >= 6000) return false; // 窗口外只认极大
+  var edge = Math.min(x, innerWidth - x, innerHeight - y); // 左右/下边缘（掌根）
+  if (maxr >= 30 || area >= 750) return true;
+  if (edge <= 26 && maxr >= 16) return true;
+  if (edge <= 40 && area >= 450) return true;
+  if (!maxr && edge <= 20) return true; // Safari 没给接触面时贴边兜底
+  return false;
 }
 function penGone(e) {
   if (e && e.pointerType === 'pen') { delete penActive[e.pointerId]; lastPenAt = performance.now(); }
@@ -464,7 +485,8 @@ function penBusy() { // 有 pen 正落笔（15 秒无 move 的残留记录视为
 }
 function isPalmTouch(e) {
   if (e.pointerType !== 'touch') return false;
-  return penBusy() || performance.now() - lastPenAt < 800;
+  if (penBusy() || performance.now() - lastPenAt < 1200) return true;
+  return palmLikeTouch(e.clientX, e.clientY, e.radiusX, e.radiusY);
 }
 /* iPad Safari 手指完全无反应（笔/鼠标正常、只有手指在屏、非移动模式）：
    touch 的 PointerEvents 在 Safari 上可能被整条吞掉——旧代码在
@@ -488,15 +510,21 @@ function isTouchPointer(e) { return e.pointerType === 'touch' && !e.synthetic; }
 function synthTouch(t) {
   return { clientX: t.clientX, clientY: t.clientY, pointerId: 'fb' + t.identifier,
            pointerType: 'touch', button: 0, pressure: 0, target: t.target,
+           radiusX: t.radiusX || 0, radiusY: t.radiusY || 0, force: t.force || 0,
            synthetic: true, preventDefault: function () {} };
 }
 function attachTouch(el, surface, downFn, moveFn, upFn) {
   el.addEventListener('touchstart', function (e) {
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
-      var t = e.changedTouches[i];
-      if (penBusy() || performance.now() - lastPenAt < 800) continue; // 手掌
-      touchIds[surface]['fb' + t.identifier] = performance.now();
+      var t = e.changedTouches[i], id = 'fb' + t.identifier;
+      if (ignoredTouchIds[id]) continue;
+      if (penBusy() || performance.now() - lastPenAt < 1200 ||
+          (e.touches.length >= 3 && performance.now() - lastPenAt < 6000) ||
+          palmLikeTouch(t.clientX, t.clientY, t.radiusX, t.radiusY)) {
+        ignoredTouchIds[id] = performance.now(); continue; // 手掌：全程追踪忽略
+      }
+      touchIds[surface][id] = performance.now();
       downFn(synthTouch(t));
     }
   }, { passive: false });
@@ -504,6 +532,7 @@ function attachTouch(el, surface, downFn, moveFn, upFn) {
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
+      if (ignoredTouchIds['fb' + t.identifier]) continue; // 手掌滚动不派发
       if (touchIds[surface]['fb' + t.identifier]) {
         touchIds[surface]['fb' + t.identifier] = performance.now();
         moveFn(synthTouch(t));
@@ -514,6 +543,7 @@ function attachTouch(el, surface, downFn, moveFn, upFn) {
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i], id = 'fb' + t.identifier;
+      if (ignoredTouchIds[id]) { delete ignoredTouchIds[id]; continue; }
       if (touchIds[surface][id]) { delete touchIds[surface][id]; upFn(synthTouch(t)); }
     }
   }
@@ -537,10 +567,17 @@ window.addEventListener('pointercancel', function (e) {
   if (typeof cropSelPtr !== 'undefined' && cropSelPtr && cropSelPtr.id === e.pointerId && typeof cropSelEnd === 'function') cropSelEnd(e);
 }, true);
 window.addEventListener('blur', function () { penActive = {}; });
+window.addEventListener('pointermove', function (e) { /* Pencil 悬停=正要写，手掌触点按手掌处理 */
+  if (e.pointerType === 'pen' && !e.buttons) { lastPenAt = performance.now(); lastPenX = e.clientX; lastPenY = e.clientY; }
+}, true);
 /* 手掌先落、pen 后到：取消并删除进行中的 touch 笔画、干净结束 touch 手势，
    pen 接管。PDF/白板两侧都清（手掌压在另一侧也算）；被清掉的 touch
    之后 move/up 都因未跟踪被忽略，不会干扰 pen */
 function cancelTouchWork() {
+  Object.keys(touchIds).forEach(function (s) {
+    Object.keys(touchIds[s]).forEach(function (id) { ignoredTouchIds[id] = performance.now(); });
+    touchIds[s] = {};
+  });
   var had = false;
   if (typeof pointers !== 'undefined') Object.keys(pointers).forEach(function (k) {
     if (pointers[k].t === 'touch') { delete pointers[k]; had = true; }
@@ -587,7 +624,7 @@ function cancelTouchWork() {
    另有巡检：指针 30 秒无 move/up 视为残留清掉，手势标志与指针表不一致
    （gesturing 却不足 2 个指针）直接复位 */
 function resetInputState() {
-  penActive = {}; touchIds.stage = {}; touchIds.board = {}; touchIds.crop = {}; touchIds.cropSel = {};
+  penActive = {}; ignoredTouchIds = {}; touchIds.stage = {}; touchIds.board = {}; touchIds.crop = {}; touchIds.cropSel = {};
   if (typeof pointers !== 'undefined') pointers = {};
   gesturing = false; gMid = null; gIntent = null; moveLast = null;
   if (drawing) { drawing = false; curStroke = null; drawPage = null; drawRect = null; curPress = null; saveStrokes(); }
@@ -2682,7 +2719,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.16-1814', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.18-0730', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
@@ -2733,7 +2770,11 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
   },{capture:true,passive:true});
   ['touchstart','touchend','touchcancel'].forEach(function(type){
     document.addEventListener(type,function(e){
-      log(type+' touches='+e.touches.length+' changed='+e.changedTouches.length+' tgt='+targetDesc(e.target));
+      var ct=[]; for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
+        ct.push(Math.round(t.clientX)+','+Math.round(t.clientY)+' r='+
+          Math.round(t.radiusX||0)+'x'+Math.round(t.radiusY||0));}
+      log(type+' touches='+e.touches.length+' changed='+e.changedTouches.length+
+          ' ['+ct.join(' ')+'] tgt='+targetDesc(e.target));
     },{capture:true,passive:true});
   });
   document.addEventListener('click',function(e){
