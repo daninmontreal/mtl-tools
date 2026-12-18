@@ -152,7 +152,7 @@ var TYPES=['Auto','Home','Condo','Home-Rented','Tenant'];
 var STR={
 zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传。进度只保存在这台设备的浏览器里（方便下次续做），不发送到任何服务器；做完可点「清除保存的进度」。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',resume:'📌 有上次没做完的进度，已自动恢复。可以接着做，或清除重来。',clearSaved:'🗑 清除保存的进度',fillDown:'沿用上一行姓名（可改）',posPct:'进度',
 s1t:'1 · 导入乱表格',s1d:'支持 .xlsx / .xls / .csv，列顺序、表头怎么写都没关系。工具自动认出客户姓名，其余字段逐行点选指定。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例乱表试一下（虚构客户）',
-sheetLab:'选择要处理的工作表（默认第一个）',startRowLab:'数据从第几行开始（表头/标题行跳过）',nameColLab:'客户姓名在哪一列',nameAuto:'自动识别',cfgNote:'改起始行或姓名列会重新读取，未导出的修改会丢失。姓名只在客户第一行、后面空着的，会自动沿用上一行姓名（可改）。',
+sheetLab:'选择要处理的工作表（默认第一个）',startRowLab:'数据从第几行开始（表头/标题行跳过）',nameColLab:'客户姓名在哪一列',nameAuto:'自动识别',cfgNote:'改起始行或姓名列会重新读取，未导出的修改会丢失。指定了姓名列时，该列有内容就按原文当客户姓名（不做规则匹配）；姓名只在客户第一行、后面空着的，会自动沿用上一行姓名（可改）。',
 s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。',
 leftTitle:'标准字段（英文表头）',rightTitle:'这一行的原始数据（点选赋值）',
 prev:'‹ 上一行',next:'下一行 ›',skip:'⏭ 跳过这行',unskip:'↩ 取消跳过',add:'＋ 加一行',doneNext:'✅ 完成这行，下一行',
@@ -165,7 +165,7 @@ badDate:'这个格子认不出日期，请换一个格子或在左边直接选�
 emptyCell:'（空）',overview:'全部行总览（点一行跳过去）',statusDone:'✅ 完整',statusPart:'◐ 未完整',statusSkip:'⏭ 已跳过',srcRow:'原行'},
 en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded. Progress is saved only in this device’s browser so you can resume; clear it when done. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',resume:'📌 Unfinished progress restored — continue where you left off, or clear it.',clearSaved:'🗑 Clear saved progress',fillDown:'Carried from previous row (editable)',posPct:'Progress',
 s1t:'1 · Import messy spreadsheet',s1d:'.xlsx / .xls / .csv, any column order or headers. Client name is detected automatically; assign the other fields row by row.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try a messy sample (fictional clients)',
-sheetLab:'Worksheet to process (default: first)',startRowLab:'Data starts at row (headers above are skipped)',nameColLab:'Client name column',nameAuto:'Auto-detect',cfgNote:'Changing start row or name column reloads the sheet and discards unexported edits. Blank name rows carry the previous client name (editable).',
+sheetLab:'Worksheet to process (default: first)',startRowLab:'Data starts at row (headers above are skipped)',nameColLab:'Client name column',nameAuto:'Auto-detect',cfgNote:'Changing start row or name column reloads the sheet and discards unexported edits. When a name column is specified, any non-empty cell there is used as the client name exactly as written; blank name rows carry the previous client name (editable).',
 s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically.',
 leftTitle:'STANDARD FIELDS',rightTitle:'RAW ROW DATA (TAP TO ASSIGN)',
 prev:'‹ Prev',next:'Next ›',skip:'⏭ Skip row',unskip:'↩ Unskip',add:'＋ Add row',doneNext:'✅ Done, next row',
@@ -265,7 +265,9 @@ function nameScore(v){
   return -1;
 }
 function detectName(raw,nameCol){
-  if(nameCol!=null&&nameCol>=0&&nameScore(raw[nameCol])>0)
+  /* a user-specified name column is authoritative: any non-empty cell is
+     the client name exactly as written, no scoring/rejection */
+  if(nameCol!=null&&nameCol>=0&&cellText(raw[nameCol])!=='')
     return{col:nameCol,value:cellText(raw[nameCol])};
   var best=-1,bestScore=0;
   raw.forEach(function(v,i){var sc=nameScore(v);if(sc>bestScore){bestScore=sc;best=i}});
@@ -294,14 +296,21 @@ function buildRecords(){
     if(o.value!=='auto')o.textContent=colLabel(+o.value);
   });
   var dataRows=AOA.slice(start).filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
-  var nameCol=$('nameColSel').value==='auto'||$('nameColSel').value==='' ? detectNameColumn(dataRows) : +$('nameColSel').value;
+  var nameColSpecified=!($('nameColSel').value==='auto'||$('nameColSel').value==='');
+  var nameCol=nameColSpecified ? +$('nameColSel').value : detectNameColumn(dataRows);
   RECORDS=[];
   for(var r=start;r<AOA.length;r++){
     var raw=AOA[r];
     if(!raw.some(function(c){return c!==''&&c!=null}))continue;
     var rec={raw:raw,fields:blankFields(),src:{},skipped:false,srcRow:r+1};
     var nm=null;
-    if(nameCol>=0&&nameScore(raw[nameCol])>0)nm={col:nameCol,value:cellText(raw[nameCol])};
+    if(nameColSpecified){
+      /* specified column: literal content wins, whatever it looks like
+         (company number, slash, digits...); only a blank cell carries
+         the previous row's name */
+      if(cellText(raw[nameCol])!=='')nm={col:nameCol,value:cellText(raw[nameCol])};
+    }
+    else if(nameCol>=0&&nameScore(raw[nameCol])>0)nm={col:nameCol,value:cellText(raw[nameCol])};
     else if(nameCol<0)nm=detectName(raw,nameCol);
     if(nm){rec.fields.clientName=nm.value;rec.src.clientName=nm.col}
     else if(RECORDS.length&&RECORDS[RECORDS.length-1].fields.clientName){
