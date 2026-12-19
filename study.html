@@ -1031,17 +1031,30 @@ function ptrList() { return Object.keys(pointers).map(function (k) { return poin
 /* 双指意图锁定（平移优先）：中点移动 >16px -> 纯平移（缩放冻结）；
    中点基本不动且指距变化 >9% -> 捏合。未判定前只平移不缩放。g={m0,d0,lock} */
 function gestureIntent(g, mid, dist) {
-  if (g.lock) return g.lock;
   var ratioDev = Math.abs(dist / g.d0 - 1);
   var panMove = Math.hypot(mid.x - g.m0.x, mid.y - g.m0.y);
-  /* 平移优先：中点已移动 >16px 说明在滚动，落指时指距自然张合（可达 8%）
-     不能误判捏合——否则页面先放大再随指距恢复缩回去，就是「跳一下」。
-     真捏合时中点基本不动、指距变化很快超过 9%；指距变化 >15% 无条件捏合 */
-  if (ratioDev > 0.15) g.lock = 'pinch';
+  if (g.lock === 'pinch') return g.lock;
+  if (g.lock === 'pan') {
+    /* 平移锁不是终身的：2026-12-18 日志里多次双指指距变化 +47%~+120% /
+       -26%~-70% 仍毫无缩放——中点先移过 16px 锁成平移后，再大的捏合
+       也被永久忽略。指距变化超过 18%（远超滚动时自然张合的 ~8%）
+       说明确实在捏合，升级为 pinch */
+    if (ratioDev > 0.18) { g.lock = 'pinch'; gestureLog(g, ratioDev, panMove); }
+    return g.lock;
+  }
+  /* 平移优先但指距优先判定：滚动时落指指距自然张合可达 8%，
+     超过 9% 就是捏合——不能先看中点移动，否则一指锚定、一指移动的
+     捏合中点必然跟着移 >16px，永远锁成平移（同上日志） */
+  if (ratioDev > 0.09) g.lock = 'pinch';
   else if (panMove > 16) g.lock = 'pan';
-  else if (ratioDev > 0.09) g.lock = 'pinch';
   else if (panMove > 12 && ratioDev < 0.04) g.lock = 'pan';
+  if (g.lock) gestureLog(g, ratioDev, panMove);
   return g.lock;
+}
+function gestureLog(g, ratioDev, panMove) { // 意图判定/升级记日志，下次日志能直接看到缩放为何不响应
+  if (window.__mtlDebug) window.__mtlDebug.log('GESTURE intent=' + g.lock +
+    ' ratioDev=' + ratioDev.toFixed(3) + ' panMove=' + Math.round(panMove) +
+    ' d0=' + Math.round(g.d0));
 }
 /* 缩放平滑：±1.5% 死区内不动，超出则低通逼近目标，滤掉指距噪声 */
 function smoothScale(cur, target) {
@@ -2737,7 +2750,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.18-0856-strokelog', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.18-1925-pinchfix', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
