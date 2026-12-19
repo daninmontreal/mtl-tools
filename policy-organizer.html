@@ -69,7 +69,7 @@ th{background:rgba(45,212,191,.16);position:sticky;top:0}
     <p class="step" id="s1t"></p><p class="hint" id="s1d"></p>
     <div class="drop" id="drop"><div class="big">📥</div><div class="t" id="dropT"></div><div class="d" id="dropD"></div></div>
     <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
-    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button><a class="btn ghost" href="policy-formatter.html?v=20261218-1220" id="fmtBtn"></a></div>
+    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button><a class="btn ghost" href="policy-formatter.html?v=20261218-2135" id="fmtBtn"></a></div>
     <div id="fileInfo" class="note"></div>
     <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
     <div id="err" class="err"></div>
@@ -122,7 +122,7 @@ meaningLab:'这列日期是？',eff:'生效日期（+期限=续保日）',ren:'�
 colsLab:'新表格保留哪些列（勾选）',all:'全选',none:'全不选',addRen:'在新表格里加一列「续保日期」',
 s3t:'3 · 生成',s3d:'新 Excel 按续保月份分 tab 页（2027-01、2027-02…），月内按续保日排序。日历 .ics 每份保单一个续保事件，带提前提醒。',
 xlsxBtn:'⬇ 生成按月 Excel',icsBtn:'⬇ 生成日历 .ics（导入手机）',icsNote:'手机导入：把 .ics 发到手机（邮件/微信文件/AirDrop），点开选择添加到日历即可。提醒在续保日当天 9:00 的事件上，提前设定天数弹出。',
-rows:'行数据',valid:'可识别日期',months:'个月份',bad:'行日期无法识别',badNote:'无法识别日期的行会放进 Excel 的「未识别日期」页，不进日历。请检查日期列选对没有。',
+rows:'行数据',valid:'可识别日期',months:'个月份',bad:'行日期无法识别',badNote:'无法识别日期的行（含格式化工具的 skip 占位行）会放进 Excel 的「未识别日期」页，不进日历、不计入统计，补好日期后重新导入即可。',placeholder:'行 skip 占位（待手动补）',
 noColsErr:'至少勾选一列。',noValid:'没有可识别的日期，请检查日期列。',fileErr:'读不了这个文件，请确认是 Excel/CSV 且第一行是表头。',libErr:'表格库加载失败（需联网加载一次），请检查网络后刷新。',
 loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 公寓 / 出租房 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',condo:'🏢 公寓',homeRented:'🏘️ 出租房',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',condoCount:'公寓数',condoAmt:'公寓金额',homeRentedCount:'出租房数',homeRentedAmt:'出租房金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
 en:{back:'‹ Back',title:'🗂️ Policy Renewals',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored. Refreshing clears it. Keep the exported Excel / calendar files safe.',
@@ -132,7 +132,7 @@ meaningLab:'This date column is…',eff:'Effective date (+term = renewal)',ren:'
 colsLab:'Columns to keep in the new file',all:'Select all',none:'Select none',addRen:'Add a “Renewal date” column',
 s3t:'3 · Generate',s3d:'New Excel: one tab per renewal month (2027-01, 2027-02…), sorted by renewal date. Calendar .ics: one renewal event per policy with an advance alarm.',
 xlsxBtn:'⬇ Monthly Excel',icsBtn:'⬇ Calendar .ics (phone import)',icsNote:'Phone import: send the .ics to your phone (email / AirDrop), open it and add to calendar. Events are 9:00 on renewal day with an alarm the set days before.',
-rows:'rows',valid:'valid dates',months:'months',bad:'rows with unreadable dates',badNote:'Rows with unreadable dates go to an “Unknown date” sheet and are skipped in the calendar. Check the date column.',
+rows:'rows',valid:'valid dates',months:'months',bad:'rows with unreadable dates',badNote:'Rows with unreadable dates (including formatter skip placeholders) go to an “Unknown date” sheet, are skipped in the calendar and excluded from stats; fill in the date and re-import.',placeholder:'skip placeholders (to complete)',
 noColsErr:'Select at least one column.',noValid:'No readable dates — check the date column.',fileErr:'Could not read this file. Make sure it is Excel/CSV with headers in row 1.',libErr:'Spreadsheet library failed to load (needs network once). Check connection and refresh.',
 loaded:'Loaded',preview:'Preview (first 8 rows)',renewalCol:'Renewal date',unknownSheet:'Unknown date',eventPrefix:'Policy renewal',effDate:'Effective date',renDate:'Renewal date',amountLab:'Amount column (premium, optional)',typeLab:'Policy type column (optional)',typeMapLab:'Type mapping (auto / home / condo / home-rented / other)',noneOpt:'(none)',auto:'🚗 Auto',home:'🏠 Home',condo:'🏢 Condo',homeRented:'🏘️ Home-Rented',other:'Other',summary:'Summary',month:'Renewal month',count:'Policies',totalAmt:'Total amount',autoCount:'Auto count',autoAmt:'Auto amount',homeCount:'Home count',homeAmt:'Home amount',condoCount:'Condo count',condoAmt:'Condo amount',homeRentedCount:'Home-Rented count',homeRentedAmt:'Home-Rented amount',otherCount:'Other count',otherAmt:'Other amount',totalRow:'Total'}};
 function t(k){return STR[LANG][k]}
@@ -234,7 +234,7 @@ function loadSheet(name){
   var saved=applyDefaults();
   buildTypeMap();
   $('cols').innerHTML=HEADERS.map(function(h,i){
-    var on=!saved||!saved.cols?true:saved.cols.indexOf(h)>=0;
+    var on=!saved||!saved.cols?true:(saved.cols.indexOf(h)>=0||h==='Source Row');
     return '<label class="col"><input type="checkbox" class="colChk" value="'+i+'"'+(on?' checked':'')+'><span>'+esc(h)+'</span></label>'}).join('');
   document.querySelectorAll('.colChk').forEach(function(c){c.onchange=refresh});
   $('cfgCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
@@ -374,6 +374,7 @@ function refresh(){
   if(!ROWS.length)return;
   var g=grouped(),valid=ROWS.length-g.bad.length;
   $('stats').innerHTML='<span class="stat"><b>'+ROWS.length+'</b> '+t('rows')+'</span><span class="stat"><b>'+valid+'</b> '+t('valid')+'</span><span class="stat"><b>'+g.keys.length+'</b> '+t('months')+'</span>'+(g.bad.length?'<span class="stat" style="border-color:rgba(252,211,77,.6)"><b>'+g.bad.length+'</b> '+t('bad')+'</span>':'');
+  var ph=ROWS.filter(function(r){return r.some(function(c){return /^\[TODO skipped src row /.test(String(c||''))})}).length;if(ph)$('stats').innerHTML+='<span class="stat" style="border-color:rgba(252,211,77,.6)"><b>'+ph+'</b> '+t('placeholder')+'</span>';
   $('warn').textContent=g.bad.length?t('badNote'):'';
   if(+$('amountCol').value>=0){var all=[];g.keys.forEach(function(k){all=all.concat(g.map[k])});var st0=monthStats(all);
     $('stats').innerHTML+='<span class="stat">💰 <b>'+money(st0.total).toLocaleString()+'</b></span><span class="stat">'+t('auto')+' <b>'+st0.auto.count+'</b> · '+money(st0.auto.total).toLocaleString()+'</span><span class="stat">'+t('home')+' <b>'+st0.home.count+'</b> · '+money(st0.home.total).toLocaleString()+'</span><span class="stat">'+t('condo')+' <b>'+st0.condo.count+'</b> · '+money(st0.condo.total).toLocaleString()+'</span><span class="stat">'+t('homeRented')+' <b>'+st0.homeRented.count+'</b> · '+money(st0.homeRented.total).toLocaleString()+'</span>';}
