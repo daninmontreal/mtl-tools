@@ -136,7 +136,7 @@ tbody tr.skip{opacity:.45}
     </div>
     <div class="note" id="exportNote"></div>
   </div>
-  <div class="ver">v2026.12.18-2350 · Tesla类别+日期</div>
+  <div class="ver">v2026.12.18-2357 · AUTO COM类别+日期</div>
   <div id="testOut" class="hidden"></div>
 </div>
 <script>
@@ -155,7 +155,7 @@ var STR={
 zh:{back:'‹ 返回续保整理',title:'🧹 保单表格格式化',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传。进度只保存在这台设备的浏览器里（方便下次续做），不发送到任何服务器；做完可点「清除保存的进度」。把乱表格逐行整理成标准表头，再导入「保单续保整理」按月分表 + 日历提醒。',resume:'📌 有上次没做完的进度，已自动恢复。可以接着做，或清除重来。',clearSaved:'🗑 清除保存的进度',fillDown:'沿用上一行姓名（可改）',posPct:'进度',
 s1t:'1 · 导入乱表格',s1d:'支持 .xlsx / .xls / .csv，列顺序、表头怎么写都没关系。工具自动认出客户姓名，其余字段逐行点选指定。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例乱表试一下（虚构客户）',
 sheetLab:'选择要处理的工作表（默认第一个）',startRowLab:'数据从第几行开始（表头/标题行跳过）',nameColLab:'客户姓名在哪一列',nameAuto:'自动识别',cfgNote:'改起始行或姓名列会重新读取，未导出的修改会丢失。指定了姓名列时，该列有内容就按原文当客户姓名（不做规则匹配）；姓名只在客户第一行、后面空着的，会自动沿用上一行姓名（可改）。',
-s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。像 auto0823、auto add 0623、home0125、home rental 1208、Tesla1218（车品牌算车险）、home20270402 这种类别+日期写在一格的，点一次类别和生效日期一起填（四位数字是今年的月日）。',
+s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始数据。先点左边的字段（高亮），再点右边对应的格子，就填进去了；也可以直接在左边打字改。填完自动跳到下一个空字段。像 auto0823、auto add 0623、home0125、home rental 1208、Tesla1218（车品牌算车险）、AUTO COM 1230（COM=商业车险，仍算 Auto）、home20270402 这种类别+日期写在一格的，点一次类别和生效日期一起填（四位数字是今年的月日）。',
 leftTitle:'标准字段（英文表头）',rightTitle:'这一行的原始数据（点选赋值）',
 prev:'‹ 上一行',next:'下一行 ›',skip:'⏭ 跳过这行',unskip:'↩ 取消跳过',add:'＋ 加一行',doneNext:'✅ 完成这行，下一行',
 row:'第',ofRow:'行 / 共',rowsUnit:'行',complete:'行已完整',skipped:'行已跳过',autoName:'姓名已自动认出，其余请点选',srcCol:'来自',
@@ -168,7 +168,7 @@ emptyCell:'（空）',overview:'全部行总览（点一行跳过去）',statusD
 en:{back:'‹ Back to organizer',title:'🧹 Policy Formatter',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded. Progress is saved only in this device’s browser so you can resume; clear it when done. Turn a messy sheet into standard headers row by row, then import it into the Policy Renewal Organizer.',resume:'📌 Unfinished progress restored — continue where you left off, or clear it.',clearSaved:'🗑 Clear saved progress',fillDown:'Carried from previous row (editable)',posPct:'Progress',
 s1t:'1 · Import messy spreadsheet',s1d:'.xlsx / .xls / .csv, any column order or headers. Client name is detected automatically; assign the other fields row by row.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try a messy sample (fictional clients)',
 sheetLab:'Worksheet to process (default: first)',startRowLab:'Data starts at row (headers above are skipped)',nameColLab:'Client name column',nameAuto:'Auto-detect',cfgNote:'Changing start row or name column reloads the sheet and discards unexported edits. When a name column is specified, any non-empty cell there is used as the client name exactly as written; blank name rows carry the previous client name (editable).',
-s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically. A combined cell like auto0823, auto add 0623, home0125, home rental 1208, Tesla1218 (car brand = Auto) or home20270402 fills both type and effective date in one tap (4 digits = month/day this year).',
+s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw data on the right. Tap a field (highlighted), then tap the matching raw cell to fill it; or type on the left. It advances to the next empty field automatically. A combined cell like auto0823, auto add 0623, home0125, home rental 1208, Tesla1218 (car brand = Auto), AUTO COM 1230 (COM = commercial, still Auto) or home20270402 fills both type and effective date in one tap (4 digits = month/day this year).',
 leftTitle:'STANDARD FIELDS',rightTitle:'RAW ROW DATA (TAP TO ASSIGN)',
 prev:'‹ Prev',next:'Next ›',skip:'⏭ Skip row',unskip:'↩ Unskip',add:'＋ Add row',doneNext:'✅ Done, next row',
 row:'Row',ofRow:'of',rowsUnit:'',complete:'complete',skipped:'skipped',autoName:'Name auto-detected; assign the rest',srcCol:'from',
@@ -204,13 +204,14 @@ function parseDate(v){
      Combined type+MMDD, e.g. "auto 0823", "auto0817", "home0125", and with
      a filler word in between/around, e.g. "auto add 0623", "home add 0125",
      "add auto 0623", "auto-add-0623", "autoadd0623",
-     "home rental 1208", "rental home 1208", "Tesla1218" (car brand): the 4 digits are
+     "home rental 1208", "rental home 1208", "Tesla1218" (car brand),
+     "AUTO COM 1230" (COM/commercial = commercial auto, still Auto): the 4 digits are
      month+day in the current year. Restricted to a type word (plus optional
      add/new/renew/effective filler) next to the digits so bare numbers and
      policy numbers are not dates; hyphens are only allowed when a filler
      word is present, so AUTO-1001 still does not parse. */
   var typeWord='(?:'+CAR_BRANDS+'|home[- ]?rented|home[- ]?rental|rental[- ]?home|rented[- ]?home|rental[- ]?property|出租房|landlord|rental|rented|tenant|租客|租户|condo|公寓|auto|automobile|vehicle|voiture|汽车|车险|车|home|house|habitation|房险|房屋|房)';
-  var filler='(?:add(?:ed|ing|ition|itional)?(?:[- ]?on)?|add[\'’]?l|new|renew(?:al|ed)?|effective|eff|start(?:ed)?|新增|新加|加保|续保|生效)';
+  var filler='(?:add(?:ed|ing|ition|itional)?(?:[- ]?on)?|add[\'’]?l|new|renew(?:al|ed)?|effective|eff|start(?:ed)?|com(?:m(?:ercial)?)?|commercial|新增|新加|加保|续保|生效|商业)';
   var sep='\\s*[_/ ]*\\s*',sepH='\\s*[_/\\- ]*\\s*';
   var before='(?:'+typeWord+sep+'|'+typeWord+sepH+filler+sepH+'|'+filler+sepH+typeWord+sepH+')';
   var after='(?:'+sep+typeWord+'|'+sepH+filler+sepH+typeWord+'|'+sepH+typeWord+sepH+filler+')';
@@ -582,7 +583,8 @@ $('sampleBtn').onclick=function(){
     ['','李四','$980','Intact','','AUTO-1006','auto0823','514-555-0106'],
     ['','赵六','$1,120','Aviva','','HOME-2007','home20270402','514-555-0107'],
     ['','孙七','$760','Intact','','AUTO-1008','auto add 0623','514-555-0108'],
-    ['','周八','$1,180','Desjardins','','AUTO-1009','Tesla1218','514-555-0109']];
+    ['','周八','$1,180','Desjardins','','AUTO-1009','Tesla1218','514-555-0109'],
+    ['','吴九','$2,340','Intact','','AUTO-1010','AUTO COM 1230','514-555-0110']];
   WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
   FILENAME='sample-messy-policies';$('sheetWrap').classList.add('hidden');
   $('fileInfo').textContent=t('loaded')+': sample';
