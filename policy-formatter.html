@@ -136,7 +136,7 @@ tbody tr.skip{opacity:.45}
     </div>
     <div class="note" id="exportNote"></div>
   </div>
-  <div class="ver">v2026.12.18-1220 · auto0823 类别+日期</div>
+  <div class="ver">v2026.12.18-2135 · skip占位行</div>
   <div id="testOut" class="hidden"></div>
 </div>
 <script>
@@ -159,7 +159,7 @@ s2t:'2 · 逐行指定',s2d:'左边是标准字段，右边是这一行的原始
 leftTitle:'标准字段（英文表头）',rightTitle:'这一行的原始数据（点选赋值）',
 prev:'‹ 上一行',next:'下一行 ›',skip:'⏭ 跳过这行',unskip:'↩ 取消跳过',add:'＋ 加一行',doneNext:'✅ 完成这行，下一行',
 row:'第',ofRow:'行 / 共',rowsUnit:'行',complete:'行已完整',skipped:'行已跳过',autoName:'姓名已自动认出，其余请点选',srcCol:'来自',
-s3t:'3 · 导出标准表格',s3d:'导出 Excel 表头固定为英文：Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date。跳过的行不导出；没填完整的行也会导出（空着），请留意。',
+s3t:'3 · 导出标准表格',s3d:'导出 Excel 表头固定为英文：Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date / Source Row。跳过的行导出为空占位行，客户姓名写 [TODO skipped src row 原行号]，并有 Source Row 列标明原行号，方便以后手动补；没填完整的行也会导出（空着）。',
 exportBtn:'⬇ 导出标准 Excel',toOrg:'去续保整理导入 →',exportNote:'导出后到「保单续保整理」导入这个文件，日期列、金额列、险种列都会自动认出。',
 loaded:'已读取',fileErr:'读不了这个文件，请确认是 Excel/CSV。',libErr:'表格库加载失败，请检查网络后刷新。',noRows:'没有数据行。',
 typeAuto:'🚗 车险 Auto',typeHome:'🏠 房险 Home',typeCondo:'🏢 公寓 Condo',typeHomeRented:'🏘️ 出租房 Home-Rented',typeTenant:'🔑 租客 Tenant',
@@ -172,7 +172,7 @@ s2t:'2 · Assign row by row',s2d:'Standard fields on the left, this row’s raw 
 leftTitle:'STANDARD FIELDS',rightTitle:'RAW ROW DATA (TAP TO ASSIGN)',
 prev:'‹ Prev',next:'Next ›',skip:'⏭ Skip row',unskip:'↩ Unskip',add:'＋ Add row',doneNext:'✅ Done, next row',
 row:'Row',ofRow:'of',rowsUnit:'',complete:'complete',skipped:'skipped',autoName:'Name auto-detected; assign the rest',srcCol:'from',
-s3t:'3 · Export standard spreadsheet',s3d:'Fixed English headers: Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date. Skipped rows are excluded; incomplete rows are exported with blanks.',
+s3t:'3 · Export standard spreadsheet',s3d:'Fixed English headers: Client Name / Insurance Type / Policy Number / Insurance Company / Premium Amount / Effective Date / Source Row. Skipped rows are exported as blank placeholders: Client Name shows [TODO skipped src row N] and a Source Row column gives the original row, for manual completion later; incomplete rows are exported with blanks.',
 exportBtn:'⬇ Export standard Excel',toOrg:'Open renewal organizer →',exportNote:'Then import this file in the Policy Renewal Organizer — date, amount and type columns are recognized automatically.',
 loaded:'Loaded',fileErr:'Could not read this file. Make sure it is Excel/CSV.',libErr:'Spreadsheet library failed to load. Check connection and refresh.',noRows:'No data rows.',
 typeAuto:'🚗 Auto',typeHome:'🏠 Home',typeCondo:'🏢 Condo',typeHomeRented:'🏘️ Home-Rented',typeTenant:'🔑 Tenant',
@@ -576,20 +576,21 @@ $('sampleBtn').onclick=function(){
 
 /* ---------- export ---------- */
 function exportAoa(){
-  var aoa=[FIELDS.map(function(f){return f.en})];
-  RECORDS.filter(function(r){return !r.skipped}).forEach(function(rec){
+  var aoa=[FIELDS.map(function(f){return f.en}).concat(['Source Row'])];
+  RECORDS.forEach(function(rec){
+    if(rec.skipped){aoa.push(['[TODO skipped src row '+rec.srcRow+']','','','','','',rec.srcRow]);return}
     aoa.push(FIELDS.map(function(f){
       var v=rec.fields[f.k];
       if(f.k==='premiumAmount'){var m=parseMoney(v);return m==null?v:m}
       return v;
-    }));
+    }).concat([rec.srcRow]));
   });
   return aoa;
 }
 $('exportBtn').onclick=function(){
   var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(exportAoa());
-  ws['!cols']=[{wch:20},{wch:15},{wch:17},{wch:19},{wch:16},{wch:15}];
-  ws['!autofilter']={ref:'A1:F'+exportAoa().length};
+  ws['!cols']=[{wch:28},{wch:15},{wch:17},{wch:19},{wch:16},{wch:15},{wch:12}];
+  ws['!autofilter']={ref:'A1:G'+exportAoa().length};
   ws['!freeze']={xSplit:0,ySplit:1};
   XLSX.utils.book_append_sheet(wb,ws,'Policies');
   XLSX.writeFile(wb,FILENAME+'-standardized.xlsx');
@@ -612,7 +613,7 @@ if(/[?&]sample=1/.test(location.search)){
     var combo1=RECORDS[5].fields.insuranceType+'/'+RECORDS[5].fields.effectiveDate;
     CUR=6;ACTIVE='effectiveDate';assign(6);
     var combo2=RECORDS[6].fields.insuranceType+'/'+RECORDS[6].fields.effectiveDate;
-    CUR=0;render();
+    RECORDS[1].skipped=true;CUR=0;render();
     $('testOut').textContent='TEST records='+RECORDS.length+' names='+RECORDS.map(function(r){return r.fields.clientName}).join('|')+
       ' row1='+JSON.stringify(RECORDS[0].fields)+' complete='+isComplete(RECORDS[0])+
       ' combo='+combo1+','+combo2+
