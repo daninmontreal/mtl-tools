@@ -537,20 +537,43 @@ function esc(s) { /* 先把数据里可能混入的实体还原，再统一转�
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function stripTags(s) { return s.replace(/<[^>]*>/g, ' '); }
 /* 长公式等比缩小字号塞进卡片（KaTeX 不能换行），不用横向滚动条 */
+function formulaNeed(el) {
+  /* Safari 上 overflow:hidden 时 scrollWidth 可能只报容器宽，量 KaTeX .base 的真实右边缘 */
+  var left = el.getBoundingClientRect().left, need = el.scrollWidth;
+  var kh = el.querySelector('.katex-html');
+  if (kh) {
+    var bases = kh.querySelectorAll(':scope > .base');
+    if (!bases.length) bases = kh.querySelectorAll('.base');
+    bases.forEach(function (b) {
+      var r = b.getBoundingClientRect();
+      if (r.width) need = Math.max(need, r.right - left);
+    });
+  }
+  return need;
+}
 function fitFormula(el) {
   if (!el) return;
   el.style.fontSize = '';
-  var avail = el.clientWidth, need = el.scrollWidth;
-  if (avail > 0 && need > avail + 1) {
-    var base = parseFloat(getComputedStyle(el).fontSize) || 19;
-    el.style.fontSize = Math.max(10.5, base * avail / need * 0.99) + 'px';
-    if (el.scrollWidth > el.clientWidth + 1) /* 舍入误差再缩一次 */
-      el.style.fontSize = Math.max(10.5, parseFloat(el.style.fontSize) * el.clientWidth / el.scrollWidth * 0.99) + 'px';
+  var avail = el.clientWidth;
+  if (!(avail > 0)) return;
+  for (var i = 0; i < 5; i++) {
+    var need = formulaNeed(el);
+    if (need <= avail + 1) break;
+    var cur = parseFloat(getComputedStyle(el).fontSize) || 19;
+    var next = Math.max(9.5, cur * avail / need * 0.985);
+    if (next >= cur - 0.05) { el.style.fontSize = next + 'px'; break; }
+    el.style.fontSize = next + 'px';
   }
 }
 function fitAllFormulas() { document.querySelectorAll('.formula[data-idx]').forEach(fitFormula); }
 var fitTimer = 0;
-window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAllFormulas, 120); });
+function scheduleFit() { clearTimeout(fitTimer); fitTimer = setTimeout(fitAllFormulas, 120); }
+window.addEventListener('resize', scheduleFit);
+window.addEventListener('orientationchange', function () { setTimeout(fitAllFormulas, 250); });
+window.addEventListener('load', function () { fitAllFormulas(); setTimeout(fitAllFormulas, 600); });
+if (window.visualViewport) visualViewport.addEventListener('resize', scheduleFit);
+/* KaTeX 字体晚到会让公式变宽（iPad 上 Percent 被截的根源）：字体就绪后重测 */
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitAllFormulas(); });
 function render() {
   var d = I18N[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
@@ -1017,7 +1040,7 @@ render();
 </style>
 <script>
 (function(){
-  var PAGE='physics-formulas.html', VERSION='2026.12.18-0856-strokelog', MAX=600, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='physics-formulas.html', VERSION='2026.12.19-0940-fitfix', MAX=600, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
