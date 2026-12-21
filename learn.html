@@ -309,6 +309,14 @@ function render() {
 /* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
    AQJM 用静态索引 math-links.json（原站无公开 API，定期重新生成）。 */
 var PROXY = 'https://sport-proxy.daninmontreal.workers.dev/?u=';
+/* 带超时的 fetch：弱网下 fetch 可能永不 settle，列表会无限转圈（2026-12-21） */
+function fetchT(url, ms) {
+  if (!('AbortController' in window)) return fetch(url);
+  var ctrl = new AbortController();
+  var t = setTimeout(function () { ctrl.abort(); }, ms || 15000);
+  return fetch(url, { signal: ctrl.signal }).then(function (r) { clearTimeout(t); return r; },
+    function (e) { clearTimeout(t); throw e; });
+}
 var MATH_OPEN = {}, K_YEARS = null, K_ITEMS = {}, AQJM = null, DOCM = null;
 function pdfRow(url, name, dirId) {
   return '<a class="row" data-docdir="' + esc(dirId || '') + '" href="study.html?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name) + '">' +
@@ -437,7 +445,7 @@ function renderPhysics() {
 
 function loadMath(key) {
   if (key === 'kangaroo' && K_YEARS === null) {
-    fetch(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource-groups'))
+    fetchT(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource-groups'))
       .then(function (r) { return r.json(); })
       .then(function (j) { K_YEARS = (j.data || []).filter(function (y) { return /^\d{4}$/.test(y); }); renderMath(); })
       .catch(function () { K_YEARS = 'fail'; renderMath(); });
@@ -445,7 +453,7 @@ function loadMath(key) {
   if (key.indexOf('k:') === 0) {
     var y = key.slice(2);
     if (!K_ITEMS[y]) {
-      fetch(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource/' + y))
+      fetchT(PROXY + encodeURIComponent('https://api.mathkangaroo.ca/api/v1/resource/' + y))
         .then(function (r) { return r.json(); })
         .then(function (j) {
           K_ITEMS[y] = (j.data || []).filter(function (it) { return /\.pdf$/i.test(it.name); });
