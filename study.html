@@ -995,7 +995,13 @@ function openPdf(source, key, label) {
   $('status').textContent = I18N[LANG].loading;
   loadStrokes(); loadWb(); loadCrop();
   if (!window.pdfjsLib) { $('status').textContent = I18N[LANG].fail; $('emptyBox').style.display = 'block'; return; }
-  pdfjsLib.getDocument(source).promise.then(function (doc) {
+  /* pdf.js 解析也加超时：worker CDN 卡住时 promise 永不 settle，
+     不能让页面无限 Loading（2026-12-21 袋鼠杯实报） */
+  var docPromise = pdfjsLib.getDocument(source).promise;
+  var docTimeout = new Promise(function (_, rej) {
+    setTimeout(function () { rej(new Error('pdf-parse-timeout')); }, 30000);
+  });
+  Promise.race([docPromise, docTimeout]).then(function (doc) {
     pdfDoc = doc;
     document.body.classList.add('has-pdf');
     applyDock();
@@ -2622,11 +2628,52 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 } else if (urlParam) {
   loadDocContext();
   var ulabel = qs.get('name') || decodeURIComponent(urlParam.split('/').pop() || urlParam);
-  $('status').textContent = I18N[LANG].loading;
-  fetch(PROXY + encodeURIComponent(urlParam))
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then(function (buf) { openPdf({ data: buf }, 'ext:' + urlParam, ulabel); })
-    .catch(function () { $('status').textContent = I18N[LANG].fail; $('emptyBox').style.display = 'block'; });
+  /* 外部 PDF（袋鼠杯等）经 sport-proxy 下载：必须有超时+进度+重试。
+     2026-12-21 iPad 实报无限 Loading——服务端接口/PDF/CORS 全通，
+     是 fetch 在弱网下既不 resolve 也不 reject，旧代码无超时就永远转圈。 */
+  var loadExtPdf = function (attempt) {
+    $('status').textContent = I18N[LANG].loading + (attempt > 1 ? ' (' + attempt + '/3)' : '');
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+    fetch(PROXY + encodeURIComponent(urlParam), ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        var total = +r.headers.get('Content-Length') || 0;
+        if (!r.body || !r.body.getReader) return r.arrayBuffer();
+        var reader = r.body.getReader(), chunks = [], got = 0;
+        var pump = function () {
+          return reader.read().then(function (res) {
+            if (res.done) {
+              var buf = new Uint8Array(got), off = 0;
+              chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
+              return buf.buffer;
+            }
+            chunks.push(res.value); got += res.value.length;
+            $('status').textContent = I18N[LANG].loading + ' ' +
+              (total ? Math.min(99, Math.round(got / total * 100)) + '%'
+                     : (got / 1048576).toFixed(1) + ' MB');
+            return pump();
+          });
+        };
+        return pump();
+      })
+      .then(function (buf) {
+        if (timer) clearTimeout(timer);
+        openPdf({ data: buf }, 'ext:' + urlParam, ulabel);
+      })
+      .catch(function (e) {
+        if (timer) clearTimeout(timer);
+        if (window.__mtlDebug) window.__mtlDebug.log('EXTPDF fail attempt=' + attempt + ' err=' + (e && e.name) + ' ' + (e && e.message));
+        if (attempt < 3) { setTimeout(function () { loadExtPdf(attempt + 1); }, 800 * attempt); return; }
+        $('status').textContent = LANG === 'en'
+          ? 'Download timed out — check Wi-Fi, then tap here to retry'
+          : '下载超时，请检查网络后点这里重试';
+        $('status').style.cursor = 'pointer';
+        $('status').onclick = function () { $('status').onclick = null; loadExtPdf(1); };
+        $('emptyBox').style.display = 'block';
+      });
+  };
+  loadExtPdf(1);
 } else if (fileParam) {
   loadDocContext();
   var label = decodeURIComponent(fileParam.split('/').pop() || fileParam);
@@ -2750,7 +2797,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.18-1930-pinchfix', MAX=1500, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.21-1115-extpdf-timeout', MAX=1500, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
