@@ -1,1 +1,18 @@
-{"dependencies":{"@capacitor/core":"^9.2.0","@capacitor/ios":"^9.2.0"},"description":"Capacitor iOS wrapper for the whole mtl-tools site","devDependencies":{"@capacitor/cli":"^9.2.0","typescript":"^7.1.2"},"name":"mtl-tools-app","private":true,"scripts":{"cap:sync":"node scripts/sync-www.mjs && cap sync ios","sync-www":"node scripts/sync-www.mjs"},"type":"module","version":"0.1.0"}
+{
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  },
+  "description": "Capacitor iOS shell loading the live mtl-tools site (step 1: remote URL)",
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "typescript": "^7.1.2"
+  },
+  "name": "mtl-tools-app",
+  "private": true,
+  "scripts": {
+    "cap:sync": "cap sync ios"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

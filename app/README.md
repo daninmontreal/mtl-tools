@@ -1,45 +1,37 @@
-# MTL Tools iOS App（Capacitor）
+# MTL Tools iOS App（Capacitor）— 第一步：远程加载
 
-把整个 mtl-tools 网站原样包进 iPhone App，入口是首页 `index.html`，界面不变。
+App 壳子直接加载线上网站 https://daninmontreal.github.io/mtl-tools/
+（`capacitor.config.ts` 里的 `server.url`），不打包网站文件。
+`www/index.html` 只是一个断网/加载失败时的本地兜底页。
+以后第二步可以把整个网站打包进 App 本地运行。
+
 这条路线不用 Mac：代码在 GitHub 上，编译在 GitHub Actions 的 macOS 机器上跑。
 
 ## 怎么编译
 
-1. 本分支 `app-capacitor` 推送后，`.github/workflows/ios-build.yml` 会自动触发
-   （改了 `app/**`、根目录 html/js/json、`libs/`、`tennis-proto-assets/` 都会触发）。
-   合并到 main 后也可以在 Actions 页面手动 Run workflow。
-2. 打开仓库的 Actions 页，点开最新一次 “iOS build (Capacitor)” 运行。
-3. 在页面底部 Artifacts 下载 `mtl-tools-ios`，里面有：
+1. 本分支 `app-capacitor` 推送后，`.github/workflows/ios-build.yml` 自动触发
+   （改 `app/**` 或 workflow 本身时）。合并到 main 后也能在 Actions 页手动触发。
+2. 打开仓库 Actions 页，点开最新一次 “iOS build (Capacitor)” 运行。
+3. 底部 Artifacts 下载 `mtl-tools-ios`，里面有：
    - `mtl-tools-unsigned.ipa`：真机包，未签名，拿去签名安装（见下）。
    - `mtl-tools-simulator-app.zip`：模拟器包，只能在 Mac 的 iOS 模拟器里跑。
 
 ## 怎么装到 iPhone
 
-未签名的 IPA 不能直接装，要先签名，二选一：
+未签名 IPA 不能直接装，要先签名，二选一：
 
-- **免费 Apple ID（7 天）**：用 SideStore 或 AltStore 在手机上签名安装，
-  每 7 天要刷新一次签名（SideStore 可在同一 Wi-Fi 下自动刷新）。
-- **付费开发者账号（US$99/年）**：走 TestFlight 分发，一次装好管 90 天，
-  也不用折腾刷新。以后真要长期用建议这个。
+- **免费 Apple ID（7 天）**：SideStore / AltStore 在手机上签名安装，
+  每 7 天刷新一次（SideStore 可同 Wi-Fi 自动刷新）。
+- **付费开发者账号（US$99/年）**：TestFlight 分发，90 天有效，省心。
 
-## 内容说明
+注意：纯网站套壳的 App 过不了 App Store 审核（Guideline 4.2），
+这个只适合自己侧载测试，别指望上架。
 
-- `scripts/sync-www.mjs` 把仓库根目录的 html/js/json、`libs/`、
-  `tennis-proto-assets/` 复制进 `app/www`（生成目录，不进 git）。
-- pdf.js 已打包进 App（`app/vendor/`）；KaTeX（公式页）和 three.js r128
-  （flight3d）暂时还是走 CDN，离线时这两页受影响。
-- `study/` 的 PDF 不打包，仍按网站原样在线拉取（GitHub/proxy）。
-- App 里的 localStorage 和 Safari 是分开的：学习笔迹、设置不会和
-  Safari 版互通，各存各的。
-- 后端（sport-proxy、game-signal、qc-lookup）不用动，App 里照常在线调用。
+## 说明
 
-## 本地命令（有 Node 就行，不用 Mac 也能同步）
-
-```bash
-cd app
-npm ci
-node scripts/sync-www.mjs   # 重新生成 www
-npx cap sync ios            # 把 www 同步进 ios 工程
-```
-
-iOS 原生工程在 `app/ios/`（Capacitor 9，Swift Package Manager，无 CocoaPods）。
+- App 里的 localStorage 是 App 自己的 WebView 存储，和 Safari 分开：
+  学习笔迹、设置不会和 Safari 版互通。
+- 网站更新后 App 里自动是新版，不用重新编译（这正是远程加载的好处）。
+- 后端（sport-proxy、game-signal、qc-lookup）不用动。
+- iOS 原生工程在 `app/ios/`（Capacitor 9，Swift Package Manager，无 CocoaPods）。
+  本地有 Node 就能 `npm ci && npx cap sync ios`，不用 Mac 也能同步配置。
