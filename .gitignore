@@ -1,0 +1,13 @@
+# Capacitor app (app/) generated files — www is rebuilt by scripts/sync-www.mjs
+app/node_modules/
+app/www/
+app/ios/App/App/public/
+app/ios/App/App/capacitor.config.json
+app/ios/App/App/config.xml
+app/ios/App/CapApp-SPM/symlinks/
+app/ios/App/CapApp-SPM/.build/
+app/ios/DerivedData/
+app/build-sim/
+app/build-device/
+app/Payload/
+*.ipa
