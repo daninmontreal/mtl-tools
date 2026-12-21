@@ -35,3 +35,5 @@ App 壳子直接加载线上网站 https://daninmontreal.github.io/mtl-tools/
 - 后端（sport-proxy、game-signal、qc-lookup）不用动。
 - iOS 原生工程在 `app/ios/`（Capacitor 9，Swift Package Manager，无 CocoaPods）。
   本地有 Node 就能 `npm ci && npx cap sync ios`，不用 Mac 也能同步配置。
+
+<!-- CI retrigger 2026-12-21 12:26 UTC: previous run cancelled in macOS runner queue -->
