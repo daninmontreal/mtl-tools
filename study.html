@@ -461,8 +461,17 @@ function slog(action, surface, eOrId, st, extra) {
     var info = st && window.__mtlStrokeInfo ? window.__mtlStrokeInfo(st)
                                              : { seq: '-', ageMs: '-', fresh: 1 };
     var pts = st && st.pts ? st.pts.length : '-';
+    var geom = '';
+    if (st && st.pts && st.pts.length) { /* bbox in normalized coords: tells a tap/dot from a real stroke, and where ink landed */
+      var mnx = 9, mxx = -9, mny = 9, mxy = -9;
+      for (var gi = 0; gi < st.pts.length; gi++) { var gp = st.pts[gi];
+        if (gp[0] < mnx) mnx = gp[0]; if (gp[0] > mxx) mxx = gp[0];
+        if (gp[1] < mny) mny = gp[1]; if (gp[1] > mxy) mxy = gp[1]; }
+      geom = ' bbox=' + mnx.toFixed(3) + ',' + mny.toFixed(3) + '-' + mxx.toFixed(3) + ',' + mxy.toFixed(3) +
+             ' color=' + (st.c || '-') + ' w=' + (st.w || '-');
+    }
     window.__mtlStrokeLog(action, 'surface=' + surface + ' penId=' + id +
-      ' seq=' + info.seq + ' pts=' + pts +
+      ' seq=' + info.seq + ' pts=' + pts + geom +
       (info.fresh ? '' : ' ageMs=' + info.ageMs) +
       (extra ? ' ' + extra : ''));
   } catch (err) {}
@@ -1139,7 +1148,11 @@ function stagePointerDown(e) {
   curStroke = { c: color, w: erase ? 0.035 : 0.0035, e: erase, pts: [withPress(normPos(e, drawPage.drawCv), curPress)] };
   if (!strokesByPage[num]) strokesByPage[num] = [];
   strokesByPage[num].push(curStroke);
-  slog('accept', 'stage', e, curStroke, 'page=' + num + ' erase=' + erase + ' moveMode=' + moveMode + ' locked=' + locked + ' total=' + strokesByPage[num].length);
+  var _cs = drawPage.drawCv, _cc = window.getComputedStyle ? getComputedStyle(_cs) : {};
+  slog('accept', 'stage', e, curStroke, 'page=' + num + ' erase=' + erase + ' moveMode=' + moveMode + ' locked=' + locked + ' total=' + strokesByPage[num].length +
+    ' zoom=' + (typeof zoom !== 'undefined' ? zoom.toFixed(2) : '-') +
+    ' cv=' + _cs.width + 'x' + _cs.height + ' rect=' + Math.round(drawRect.left) + ',' + Math.round(drawRect.top) + ',' + Math.round(drawRect.width) + 'x' + Math.round(drawRect.height) +
+    ' z=' + (_cc.zIndex || '-') + ' op=' + (_cc.opacity || '-') + ' disp=' + (_cc.display || '-') + ' vis=' + (_cc.visibility || '-'));
   drawSegmentFor(drawPage, curStroke, curStroke.pts[0], curStroke.pts[0]);
 }
 function stagePointerMove(e) {
@@ -2797,7 +2810,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.21-1115-extpdf-timeout', MAX=1500, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.22-1355-inklog', MAX=1500, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
