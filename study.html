@@ -340,6 +340,7 @@
     <button class="dot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
     <button class="dot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
     <button class="dot" data-c="#059669" style="background:#059669" aria-label="green"></button>
+    <button class="dot" data-c="#111111" style="background:#111111" aria-label="black"></button>
   </div>
   <button id="dockShowBtn" style="display:none">✏️</button>
   <div id="emptyBox" class="empty" style="display:none">
@@ -394,6 +395,7 @@
       <button class="cdot on" data-c="#1e40af" style="background:#1e40af" aria-label="blue"></button>
       <button class="cdot" data-c="#dc2626" style="background:#dc2626" aria-label="red"></button>
       <button class="cdot" data-c="#059669" style="background:#059669" aria-label="green"></button>
+      <button class="cdot" data-c="#111111" style="background:#111111" aria-label="black"></button>
     </div>
   </div>
   <div class="dockMenu" id="pagePad">
@@ -1834,7 +1836,7 @@ document.addEventListener('pointerdown', function (e) {
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(); });
 /* 颜色单色点：点按循环蓝->红->绿，长按 450ms 弹选色盘（松手那次 click 抑制掉，
    不会顺带把颜色又切一格）。长按计时 pointer/touch 双路，dock 三路点按照常 */
-var PEN_COLORS = ['#1e40af', '#dc2626', '#059669'];
+var PEN_COLORS = ['#1e40af', '#dc2626', '#059669', '#111111'];
 function setupColorBtn(btn, popId, get, set) {
   var timer = null, suppress = false;
   function start() {
@@ -2810,7 +2812,7 @@ if (qs.get('board') === '1') { // 纯白板：全屏无限画布，笔迹存 sta
 </style>
 <script>
 (function(){
-  var PAGE='study.html', VERSION='2026.12.22-1355-inklog', MAX=1500, KEY='mtlDebugLog:'+PAGE;
+  var PAGE='study.html', VERSION='2026.12.23-1145-blackpen', MAX=1500, KEY='mtlDebugLog:'+PAGE;
   var t0=Date.now(), buf=[], saveTimer=0;
   function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
   function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
