@@ -25,8 +25,9 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="card"><canvas id="cv" height="460"></canvas>
 <div class="eq" id="eq"></div>
 <label><b id="lv"></b><input type="range" id="sv" min="0" max="20" step="1" value="5"><span class="val" id="vv"></span></label>
-<label><b id="la"></b><input type="range" id="sa" min="-2" max="5" step="0.5" value="2"><span class="val" id="va"></span></label>
+<label><b id="la"></b><input type="range" id="sa" min="-2" max="25" step="0.1" value="2"><span class="val" id="va"></span></label>
 <label><b id="lt"></b><input type="range" id="st" min="0" max="6" step="0.5" value="3"><span class="val" id="vt"></span></label>
+<div style="margin:8px 0"><button class="alt" id="gEarth"></button> <button class="alt" id="gMoon"></button> <button class="alt" id="gMars"></button> <button class="alt" id="gJup"></button></div>
 <div class="hint" id="hint"></div></div><div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:6px" id="proofTitle"></div>
 <canvas id="cv2" height="380"></canvas>
 <div class="eq" id="eq2"></div>
@@ -47,10 +48,10 @@ var lang=localStorage.getItem('mtlToolsLang')||'zh';
 function fmt(x){return Math.round(x*100)/100}
 
 var T={zh:{back:'‹ 返回',title:'🏃 运动：速度与加速度',lv:'初速度 v₀ (m/s)',la:'加速度 a (m/s²)',lt:'时间 t (s)',
-hint:'v = v₀+at，位移 Δx = v₀t+½at²。位置-时间图是抛物线，斜率就是速度；加速度为 0 时是直线匀速。',
+hint:'v = v₀+at，位移 Δx = v₀t+½at²。自由落体就是 a=g、v₀=0：点下面星球按钮试试，地球 g=9.8，月球只有 1.6，所以月球上落得慢、跳得高。',
 quiz:'✏️ 练一练：从静止以 2 m/s² 加速 5 秒，速度是多少 m/s？',check:'检查',newq:'换一题',right:'✅ 对了，10！',wrong:'❌ 答案是 10'},
 en:{back:'‹ Back',title:'🏃 Motion: Velocity & Acceleration',lv:'v₀ (m/s)',la:'a (m/s²)',lt:'t (s)',
-hint:'v=v₀+at, Δx=v₀t+½at². Position-time graph is a parabola; its slope is velocity.',
+hint:'v=v₀+at, Δx=v₀t+½at². Free fall is a=g, v₀=0: try the planet buttons. Earth g=9.8, Moon only 1.6.',
 quiz:'✏️ Try it: from rest, a=2 m/s² for 5 s, final speed?',check:'Check',newq:'New',right:'✅ Correct, 10!',wrong:'❌ Answer is 10'}};
 var v0=5,a=2,t=3,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
@@ -118,6 +119,21 @@ anim=requestAnimationFrame(frame);};
 ['sv','sa','st'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){prog=1;draw2();});});
 ['langZh','langEn'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){setTimeout(upd,0);});});
 window.addEventListener('resize',draw2);
+upd();
+})();
+</script>
+
+<script>
+(function(){
+var GT={zh:['🌍 地球 g=9.8','🌙 月球 g=1.6','🔴 火星 g=3.7','🪐 木星 g=24.8'],
+en:['🌍 Earth g=9.8','🌙 Moon g=1.6','🔴 Mars g=3.7','🪐 Jupiter g=24.8']};
+var ids=['gEarth','gMoon','gMars','gJup'],gs=[9.8,1.6,3.7,24.8];
+function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+ids.forEach(function(id,i){document.getElementById(id).textContent=GT[l][i];});}
+ids.forEach(function(id,i){document.getElementById(id).onclick=function(){
+var sv=document.getElementById('sv'),sa=document.getElementById('sa');
+sv.value=0;sa.value=gs[i];sv.dispatchEvent(new Event('input'));sa.dispatchEvent(new Event('input'));};});
+['langZh','langEn'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){setTimeout(upd,0);});});
 upd();
 })();
 </script>
