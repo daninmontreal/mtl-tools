@@ -86,43 +86,6 @@ quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===12?T[l
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 function fmt(x){return Math.round(x*100)/100}
 
-var T={zh:{back:'‹ 返回',title:'➗ 除法竖式',la:'被除数',lb:'除数',step:'下一步',reset:'重来',ex:'例子 75÷4',
-hint:'竖式从最高位除起：先除十位，余数和个位拼起来再除。点「下一步」一步步看。',
-quiz:'✏️ 练一练：96 ÷ 8 = ?',check:'检查',newq:'换一题',right:'✅ 对了，12！',wrong:'❌ 答案是 12'},
-en:{back:'‹ Back',title:'➗ Long Division',la:'Dividend',lb:'Divisor',step:'Next step',reset:'Reset',ex:'Example 75÷4',
-hint:'Divide tens first; remainder joins the ones, divide again. Tap Next step.',
-quiz:'✏️ Try it: 96 ÷ 8 = ?',check:'Check',newq:'New',right:'✅ Correct, 12!',wrong:'❌ Answer is 12'}};
-var a=87,b=4,step=0,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
-if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-var tens=Math.floor(a/10),ones=a%10,q1=Math.floor(tens/b),r1=tens-q1*b,n2=r1*10+ones,q2=Math.floor(n2/b),r2=n2-q2*b;
-var x=W/2-40,y=140;
-ctx.font='bold 54px monospace';ctx.textAlign='left';ctx.fillStyle='#e8f4f4';
-ctx.fillText(b,x-90,y+70);ctx.fillText(a,x+70,y+70);
-ctx.strokeStyle='#5eead4';ctx.lineWidth=4;
-ctx.beginPath();ctx.moveTo(x+58,y);ctx.lineTo(x+200,y);ctx.stroke();
-ctx.beginPath();ctx.moveTo(x+58,y);ctx.lineTo(x+38,y+72);ctx.stroke();
-if(step>=1){ctx.fillStyle='#fbbf24';ctx.font='bold 30px sans-serif';
-ctx.fillText(tens+'÷'+b+'='+q1+(lang==='zh'?' 余 ':' rem ')+r1,60,y+150);
-ctx.font='bold 54px monospace';ctx.fillText(q1,x+62,y-14);}
-if(step>=2){ctx.fillStyle='#38bdf8';ctx.font='bold 30px sans-serif';
-ctx.fillText(n2+'÷'+b+'='+q2+(r2?(lang==='zh'?' 余 ':' rem ')+r2:''),60,y+215);
-ctx.font='bold 54px monospace';ctx.fillText(q2,x+124,y-14);}
-if(step>=3){ctx.fillStyle='#f472b6';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
-ctx.fillText(a+' ÷ '+b+' = '+(q1*10+q2)+(r2?(lang==='zh'?' 余 ':' rem ')+r2:''),W/2,y+290);}
-eq.textContent=step>=3?a+' ÷ '+b+' = '+(q1*10+q2)+(r2?' … '+r2:''):a+' ÷ '+b+' = ?';
-va.textContent=a;vb.textContent=b;}
-function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;lb.textContent=t.lb;hint.textContent=t.hint;
-stepBtn.textContent=t.step;resetBtn.textContent=t.reset;exBtn.textContent=t.ex;
-quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
-langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
-sa.oninput=function(){a=+this.value;step=0;draw()};sb.oninput=function(){b=+this.value;step=0;draw()};
-stepBtn.onclick=function(){step=Math.min(3,step+1);draw()};
-resetBtn.onclick=function(){step=0;draw()};
-exBtn.onclick=function(){a=75;b=4;sa.value=75;sb.value=4;step=0;draw()};
-quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
-quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===12?T[lang].right:T[lang].wrong;};
-
 document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
 document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
 window.addEventListener('resize',function(){if(window.draw)draw()});
