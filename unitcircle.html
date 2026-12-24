@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>单位圆</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="500"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="la"></b><input type="range" id="sa" min="0" max="360" step="5" value="40"><span class="val" id="va"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'⭕ 单位圆与三角恒等式',la:'角度 θ',
+hint:'单位圆上点的坐标就是 (cos θ, sin θ)。不管转到哪，sin²θ+cos²θ 永远 =1（就是勾股定理）。tan θ = sin/cos，cos=0 时 tan 不存在（90°、270°）。各象限符号：第一象限全正，二 sin 正，三 tan 正，四 cos 正。',
+quiz:'✏️ 练一练：sin²θ + cos²θ = ?',check:'检查',newq:'换一题',right:'✅ 对了，1！',wrong:'❌ 答案是 1'},
+en:{back:'‹ Back',title:'⭕ Unit Circle & Identities',la:'Angle θ',
+hint:'The point on the unit circle is (cos θ, sin θ). Everywhere, sin²θ+cos²θ=1 (Pythagoras). tan θ = sin/cos, undefined at 90° and 270°.',
+quiz:'✏️ Try it: sin²θ + cos²θ = ?',check:'Check',newq:'New',right:'✅ Correct, 1!',wrong:'❌ Answer is 1'}};
+var ang=40,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=500;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var R=Math.min(W,H)*0.38,cx=W/2,cy=H/2,th=ang*Math.PI/180;
+var px=cx+R*Math.cos(th),py=cy-R*Math.sin(th);
+ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx-R-24,cy);ctx.lineTo(cx+R+24,cy);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx,cy-R-24);ctx.lineTo(cx,cy+R+24);ctx.stroke();
+ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle='rgba(94,234,212,.55)';ctx.lineWidth=2.5;ctx.stroke();
+ctx.setLineDash([6,6]);ctx.lineWidth=2.5;
+ctx.beginPath();ctx.moveTo(px,cy);ctx.lineTo(px,py);ctx.strokeStyle='#fbbf24';ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx,py);ctx.lineTo(px,py);ctx.strokeStyle='#38bdf8';ctx.stroke();ctx.setLineDash([]);
+ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.strokeStyle='#f472b6';ctx.lineWidth=3.5;ctx.stroke();
+ctx.beginPath();ctx.arc(cx,cy,40,-th,0);ctx.strokeStyle='#5eead4';ctx.lineWidth=2.5;ctx.stroke();
+ctx.beginPath();ctx.arc(px,py,10,0,7);ctx.fillStyle='#f472b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+ctx.fillStyle='#5eead4';ctx.fillText(ang+'°',cx+58,cy-10);
+ctx.fillStyle='#38bdf8';ctx.fillText('cos='+fmt(Math.cos(th)),(cx+px)/2,cy+24);
+ctx.fillStyle='#fbbf24';ctx.fillText('sin='+fmt(Math.sin(th)),px+(px>=cx?54:-54),(cy+py)/2);
+ctx.fillStyle='#9fb8b8';ctx.font='14px sans-serif';
+ctx.fillText('I',cx+R*0.62,cy-R*0.62);ctx.fillText('II',cx-R*0.62,cy-R*0.62);
+ctx.fillText('III',cx-R*0.62,cy+R*0.66);ctx.fillText('IV',cx+R*0.62,cy+R*0.66);
+cv._cx=cx;cv._cy=cy;
+var tan=Math.abs(Math.cos(th))<0.001?'—':fmt(Math.tan(th));
+eq.innerHTML='<span style="color:#fbbf24">sin '+ang+'°='+fmt(Math.sin(th))+'</span> · <span style="color:#38bdf8">cos '+ang+'°='+fmt(Math.cos(th))+'</span> · tan='+tan;
+sub.textContent='sin²+cos² = '+fmt(Math.sin(th)**2+Math.cos(th)**2)+' · '+(lang==='zh'?'弧度 ':'radians ')+fmt(th);
+va.textContent=ang+'°';}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sa.oninput=function(){ang=+this.value;draw()};
+var drag=false;
+cv.addEventListener('pointerdown',function(e){drag=true;cv.setPointerCapture(e.pointerId);move(e)});
+cv.addEventListener('pointermove',function(e){if(drag)move(e)});
+cv.addEventListener('pointerup',function(){drag=false});
+function move(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left-cv._cx,y=cv._cy-(e.clientY-r.top);
+ang=Math.round((Math.atan2(y,x)*180/Math.PI+360)%360/5)*5;sa.value=ang;draw();}
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===1?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
