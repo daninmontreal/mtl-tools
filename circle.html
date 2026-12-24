@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>圆的性质</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="480"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="la"></b><input type="range" id="sa" min="20" max="160" step="1" value="80"><span class="val" id="va"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'⭕ 圆：圆心角与圆周角',la:'圆心角',
+hint:'同一条弧对应的圆心角，永远是圆周角的 2 倍。拖动角度看：粉色圆心角变多少，黄色圆周角就变它的一半。',
+quiz:'✏️ 练一练：圆心角 100°，同弧的圆周角是多少度？',check:'检查',newq:'换一题',right:'✅ 对了，50°！',wrong:'❌ 答案是 50°'},
+en:{back:'‹ Back',title:'⭕ Circle Angles',la:'Central angle',
+hint:'The central angle is always twice the inscribed angle on the same arc. Drag and watch: pink changes, yellow changes by half.',
+quiz:'✏️ Try it: central angle 100°, inscribed angle on same arc?',check:'Check',newq:'New',right:'✅ Correct, 50°!',wrong:'❌ Answer is 50°'}};
+var ang=80,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=480;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var R=Math.min(W,H)*0.38,cx=W/2,cy=H/2,th=ang*Math.PI/180;
+var A={x:cx+R*Math.cos(Math.PI/2+th/2),y:cy-R*Math.sin(Math.PI/2+th/2)};
+var B={x:cx+R*Math.cos(Math.PI/2-th/2),y:cy-R*Math.sin(Math.PI/2-th/2)};
+var C={x:cx,y:cy+R};
+ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle='rgba(94,234,212,.5)';ctx.lineWidth=2.5;ctx.stroke();
+// arc AB highlighted
+ctx.beginPath();ctx.arc(cx,cy,R,-Math.PI/2-th/2,-Math.PI/2+th/2);ctx.strokeStyle='#f472b6';ctx.lineWidth=6;ctx.stroke();
+ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(A.x,A.y);ctx.moveTo(cx,cy);ctx.lineTo(B.x,B.y);ctx.strokeStyle='#f472b6';ctx.stroke();
+ctx.beginPath();ctx.moveTo(C.x,C.y);ctx.lineTo(A.x,A.y);ctx.moveTo(C.x,C.y);ctx.lineTo(B.x,B.y);ctx.strokeStyle='#fbbf24';ctx.stroke();
+[[A,'A','#f472b6'],[B,'B','#f472b6'],[C,'C','#fbbf24']].forEach(function(d){
+ctx.beginPath();ctx.arc(d[0].x,d[0].y,7,0,7);ctx.fillStyle=d[2];ctx.fill();
+ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText(d[1],d[0].x,d[0].y-14);});
+ctx.fillStyle='#e8f4f4';ctx.beginPath();ctx.arc(cx,cy,5,0,7);ctx.fill();ctx.fillText('O',cx+16,cy+5);
+eq.innerHTML='<span style="color:#f472b6">∠AOB = '+ang+'°</span> = 2 × <span style="color:#fbbf24">∠ACB = '+fmt(ang/2)+'°</span>';
+va.textContent=ang+'°';}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sa.oninput=function(){ang=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===50?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
