@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🏋️ 功与功率</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style><script src="edu-fr.js"></script></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lf"></b><input type="range" id="sf" min="10" max="200" step="10" value="100"><span class="val" id="vf"></span></label>
+<label><b id="ld"></b><input type="range" id="sd" min="1" max="20" step="1" value="5"><span class="val" id="vd"></span></label>
+<label><b id="lt"></b><input type="range" id="st" min="1" max="20" step="1" value="4"><span class="val" id="vt"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="功是能量转移：推力做功 W=Fd，动能/势能就增加这么多（功能原理）。" data-pen="Work transfers energy: W=Fd equals the energy gained."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-physics2</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+var T={zh:{back:'‹ 返回',title:'🏋️ 功与功率',lf:'力 F (N)',ld:'距离 d (m)',lt:'时间 t (s)',hint:'功 W=F·d（力乘距离），功率 P=W/t（做得多快）。同样搬完，时间越短功率越大。1 马力 ≈ 746 W。',quiz:'✏️ 练一练：F=50 N 推 4 m，功是多少 J？',check:'检查',newq:'换一题',right:'✅ 对了！',wrong:'❌ 答案是 200'},
+en:{back:'‹ Back',title:'🏋️ Work & Power',lf:'F (N)',ld:'d (m)',lt:'t (s)',hint:'Work W=F·d, power P=W/t. Same work in less time means more power.',quiz:'✏️ Try it: 50 N over 4 m, work in J?',check:'Check',newq:'New',right:'✅ Correct!',wrong:'❌ Answer is 200'}};
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var f=+document.getElementById('sf').value;document.getElementById('vf').textContent=fmt(f);
+var d=+document.getElementById('sd').value;document.getElementById('vd').textContent=fmt(d);
+var t=+document.getElementById('st').value;document.getElementById('vt').textContent=fmt(t);
+var Wk=f*d,P=Wk/t;
+ctx.fillStyle='#334155';ctx.fillRect(40,330,W-80,12);
+ctx.fillStyle='#0f766e';ctx.fillRect(80,250,110,80);
+ctx.fillStyle='#e8f4f4';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText('箱子',135,298);
+ctx.strokeStyle='#fbbf24';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(190,290);ctx.lineTo(190+f*0.9,290);ctx.stroke();
+ctx.fillStyle='#fbbf24';ctx.fillText('F='+f+' N',190+f*0.45,268);
+ctx.strokeStyle='#5eead4';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(80,365);ctx.lineTo(80+d*22,365);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='#5eead4';ctx.fillText('d='+d+' m',80+d*11,392);
+eq.textContent='W = '+f+'×'+d+' = '+Wk+' J · P = '+Wk+'÷'+t+' = '+fmt(P)+' W';
+}
+function applyLang(){var tt=T[lang];back.textContent=tt.back;title.textContent=tt.title;hint.textContent=tt.hint;
+document.getElementById('lf').textContent=tt.lf;document.getElementById('ld').textContent=tt.ld;document.getElementById('lt').textContent=tt.lt;
+quizBtn.textContent=tt.check;quizNew.textContent=tt.newq;quizQ.textContent=tt.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+document.getElementById('sf').oninput=draw;document.getElementById('sd').oninput=draw;document.getElementById('st').oninput=draw;
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-(200))<0.6?T[lang].right:T[lang].wrong;};
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',draw);
+applyLang();
+</script><script src="quiz-new.js"></script></body></html>
