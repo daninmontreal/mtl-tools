@@ -59,6 +59,14 @@ var GEN={
 'ph-energy.html':function(){var h=pick([1.25,5,11.25,20]);return{q:'✏️ 练一练：从 '+h+' m 高滑下（g≈10），最低点速度约多少 m/s？',e:'✏️ Try it: slide from '+h+' m (g≈10), bottom speed?',ans:Math.sqrt(20*h),tol:0.2};},
 'ph-waves.html':function(){var f=pick([85,170,340]),v=340;return{q:'✏️ 练一练：v=340 m/s，f='+f+' Hz，波长 λ 是多少 m？',e:'✏️ Try it: v=340, f='+f+' Hz, wavelength?',ans:v/f,tol:0.01};},
 'ph-optics.html':function(){return{q:'✏️ 练一练：光垂直射入水面（入射角 0°），折射角是多少度？',e:'✏️ Try it: light hits water at 0°, refraction angle?',ans:0};},
+'ph-friction.html':function(){var m=R(5,20),mu=pick([0.2,0.3,0.5]);return{q:'✏️ 练一练：m='+m+' kg，μ='+mu+'，最大摩擦约多少 N？（g≈10）',e:'✏️ Try it: m='+m+', μ='+mu+', max friction ≈ ? (g≈10)',ans:m*mu*10,tol:1};},
+'ph-momentum.html':function(){var m=R(1,6),v=R(2,10);return{q:'✏️ 练一练：'+m+' kg 以 '+v+' m/s 撞粘 '+m+' kg 静止球，撞后速度？',e:'✏️ Try it: '+m+' kg at '+v+' m/s sticks to '+m+' kg at rest, speed?',ans:v/2,tol:0.01};},
+'ph-work.html':function(){var f=R(2,20)*10,d=R(2,10);return{q:'✏️ 练一练：F='+f+' N 推 '+d+' m，功是多少 J？',e:'✏️ Try it: '+f+' N over '+d+' m, work in J?',ans:f*d};},
+'ph-pressure.html':function(){var v=R(4,20),m=R(1,v-1);return{q:'✏️ 练一练：'+m+' kg、体积 '+v+' L，密度多少 kg/L？',e:'✏️ Try it: '+m+' kg, '+v+' L, density kg/L?',ans:Math.round(m/v*100)/100,tol:0.02};},
+'ph-lens.html':function(){var f=pick([10,15,20]);return{q:'✏️ 练一练：f='+f+' cm，物距 '+(2*f)+' cm，像距多少 cm？',e:'✏️ Try it: f='+f+', object at '+(2*f)+' cm, image distance?',ans:2*f};},
+'ph-heat.html':function(){var m=R(1,5),dt=pick([10,20,50]);return{q:'✏️ 练一练：'+m+' kg 水升 '+dt+'°C 约需多少 kJ？（c≈4.2 kJ）',e:'✏️ Try it: '+m+' kg water +'+dt+'°C, about how many kJ?',ans:m*4.2*dt,tol:2};},
+'ph-magnet.html':function(){var k=R(2,4);return{q:'✏️ 练一练：匝数变成 '+k+' 倍、电流不变，磁性变成几倍？',e:'✏️ Try it: turns ×'+k+', same current, strength ×?',ans:k};},
+'ph-series.html':function(){var r=pick([4,6,8,10,12,20]);return{q:'✏️ 练一练：两个 '+r+' Ω 并联，总电阻多少 Ω？',e:'✏️ Try it: two '+r+' Ω in parallel, total Ω?',ans:r/2};},
 'ph-circuits.html':function(){var r=R(2,12),i=R(1,6);return{q:'✏️ 练一练：V='+(r*i)+' V，R='+r+' Ω，电流 I 是多少 A？',e:'✏️ Try it: V='+(r*i)+' V, R='+r+' Ω, current?',ans:i};}
 };
 var file=location.pathname.split('/').pop();
