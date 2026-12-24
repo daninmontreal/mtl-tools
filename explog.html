@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>指数与对数</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="480"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="lb"></b><input type="range" id="sb" min="1.2" max="4" step="0.1" value="2"><span class="val" id="vb"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'📈 指数与对数',lb:'底数 b',
+hint:'粉色是指数 f(x)=bˣ，黄色是对数 g(x)=log_b(x)，它们关于直线 y=x 对称——对数就是指数的逆运算。指数永远过 (0,1)，对数永远过 (1,0)。',
+quiz:'✏️ 练一练：log₂(32) = ?',check:'检查',newq:'换一题',right:'✅ 对了，5（2⁵=32）！',wrong:'❌ 答案是 5'},
+en:{back:'‹ Back',title:'📈 Exponential & Logarithm',lb:'Base b',
+hint:'Pink: f(x)=bˣ. Yellow: g(x)=log_b(x). They mirror across y=x — log undoes exponential. Exp passes (0,1), log passes (1,0).',
+quiz:'✏️ Try it: log₂(32) = ?',check:'Check',newq:'New',right:'✅ Correct, 5 (2⁵=32)!',wrong:'❌ Answer is 5'}};
+var b=2,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=480;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var s=Math.min(W,H)/11,cx=W/2-1.5*s,cy=H/2+1.5*s;
+ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;
+for(var i=-3;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*s,cy-6*s);ctx.lineTo(cx+i*s,cy+3*s);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx-3*s,cy-i*s);ctx.lineTo(cx+6*s,cy-i*s);ctx.stroke();}
+ctx.strokeStyle='rgba(94,234,212,.7)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx,cy-6*s);ctx.lineTo(cx,cy+3*s);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx-3*s,cy);ctx.lineTo(cx+6*s,cy);ctx.stroke();
+ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(cx-3*s,cy+3*s);ctx.lineTo(cx+6*s,cy-6*s);
+ctx.strokeStyle='rgba(255,255,255,.4)';ctx.stroke();ctx.setLineDash([]);
+ctx.beginPath();for(var x=-3;x<=4;x+=0.05){var y=Math.pow(b,x);if(y>6.2)break;
+var X=cx+x*s,Y=cy-y*s;x===-3?ctx.moveTo(X,Y):ctx.lineTo(X,Y);}
+ctx.strokeStyle='#f472b6';ctx.lineWidth=3.5;ctx.stroke();
+ctx.beginPath();for(var x2=0.05;x2<=6;x2+=0.05){var y2=Math.log(x2)/Math.log(b);if(y2<-3.2)continue;
+var X2=cx+x2*s,Y2=cy-y2*s;x2<0.1?ctx.moveTo(X2,Y2):ctx.lineTo(X2,Y2);}
+ctx.strokeStyle='#fbbf24';ctx.stroke();
+ctx.font='bold 16px sans-serif';ctx.textAlign='left';
+ctx.fillStyle='#f472b6';ctx.fillText('f(x)='+fmt(b)+'ˣ',cx+2.2*s,cy-5.4*s);
+ctx.fillStyle='#fbbf24';ctx.fillText('g(x)=log(x)',cx+4.4*s,cy-1.2*s);
+eq.textContent='f(3) = '+fmt(b)+'³ = '+fmt(b**3);
+sub.textContent='log('+fmt(b**3)+') = 3';
+vb.textContent=fmt(b);}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lb.textContent=t.lb;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sb.oninput=function(){b=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===5?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
