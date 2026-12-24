@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>圆的方程</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="480"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="lr"></b><input type="range" id="sr" min="1" max="5" step="0.5" value="3"><span class="val" id="vr"></span></label>
+<label><b id="la"></b><input type="range" id="sa" min="0" max="355" step="5" value="40"><span class="val" id="va"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'⭕ 圆的方程与切线',lr:'半径 r',la:'切点角度',
+hint:'圆心 (1, 1)、半径 r 的方程：(x−1)²+(y−1)²=r²。切线永远垂直于过切点的半径——拖动角度验证那个直角。',
+quiz:'✏️ 练一练：(x−2)²+(y+1)²=25 的半径是多少？',check:'检查',newq:'换一题',right:'✅ 对了，5！',wrong:'❌ 答案是 5（√25）'},
+en:{back:'‹ Back',title:'⭕ Circle Equation & Tangent',lr:'Radius r',la:'Tangent angle',
+hint:'Centre (1, 1), radius r: (x−1)²+(y−1)²=r². The tangent is always perpendicular to the radius at the point of tangency.',
+quiz:'✏️ Try it: radius of (x−2)²+(y+1)²=25?',check:'Check',newq:'New',right:'✅ Correct, 5!',wrong:'❌ Answer is 5 (√25)'}};
+var r=3,ang=40,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=480;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var s=Math.min(W,H)/12,cx=W/2,cy=H/2,ox=cx+1*s,oy=cy-1*s,th=ang*Math.PI/180;
+ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;
+for(var i=-6;i<=6;i++){ctx.beginPath();ctx.moveTo(cx+i*s,cy-6*s);ctx.lineTo(cx+i*s,cy+6*s);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx-6*s,cy-i*s);ctx.lineTo(cx+6*s,cy-i*s);ctx.stroke();}
+ctx.strokeStyle='rgba(94,234,212,.7)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx,cy-6*s);ctx.lineTo(cx,cy+6*s);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx-6*s,cy);ctx.lineTo(cx+6*s,cy);ctx.stroke();
+ctx.beginPath();ctx.arc(ox,oy,r*s,0,7);ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;ctx.stroke();
+var px=ox+r*s*Math.cos(th),py=oy-r*s*Math.sin(th);
+ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(px,py);ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;ctx.stroke();
+var tx=-Math.sin(th),ty=-Math.cos(th);
+ctx.beginPath();ctx.moveTo(px-3.4*s*tx,py-3.4*s*ty);ctx.lineTo(px+3.4*s*tx,py+3.4*s*ty);
+ctx.strokeStyle='#f472b6';ctx.lineWidth=3;ctx.stroke();
+ctx.beginPath();ctx.arc(ox,oy,6,0,7);ctx.fillStyle='#38bdf8';ctx.fill();
+ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.fillStyle='#f472b6';ctx.fill();
+ctx.font='bold 16px sans-serif';ctx.textAlign='left';ctx.fillStyle='#38bdf8';ctx.fillText('(1, 1)',ox+12,oy+5);
+eq.textContent='(x − 1)² + (y − 1)² = '+fmt(r*r);
+sub.textContent=(lang==='zh'?'切点 (':'Point (')+fmt(1+r*Math.cos(th))+', '+fmt(1+r*Math.sin(th))+')';
+vr.textContent=fmt(r);va.textContent=ang+'°';}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lr.textContent=t.lr;la.textContent=t.la;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sr.oninput=function(){r=+this.value;draw()};sa.oninput=function(){ang=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===5?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
