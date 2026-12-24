@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>数列</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="440"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="ld"></b><input type="range" id="sd" min="1" max="5" step="1" value="3"><span class="val" id="vd"></span></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<button data-m="arith"></button><button data-m="geo" class="alt"></button></div>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🔢 数列：等差与等比',ld:'公差/公比',arith:'等差数列',geo:'等比数列',
+hint:'等差：每项加同一个数，图象是直线。等比：每项乘同一个数，图象是指数曲线，涨得越来越快。',
+quiz:'✏️ 练一练：等差数列 2, 5, 8, … 第 10 项是多少？',check:'检查',newq:'换一题',right:'✅ 对了，29！',wrong:'❌ 答案是 29'},
+en:{back:'‹ Back',title:'🔢 Sequences: Arithmetic & Geometric',ld:'Difference/ratio',arith:'Arithmetic',geo:'Geometric',
+hint:'Arithmetic adds the same number each step (straight line). Geometric multiplies (exponential curve, grows faster and faster).',
+quiz:'✏️ Try it: 10th term of 2, 5, 8, …?',check:'Check',newq:'New',right:'✅ Correct, 29!',wrong:'❌ Answer is 29'}};
+var d=3,mode='arith',cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function term(i){return mode==='arith'?2+(i-1)*d:2*Math.pow(d,i-1);}
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=440;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var max=Math.max(term(8),10),ox=56,oy=H-56,sx=(W-110)/8,sy=(H-120)/max;
+ctx.strokeStyle='rgba(94,234,212,.7)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(ox,30);ctx.lineTo(ox,oy);ctx.lineTo(W-30,oy);ctx.stroke();
+ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+for(var i=1;i<=8;i++){var v=term(i),X=ox+(i-0.5)*sx,Y=oy-v*sy;
+ctx.fillStyle='rgba(244,114,182,.35)';ctx.fillRect(X-16,Y,32,oy-Y);
+ctx.strokeStyle='#f472b6';ctx.lineWidth=2;ctx.strokeRect(X-16,Y,32,oy-Y);
+ctx.fillStyle='#f472b6';ctx.fillText(fmt(v),X,Y-8);
+ctx.fillStyle='#9fb8b8';ctx.fillText(i,X,oy+22);}
+eq.textContent=mode==='arith'?('aₙ = 2 + (n−1)×'+d):('aₙ = 2 × '+d+'^(n−1)');
+sub.textContent='a₈ = '+fmt(term(8));
+vd.textContent=d;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;ld.textContent=t.ld;hint.textContent=t.hint;
+document.querySelectorAll('[data-m]').forEach(function(b){b.textContent=t[b.dataset.m]});
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sd.oninput=function(){d=+this.value;draw()};
+document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){mode=b.dataset.m;
+document.querySelectorAll('[data-m]').forEach(function(x){x.className=x===b?'':'alt'});draw();};});
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===29?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
