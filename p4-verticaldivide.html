@@ -24,8 +24,8 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
 <div class="card"><canvas id="cv" height="460"></canvas>
 <div class="eq" id="eq"></div>
-<label><b id="la"></b><input type="range" id="sa" min="20" max="99" step="1" value="87"><span class="val" id="va"></span></label>
-<label><b id="lb"></b><input type="range" id="sb" min="2" max="9" step="1" value="4"><span class="val" id="vb"></span></label>
+<label><b id="la"></b><input type="number" id="inA" value="75" min="1" max="99999" inputmode="numeric" style="width:110px;font-size:18px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff"></label>
+<label><b id="lb"></b><input type="number" id="inB" value="4" min="1" max="999" inputmode="numeric" style="width:110px;font-size:18px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff"></label>
 <div style="display:flex;gap:8px;margin:8px 0"><button id="stepBtn"></button><button id="resetBtn" class="alt"></button><button id="exBtn" class="alt"></button></div>
 <div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
@@ -38,6 +38,51 @@ upd();document.getElementById('langZh').addEventListener('click',function(){setT
 document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
+var T={zh:{back:'‹ 返回',title:'➗ 除法竖式',la:'被除数',lb:'除数',step:'下一步',reset:'重来',ex:'例子 75÷4',
+hint:'随便输入两个数，点「下一步」一步步看竖式：从最高位除起，余数落下和下一位拼起来再除。',
+quiz:'✏️ 练一练：96 ÷ 8 = ?',check:'检查',newq:'换一题',right:'✅ 对了，12！',wrong:'❌ 答案是 12',rem:'余'},
+en:{back:'‹ Back',title:'➗ Long Division',la:'Dividend',lb:'Divisor',step:'Next step',reset:'Reset',ex:'Example 75÷4',
+hint:'Enter any two numbers, tap Next step: divide from the highest digit, bring down the next digit with the remainder.',
+quiz:'✏️ Try it: 96 ÷ 8 = ?',check:'Check',newq:'New',right:'✅ Correct, 12!',wrong:'❌ Answer is 12',rem:'rem'}};
+var a=75,b=4,step=0,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function stepsOf(){var ds=String(a).split('').map(Number),out=[],cur=0,started=false;
+for(var i=0;i<ds.length;i++){cur=cur*10+ds[i];
+if(cur<b&&!started){out.push({cur:cur,q:null,r:cur,idx:i});continue;}
+started=true;var q=Math.floor(cur/b),r=cur-q*b;out.push({cur:cur,q:q,r:r,idx:i});cur=r;}
+return out;}
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var st=stepsOf(),shown=st.slice(0,step),qdigits=shown.filter(function(s){return s.q!==null});
+var dw=44,x0=W/2-(String(a).length*dw)/2,y=170;
+ctx.font='bold 54px monospace';ctx.textAlign='left';ctx.fillStyle='#e8f4f4';
+ctx.fillText(b,x0-90,y+10);ctx.fillText(a,x0+30,y+10);
+ctx.strokeStyle='#5eead4';ctx.lineWidth=4;
+ctx.beginPath();ctx.moveTo(x0+22,y-58);ctx.lineTo(x0+30+String(a).length*dw+16,y-58);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x0+22,y-58);ctx.lineTo(x0+2,y+12);ctx.stroke();
+var colors=['#fbbf24','#38bdf8','#f472b6','#5eead4','#a78bfa'];
+shown.forEach(function(s,i){if(s.q===null)return;
+ctx.fillStyle=colors[i%colors.length];ctx.font='bold 54px monospace';
+ctx.fillText(s.q,x0+30+s.idx*dw,y-72);});
+ctx.font='bold 30px sans-serif';
+shown.forEach(function(s,i){if(s.q===null)return;
+ctx.fillStyle=colors[i%colors.length];
+ctx.fillText(s.cur+' ÷ '+b+' = '+s.q+(s.r?'  '+T[lang].rem+' '+s.r:''),50,y+80+i*52);});
+var done=step>=st.length,q=Math.floor(a/b),r=a-q*b;
+if(done){ctx.fillStyle='#f472b6';ctx.font='bold 36px sans-serif';ctx.textAlign='center';
+ctx.fillText(a+' ÷ '+b+' = '+q+(r?'  '+T[lang].rem+' '+r:''),W/2,H-36);}
+eq.textContent=done?a+' ÷ '+b+' = '+q+(r?' … '+r:''):a+' ÷ '+b+' = ?';}
+function readInputs(){var va=parseInt(inA.value),vb=parseInt(inB.value);
+if(va>0)a=Math.min(va,99999);if(vb>0)b=Math.min(vb,999);step=0;draw();}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;lb.textContent=t.lb;hint.textContent=t.hint;
+stepBtn.textContent=t.step;resetBtn.textContent=t.reset;exBtn.textContent=t.ex;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+inA.oninput=readInputs;inB.oninput=readInputs;
+stepBtn.onclick=function(){step=Math.min(stepsOf().length,step+1);draw()};
+resetBtn.onclick=function(){step=0;draw()};
+exBtn.onclick=function(){inA.value=75;inB.value=4;readInputs();};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===12?T[lang].right:T[lang].wrong;};
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 function fmt(x){return Math.round(x*100)/100}
 
