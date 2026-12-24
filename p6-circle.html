@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>圆周长面积</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="440"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lr"></b><input type="range" id="sr" min="1" max="8" step="1" value="4"><span class="val" id="vr"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="π 定义为周长÷直径，对所有圆相同（相似）。面积 πr² 可把圆切成许多小扇形拼成近似长方形 πr×r 得到。" data-pen="π is circumference÷diameter, same for all circles. Area πr² by rearranging sectors into a πr by r rectangle."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'⭕ 圆的周长与面积',lr:'半径 r',
+hint:'周长 = 2πr（绕一圈），面积 = πr²（里面多大）。π≈3.14，是周长除以直径永远得到的那个数。',
+quiz:'✏️ 练一练：半径 10 的圆，面积约是多少？（π≈3.14）',check:'检查',newq:'换一题',right:'✅ 对了，314！',wrong:'❌ 答案是 314'},
+en:{back:'‹ Back',title:'⭕ Circle: Circumference & Area',lr:'Radius r',
+hint:'Circumference = 2πr (around), area = πr² (inside). π≈3.14 is circumference ÷ diameter, always.',
+quiz:'✏️ Try it: area of circle radius 10? (π≈3.14)',check:'Check',newq:'New',right:'✅ Correct, 314!',wrong:'❌ Answer is 314'}};
+var r=4,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=440;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var cx=W/2,cy=H/2,R=r*26;
+ctx.beginPath();ctx.arc(cx,cy,R,0,7);
+ctx.fillStyle='rgba(56,189,248,.25)';ctx.fill();ctx.strokeStyle='#f472b6';ctx.lineWidth=5;ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R,cy);ctx.strokeStyle='#fbbf24';ctx.lineWidth=3.5;ctx.stroke();
+ctx.beginPath();ctx.arc(cx,cy,7,0,7);ctx.fillStyle='#fff';ctx.fill();
+ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fbbf24';
+ctx.fillText('r='+r,cx+R/2,cy-14);
+eq.innerHTML='<span style="color:#f472b6">C=2πr≈'+fmt(2*Math.PI*r)+'</span> · <span style="color:#38bdf8">A=πr²≈'+fmt(Math.PI*r*r)+'</span>';
+vr.textContent=r;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lr.textContent=t.lr;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sr.oninput=function(){r=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-314)<1?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
