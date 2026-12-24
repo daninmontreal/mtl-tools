@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🧲 摩擦力</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style><script src="edu-fr.js"></script></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lm"></b><input type="range" id="sm" min="1" max="20" step="1" value="10"><span class="val" id="vm"></span></label>
+<label><b id="lmu"></b><input type="range" id="smu" min="0" max="1" step="0.05" value="0.3"><span class="val" id="vmu"></span></label>
+<label><b id="lf"></b><input type="range" id="sf" min="0" max="120" step="5" value="40"><span class="val" id="vf"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="摩擦力大小和正压力成正比，比例系数 μ 由表面决定：f=μN，水平面上 N=mg。" data-pen="Friction is proportional to normal force: f=μN, and N=mg on flat ground."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-physics2</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+var T={zh:{back:'‹ 返回',title:'🧲 摩擦力',lm:'质量 m (kg)',lmu:'摩擦系数 μ',lf:'推力 F (N)',hint:'最大静摩擦 f=μmg。推力小于它推不动；超过才滑动，滑动摩擦还是 μmg（近似），合力 = 推力 − 摩擦。冰面 μ 小，所以滑。',quiz:'✏️ 练一练：m=10 kg，μ=0.3，最大摩擦约多少 N？（g≈10）',check:'检查',newq:'换一题',right:'✅ 对了！',wrong:'❌ 答案是 30'},
+en:{back:'‹ Back',title:'🧲 Friction',lm:'m (kg)',lmu:'μ',lf:'Push F (N)',hint:'Max friction f=μmg. Push less than that: no motion. Push more: net force = push − friction.',quiz:'✏️ Try it: m=10, μ=0.3, max friction ≈ ? (g≈10)',check:'Check',newq:'New',right:'✅ Correct!',wrong:'❌ Answer is 30'}};
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var m=+document.getElementById('sm').value;document.getElementById('vm').textContent=fmt(m);
+var mu=+document.getElementById('smu').value;document.getElementById('vmu').textContent=fmt(mu);
+var f=+document.getElementById('sf').value;document.getElementById('vf').textContent=fmt(f);
+var g=9.8,fmax=mu*m*g,moving=f>fmax,net=moving?f-fmax:0;
+ctx.fillStyle='#334155';ctx.fillRect(40,330,W-80,14);
+var bx=W/2-70;ctx.fillStyle='#0f766e';ctx.fillRect(bx,240,140,90);
+ctx.fillStyle='#e8f4f4';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText(m+' kg',W/2,292);
+function arrow(x1,x2,y,c,lab){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+ctx.beginPath();var d=x2>x1?1:-1;ctx.moveTo(x2,y);ctx.lineTo(x2-14*d,y-8);ctx.lineTo(x2-14*d,y+8);ctx.closePath();ctx.fill();
+ctx.font='bold 18px sans-serif';ctx.fillText(lab,(x1+x2)/2,y-16);}
+arrow(bx-10,bx-10-f*1.4,285,'#fbbf24','F='+f);
+arrow(bx+150,bx+150+Math.min(f,fmax)*1.4,315,'#f472b6','f');
+eq.textContent='fmax = μmg = '+fmt(fmax)+' N · '+(moving?('合力 '+fmt(net)+' N，会动'):('推不动'));
+}
+function applyLang(){var tt=T[lang];back.textContent=tt.back;title.textContent=tt.title;hint.textContent=tt.hint;
+document.getElementById('lm').textContent=tt.lm;document.getElementById('lmu').textContent=tt.lmu;document.getElementById('lf').textContent=tt.lf;
+quizBtn.textContent=tt.check;quizNew.textContent=tt.newq;quizQ.textContent=tt.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+document.getElementById('sm').oninput=draw;document.getElementById('smu').oninput=draw;document.getElementById('sf').oninput=draw;
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-(30))<0.6?T[lang].right:T[lang].wrong;};
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',draw);
+applyLang();
+</script><script src="quiz-new.js"></script></body></html>
