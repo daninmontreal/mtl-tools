@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>光的折射</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="la"></b><input type="range" id="sa" min="0" max="80" step="5" value="40"><span class="val" id="va"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="惠更斯原理：光在水中变慢，波前一侧先慢下来，方向就偏向法线；定量关系是斯涅尔定律。" data-pen="Huygens: light slows in water, wavefront turns toward normal — Snell's law."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🔦 光的折射',la:'入射角（空气→水）',
+hint:'光从空气进入水会偏向法线（折射角更小），因为光在水中变慢。斯涅尔定律：sinθ₁/sinθ₂ = n₂/n₁，水 n≈1.33。这就是筷子在水里看起来弯了的原因。',
+quiz:'✏️ 练一练：光垂直射入水面（入射角 0°），折射角是多少度？',check:'检查',newq:'换一题',right:'✅ 对了，0° 不偏折！',wrong:'❌ 答案是 0'},
+en:{back:'‹ Back',title:'🔦 Refraction of Light',la:'Incident angle (air→water)',
+hint:'Light bends toward the normal entering water (it slows down). Snell: sinθ₁/sinθ₂=n₂/n₁, water n≈1.33. Why a straw looks bent.',
+quiz:'✏️ Try it: light straight down (0°), refraction angle?',check:'Check',newq:'New',right:'✅ Correct, 0°!',wrong:'❌ Answer is 0'}};
+var ang=40,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var cx=W/2,cy=H/2,L=190,th=ang*Math.PI/180;
+var th2=Math.asin(Math.sin(th)/1.33);
+ctx.fillStyle='rgba(56,189,248,.18)';ctx.fillRect(30,cy,W-60,H/2-30);
+ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;
+ctx.beginPath();ctx.moveTo(30,cy);ctx.lineTo(W-30,cy);ctx.stroke();
+ctx.setLineDash([7,6]);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx,50);ctx.lineTo(cx,H-50);ctx.stroke();ctx.setLineDash([]);
+ctx.lineWidth=4;ctx.strokeStyle='#fbbf24';
+ctx.beginPath();ctx.moveTo(cx-L*Math.sin(th),cy-L*Math.cos(th));ctx.lineTo(cx,cy);ctx.stroke();
+ctx.strokeStyle='#f472b6';
+ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+L*Math.sin(th2),cy+L*Math.cos(th2));ctx.stroke();
+ctx.font='bold 17px sans-serif';ctx.textAlign='left';
+ctx.fillStyle='#9fb8b8';ctx.fillText(lang==='zh'?'空气':'Air',46,cy-18);
+ctx.fillStyle='#38bdf8';ctx.fillText(lang==='zh'?'水':'Water',46,cy+34);
+eq.textContent=(lang==='zh'?'入射 ':'Incident ')+ang+'° → '+(lang==='zh'?'折射 ':'refracted ')+fmt(th2*180/Math.PI)+'°';
+va.textContent=ang+'°';}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sa.oninput=function(){ang=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===0?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
