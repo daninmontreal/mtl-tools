@@ -19,7 +19,7 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 #quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
 .row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
 .arrow{color:#5eead4}</style></head><body><main>
-<div class="topbar"><a class="back" href="learn.html" id="back">‹ 返回</a>
+<div class="topbar"><a class="back" href="index.html" id="back">‹ 返回</a>
 <div class="ptitle" id="title"></div>
 <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
 <h2 data-zh="小学二年级" data-en="Grade 2" style="font-size:17px;margin:6px 0 10px"></h2>
@@ -76,12 +76,20 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="card" style="margin-bottom:12px"><a class="row" href="doubleangle.html"><span class="arrow">▸</span><span data-zh="✌️ 倍角与和角公式 sin2α" data-en="✌️ Double-angle &amp; sum formulas"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="sequences.html"><span class="arrow">▸</span><span data-zh="🔢 数列（等差·等比）" data-en="🔢 Sequences"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="shifts.html"><span class="arrow">▸</span><span data-zh="↔️ 函数平移 f(x−h)+k" data-en="↔️ Function shifts"></span></a></div>
+<h2 data-zh="物理（中四科学 · 中五物理）" data-en="Physics (Sec 4 Science · Sec 5 Physics)" style="font-size:17px;margin:22px 0 10px"></h2>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-motion.html"><span class="arrow">▸</span><span data-zh="🏃 运动：速度与加速度" data-en="🏃 Motion"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-projectile.html"><span class="arrow">▸</span><span data-zh="🎯 抛体运动" data-en="🎯 Projectile motion"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-newton.html"><span class="arrow">▸</span><span data-zh="🍎 牛顿第二定律 F=ma" data-en="🍎 Newton F=ma"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-energy.html"><span class="arrow">▸</span><span data-zh="🎢 能量守恒" data-en="🎢 Energy conservation"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-waves.html"><span class="arrow">▸</span><span data-zh="🌊 波：频率与波长" data-en="🌊 Waves"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-optics.html"><span class="arrow">▸</span><span data-zh="🔦 光的折射" data-en="🔦 Refraction"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="ph-circuits.html"><span class="arrow">▸</span><span data-zh="💡 电路：欧姆定律" data-en="💡 Circuits: Ohm law"></span></a></div>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 
 function applyLang(){back.textContent=lang==='zh'?'‹ 返回':'‹ Back';
-title.textContent=lang==='zh'?'🎬 数学动画（小二至中五）':'🎬 Math Animations (Gr 2 – Sec 5)';
+title.textContent=lang==='zh'?'🎓 教育动画（数学 · 物理）':'🎓 Education Animations (Math · Physics)';
 document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.dataset.zh:el.dataset.en});
 langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';}
 
