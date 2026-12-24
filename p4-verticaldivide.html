@@ -26,7 +26,7 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="eq" id="eq"></div>
 <label><b id="la"></b><input type="range" id="sa" min="20" max="99" step="1" value="87"><span class="val" id="va"></span></label>
 <label><b id="lb"></b><input type="range" id="sb" min="2" max="9" step="1" value="4"><span class="val" id="vb"></span></label>
-<div style="display:flex;gap:8px;margin:8px 0"><button id="stepBtn"></button><button id="resetBtn" class="alt"></button></div>
+<div style="display:flex;gap:8px;margin:8px 0"><button id="stepBtn"></button><button id="resetBtn" class="alt"></button><button id="exBtn" class="alt"></button></div>
 <div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
 <button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
@@ -41,10 +41,10 @@ document.getElementById('langEn').addEventListener('click',function(){setTimeout
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 function fmt(x){return Math.round(x*100)/100}
 
-var T={zh:{back:'‹ 返回',title:'➗ 除法竖式',la:'被除数',lb:'除数',step:'下一步',reset:'重来',
+var T={zh:{back:'‹ 返回',title:'➗ 除法竖式',la:'被除数',lb:'除数',step:'下一步',reset:'重来',ex:'例子 75÷4',
 hint:'竖式从最高位除起：先除十位，余数和个位拼起来再除。点「下一步」一步步看。',
 quiz:'✏️ 练一练：96 ÷ 8 = ?',check:'检查',newq:'换一题',right:'✅ 对了，12！',wrong:'❌ 答案是 12'},
-en:{back:'‹ Back',title:'➗ Long Division',la:'Dividend',lb:'Divisor',step:'Next step',reset:'Reset',
+en:{back:'‹ Back',title:'➗ Long Division',la:'Dividend',lb:'Divisor',step:'Next step',reset:'Reset',ex:'Example 75÷4',
 hint:'Divide tens first; remainder joins the ones, divide again. Tap Next step.',
 quiz:'✏️ Try it: 96 ÷ 8 = ?',check:'Check',newq:'New',right:'✅ Correct, 12!',wrong:'❌ Answer is 12'}};
 var a=87,b=4,step=0,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -68,12 +68,13 @@ ctx.fillText(a+' ÷ '+b+' = '+(q1*10+q2)+(r2?(lang==='zh'?' 余 ':' rem ')+r2:''
 eq.textContent=step>=3?a+' ÷ '+b+' = '+(q1*10+q2)+(r2?' … '+r2:''):a+' ÷ '+b+' = ?';
 va.textContent=a;vb.textContent=b;}
 function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;lb.textContent=t.lb;hint.textContent=t.hint;
-stepBtn.textContent=t.step;resetBtn.textContent=t.reset;
+stepBtn.textContent=t.step;resetBtn.textContent=t.reset;exBtn.textContent=t.ex;
 quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
 langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
 sa.oninput=function(){a=+this.value;step=0;draw()};sb.oninput=function(){b=+this.value;step=0;draw()};
 stepBtn.onclick=function(){step=Math.min(3,step+1);draw()};
 resetBtn.onclick=function(){step=0;draw()};
+exBtn.onclick=function(){a=75;b=4;sa.value=75;sb.value=4;step=0;draw()};
 quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
 quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===12?T[lang].right:T[lang].wrong;};
 
