@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>勾股定理 · Pythagoras</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}
+.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}
+.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px;backdrop-filter:blur(8px)}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:22px;text-align:center;font-weight:700;margin:10px 0 2px}
+.eq .a{color:#fbbf24}.eq .b{color:#38bdf8}.eq .c{color:#f472b6}
+.sub{text-align:center;color:#9fb8b8;font-size:14px}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}
+label b{width:86px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}
+.val{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button:active{background:#115e59}
+.quiz{font-size:17px;line-height:1.6}
+.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}
+.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+</style></head><body><main>
+<div class="topbar"><a class="back" href="learn.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title">📐 勾股定理</div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+
+<div class="card">
+<canvas id="cv" height="520"></canvas>
+<div class="eq"><span class="a" id="ea"></span> + <span class="b" id="eb"></span> = <span class="c" id="ec"></span></div>
+<div class="sub" id="sub"></div>
+<label><b style="color:#fbbf24" id="la"></b><input type="range" id="sa" min="2" max="10" step="0.5" value="3"><span class="val" id="va"></span></label>
+<label><b style="color:#38bdf8" id="lb"></b><input type="range" id="sb" min="2" max="10" step="0.5" value="4"><span class="val" id="vb"></span></label>
+<div class="hint" id="hint"></div>
+</div>
+
+<div class="card quiz">
+<div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" style="background:#334155"></button><span id="quizMsg"></span></div>
+</div>
+<footer>v2026.12.24-0055-pythagoras</footer>
+</main>
+<script>
+var I18N={
+zh:{back:'‹ 返回',title:'📐 勾股定理',la:'直角边 a',lb:'直角边 b',
+sub:function(a,b,c){return '斜边 c = √('+a+'² + '+b+'²) = '+c},
+hint:'拖动滑杆改变两条直角边，看三边上的正方形面积：黄色 + 蓝色 永远等于 粉色。这就是勾股定理 a² + b² = c²。也可以直接拖动画布上的两个圆点。',
+quiz:function(a,b){return '✏️ 练一练：直角三角形两直角边是 '+a+' 和 '+b+'，斜边是多少？'},
+check:'检查',newq:'换一题',right:'✅ 对了！',wrong:function(c){return '❌ 再想想，答案是 '+c}},
+en:{back:'‹ Back',title:'📐 Pythagoras',la:'Leg a',lb:'Leg b',
+sub:function(a,b,c){return 'Hypotenuse c = √('+a+'² + '+b+'²) = '+c},
+hint:'Drag the sliders to change the legs. The yellow square + blue square always equals the pink square: a² + b² = c². You can also drag the two dots on the canvas.',
+quiz:function(a,b){return '✏️ Try it: legs are '+a+' and '+b+'. What is the hypotenuse?'},
+check:'Check',newq:'New',right:'✅ Correct!',wrong:function(c){return '❌ Try again — answer is '+c}}};
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+var a=3,b=4,qa=6,qb=8;
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function fmt(x){return Math.round(x*100)/100}
+function draw(){
+  var dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=520;
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var c=Math.sqrt(a*a+b*b);
+  var scale=Math.min((W-40)/(a+2*b),(H-40)/(2*a+b));
+  // right angle at origin O, A=(a,0) horizontal leg a, B=(0,-b) vertical leg b (screen y down, so B above)
+  var ox=(W-(a+2*b)*scale)/2+b*scale, oy=(H-(2*a+b)*scale)/2+(a+b)*scale;
+  // place: O at (ox,oy); A right a; B up b
+  var O={x:ox,y:oy},A={x:ox+a*scale,y:oy},B={x:ox,y:oy-b*scale};
+  function sq(p,q,dir,color,label){
+    // square on segment p->q, outward dir sign
+    var vx=q.x-p.x,vy=q.y-p.y;
+    var nx=-vy*dir,ny=vx*dir;
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+    ctx.lineTo(q.x+nx,q.y+ny);ctx.lineTo(p.x+nx,p.y+ny);ctx.closePath();
+    ctx.fillStyle=color+'55';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=color;ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+    ctx.fillText(label,(p.x+q.x+nx)/2,(p.y+q.y+ny)/2+6);
+  }
+  sq(O,A,1,'#fbbf24',fmt(a*a));       // below OA
+  sq(B,O,1,'#38bdf8',fmt(b*b));       // left of BO
+  sq(A,B,1,'#f472b6',fmt(c*c));      // outside hypotenuse
+  // triangle
+  ctx.beginPath();ctx.moveTo(O.x,O.y);ctx.lineTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+  // right angle mark
+  var r=16;ctx.beginPath();ctx.moveTo(O.x+r,O.y);ctx.lineTo(O.x+r,O.y-r);ctx.lineTo(O.x,O.y-r);ctx.strokeStyle='#5eead4';ctx.lineWidth=2;ctx.stroke();
+  // side labels
+  ctx.font='bold 18px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle='#fbbf24';ctx.fillText('a='+fmt(a),(O.x+A.x)/2,O.y+24);
+  ctx.fillStyle='#38bdf8';ctx.fillText('b='+fmt(b),O.x-30,(O.y+B.y)/2);
+  ctx.fillStyle='#f472b6';ctx.fillText('c='+fmt(c),(A.x+B.x)/2+34,(A.y+B.y)/2-10);
+  // drag dots
+  [[A,'#fbbf24'],[B,'#38bdf8']].forEach(function(d){
+    ctx.beginPath();ctx.arc(d[0].x,d[0].y,13,0,7);ctx.fillStyle=d[1];ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();});
+  cv._O=O;cv._A=A;cv._B=B;cv._scale=scale;
+  var t=I18N[lang];
+  document.getElementById('ea').textContent=fmt(a)+'²='+fmt(a*a);
+  document.getElementById('eb').textContent=fmt(b)+'²='+fmt(b*b);
+  document.getElementById('ec').textContent=fmt(c)+'²='+fmt(c*c);
+  document.getElementById('sub').textContent=t.sub(fmt(a),fmt(b),fmt(c));
+  document.getElementById('va').textContent=fmt(a);
+  document.getElementById('vb').textContent=fmt(b);
+}
+function applyLang(){
+  var t=I18N[lang];
+  document.getElementById('back').textContent=t.back;
+  document.getElementById('title').textContent=t.title;
+  document.getElementById('la').textContent=t.la;
+  document.getElementById('lb').textContent=t.lb;
+  document.getElementById('hint').textContent=t.hint;
+  document.getElementById('quizBtn').textContent=t.check;
+  document.getElementById('quizNew').textContent=t.newq;
+  document.getElementById('quizQ').textContent=t.quiz(qa,qb);
+  document.getElementById('langZh').className=lang==='zh'?'on':'';
+  document.getElementById('langEn').className=lang==='en'?'on':'';
+  draw();
+}
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('sa').oninput=function(){a=+this.value;draw()};
+document.getElementById('sb').oninput=function(){b=+this.value;draw()};
+var drag=null;
+function pos(e){var r=cv.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top}}
+cv.addEventListener('pointerdown',function(e){var p=pos(e);
+  if(Math.hypot(p.x-cv._A.x,p.y-cv._A.y)<34)drag='a';
+  else if(Math.hypot(p.x-cv._B.x,p.y-cv._B.y)<34)drag='b';
+  if(drag)cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',function(e){if(!drag)return;var p=pos(e);
+  if(drag==='a')a=Math.max(2,Math.min(10,Math.round((p.x-cv._O.x)/cv._scale*2)/2));
+  else b=Math.max(2,Math.min(10,Math.round((cv._O.y-p.y)/cv._scale*2)/2));
+  document.getElementById('sa').value=a;document.getElementById('sb').value=b;draw();});
+cv.addEventListener('pointerup',function(){drag=null});
+function newQuiz(){var triples=[[3,4],[6,8],[5,12],[8,15],[9,12],[7,24],[20,21],[9,40]];
+  var t=triples[Math.floor(Math.random()*triples.length)];qa=t[0];qb=t[1];
+  document.getElementById('quizIn').value='';document.getElementById('quizMsg').textContent='';
+  document.getElementById('quizQ').textContent=I18N[lang].quiz(qa,qb);}
+document.getElementById('quizNew').onclick=newQuiz;
+document.getElementById('quizBtn').onclick=function(){
+  var c=Math.sqrt(qa*qa+qb*qb),v=parseFloat(document.getElementById('quizIn').value);
+  document.getElementById('quizMsg').textContent=
+    Math.abs(v-c)<0.01?I18N[lang].right:I18N[lang].wrong(fmt(c));};
+window.addEventListener('resize',draw);
+applyLang();
+</script></body></html>
