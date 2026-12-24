@@ -22,6 +22,7 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="topbar"><a class="back" href="learn.html" id="back">‹ 返回</a>
 <div class="ptitle" id="title"></div>
 <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<h2 data-zh="中学三年级" data-en="Secondary 3" style="font-size:17px;margin:6px 0 10px"></h2>
 <div class="card" style="margin-bottom:12px"><a class="row" href="pythagoras.html"><span class="arrow">▸</span><span data-zh="📐 勾股定理" data-en="📐 Pythagoras"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="similar.html"><span class="arrow">▸</span><span data-zh="🔺 相似三角形" data-en="🔺 Similar triangles"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="trig.html"><span class="arrow">▸</span><span data-zh="📐 三角比 sin·cos·tan" data-en="📐 sin · cos · tan"></span></a></div>
@@ -29,12 +30,17 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="card" style="margin-bottom:12px"><a class="row" href="transforms.html"><span class="arrow">▸</span><span data-zh="🔄 等距变换与位似" data-en="🔄 Transformations"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="circle.html"><span class="arrow">▸</span><span data-zh="⭕ 圆：圆心角与圆周角" data-en="⭕ Circle angles"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="lines.html"><span class="arrow">▸</span><span data-zh="📈 直线 y = mx + b" data-en="📈 Line y = mx + b"></span></a></div>
+<h2 data-zh="中学四年级" data-en="Secondary 4" style="font-size:17px;margin:22px 0 10px"></h2>
+<div class="card" style="margin-bottom:12px"><a class="row" href="sinecos.html"><span class="arrow">▸</span><span data-zh="🔺 正弦·余弦定理" data-en="🔺 Sine &amp; cosine laws"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="quadratic.html"><span class="arrow">▸</span><span data-zh="📈 二次函数（顶点式）" data-en="📈 Quadratic (vertex form)"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="circleeq.html"><span class="arrow">▸</span><span data-zh="⭕ 圆的方程与切线" data-en="⭕ Circle equation &amp; tangent"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="explog.html"><span class="arrow">▸</span><span data-zh="📈 指数与对数" data-en="📈 Exponential &amp; logarithm"></span></a></div>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 
 function applyLang(){back.textContent=lang==='zh'?'‹ 返回':'‹ Back';
-title.textContent=lang==='zh'?'🎬 几何动画（中三）':'🎬 Geometry Animations (Sec 3)';
+title.textContent=lang==='zh'?'🎬 数学动画（中三·中四）':'🎬 Math Animations (Sec 3–4)';
 document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.dataset.zh:el.dataset.en});
 langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';}
 
