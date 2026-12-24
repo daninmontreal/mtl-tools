@@ -27,7 +27,12 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <label><b id="lv"></b><input type="range" id="sv" min="0" max="20" step="1" value="5"><span class="val" id="vv"></span></label>
 <label><b id="la"></b><input type="range" id="sa" min="-2" max="5" step="0.5" value="2"><span class="val" id="va"></span></label>
 <label><b id="lt"></b><input type="range" id="st" min="0" max="6" step="0.5" value="3"><span class="val" id="vt"></span></label>
-<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div class="hint" id="hint"></div></div><div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:6px" id="proofTitle"></div>
+<canvas id="cv2" height="380"></canvas>
+<div class="eq" id="eq2"></div>
+<button id="playBtn"></button>
+<div class="hint" id="proofHint" style="margin-top:8px"></div></div>
+<div class="card quiz"><div id="quizQ"></div>
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
 <button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
 <div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
@@ -73,4 +78,47 @@ document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setI
 document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
 window.addEventListener('resize',function(){if(window.draw)draw()});
 applyLang();
-</script><script src="quiz-new.js"></script></body></html>
+</script>
+<script>
+(function(){
+var cv2=document.getElementById('cv2'),c2=cv2.getContext('2d'),prog=1,anim=null;
+var PT={zh:{title:'📐 证明：位移 = v-t 图下面的面积',play:'▶ 播放证明动画',
+hint:'讲法：先看匀速——速度不变时位移=速度×时间，就是矩形面积。加速时速度一条斜线往上走，图下面积 = 下面矩形 v₀t（没加速也会走的）+ 上面三角形 ½·(at)·t（加速多走的），合起来 Δx = v₀t + ½at²。三角形底是 t、高是 at，所以是 ½at²。'},
+en:{title:'📐 Proof: displacement = area under v-t graph',play:'▶ Play proof animation',
+hint:'Constant speed: displacement = speed × time = rectangle area. With acceleration the v-t line slopes up: area = rectangle v₀t + triangle ½·(at)·t, so Δx = v₀t + ½at².'}};
+function draw2(){var dpr=devicePixelRatio||1,W=cv2.clientWidth,H=380;
+if(cv2.width!==W*dpr){cv2.width=W*dpr;cv2.height=H*dpr}c2.setTransform(dpr,0,0,dpr,0,0);c2.clearRect(0,0,W,H);
+var tt=Math.max(t,0.01)*prog,ox=64,oy=H-64,sx=(W-140)/6,vmax=Math.max(10,v0+a*6,v0),sy=(H-130)/vmax;
+function X(x){return ox+x*sx}function Y(v){return oy-v*sy}
+c2.strokeStyle='rgba(94,234,212,.7)';c2.lineWidth=2;
+c2.beginPath();c2.moveTo(ox,36);c2.lineTo(ox,oy);c2.lineTo(W-40,oy);c2.stroke();
+c2.font='14px sans-serif';c2.textAlign='center';c2.fillStyle='#9fb8b8';
+c2.fillText('t (s)',W-52,oy+26);c2.fillText('v (m/s)',ox,26);
+// rectangle v0*t
+c2.fillStyle='rgba(45,212,191,.45)';
+c2.fillRect(X(0),Y(v0),tt*sx,oy-Y(v0));
+// triangle 1/2 a t^2
+if(a>0){c2.fillStyle='rgba(244,114,182,.55)';c2.beginPath();
+c2.moveTo(X(0),Y(v0));c2.lineTo(X(tt),Y(v0));c2.lineTo(X(tt),Y(v0+a*tt));c2.closePath();c2.fill();}
+// v line
+c2.beginPath();c2.moveTo(X(0),Y(v0));c2.lineTo(X(6),Y(Math.max(0,v0+a*6)));
+c2.strokeStyle='#fbbf24';c2.lineWidth=3.5;c2.stroke();
+c2.beginPath();c2.arc(X(tt),Y(v0+a*tt),8,0,7);c2.fillStyle='#fbbf24';c2.fill();
+c2.font='bold 17px sans-serif';c2.fillStyle='#5eead4';
+if(v0>0)c2.fillText('v₀t = '+fmt(v0*tt),X(tt/2),Y(v0/2));
+if(a>0&&tt>0.4){c2.fillStyle='#f9a8d4';c2.fillText('½at² = '+fmt(0.5*a*tt*tt),X(tt*0.62),Y(v0+a*tt*0.45));}
+c2.fillStyle='#9fb8b8';c2.font='14px sans-serif';
+c2.fillText('v₀='+v0,X(0)-26,Y(v0));c2.fillText(fmt(tt)+'s',X(tt),oy+24);
+eq2.textContent='Δx = v₀t + ½at² = '+fmt(v0*tt)+' + '+fmt(0.5*a*tt*tt)+' = '+fmt(v0*tt+0.5*a*tt*tt)+' m';}
+function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+proofTitle.textContent=PT[l].title;playBtn.textContent=PT[l].play;proofHint.textContent=PT[l].hint;draw2();}
+playBtn.onclick=function(){if(anim)cancelAnimationFrame(anim);var start=performance.now();
+function frame(now){prog=Math.min(1,(now-start)/2600);draw2();if(prog<1)anim=requestAnimationFrame(frame);}
+anim=requestAnimationFrame(frame);};
+['sv','sa','st'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){prog=1;draw2();});});
+['langZh','langEn'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){setTimeout(upd,0);});});
+window.addEventListener('resize',draw2);
+upd();
+})();
+</script>
+<script src="quiz-new.js"></script></body></html>
