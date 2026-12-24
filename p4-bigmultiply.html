@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>两位数乘法</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="420"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="la"></b><input type="range" id="sa" min="11" max="49" step="1" value="23"><span class="val" id="va"></span></label>
+<label><b id="lb"></b><input type="range" id="sb" min="11" max="49" step="1" value="14"><span class="val" id="vb"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="分配律：(20+3)×(10+4) 展开四项，面积图就是分配律。" data-pen="Distributive law: (20+3)(10+4) expands to four parts — the area picture."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'✖️ 两位数乘法：拆开算',la:'第一个数',lb:'第二个数',
+hint:'23×14 拆成四块：20×10 + 20×4 + 3×10 + 3×4。竖式乘法就是把这四块按顺序加起来。',
+quiz:'✏️ 练一练：21 × 13 = ?',check:'检查',newq:'换一题',right:'✅ 对了，273！',wrong:'❌ 答案是 273'},
+en:{back:'‹ Back',title:'✖️ Two-Digit Multiplication',la:'First',lb:'Second',
+hint:'23×14 splits into four parts: 20×10 + 20×4 + 3×10 + 3×4. The standard algorithm adds these.',
+quiz:'✏️ Try it: 21 × 13 = ?',check:'Check',newq:'New',right:'✅ Correct, 273!',wrong:'❌ Answer is 273'}};
+var a=23,b=14,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=420;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var a1=Math.floor(a/10)*10,a2=a-a1,b1=Math.floor(b/10)*10,b2=b-b1;
+var s=Math.min((W-110)/a,(H-110)/b),ox=(W-a*s)/2,oy=(H-b*s)/2;
+var cells=[[0,0,a1,b1,'#38bdf8',a1*b1],[a1,0,a2,b1,'#fbbf24',a2*b1],[0,b1,a1,b2,'#5eead4',a1*b2],[a1,b1,a2,b2,'#f472b6',a2*b2]];
+cells.forEach(function(c){ctx.fillStyle=c[4]+'44';ctx.strokeStyle=c[4];ctx.lineWidth=2.5;
+ctx.fillRect(ox+c[0]*s,oy+c[1]*s,c[2]*s,c[3]*s);ctx.strokeRect(ox+c[0]*s,oy+c[1]*s,c[2]*s,c[3]*s);
+ctx.fillStyle=c[4];ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+ctx.fillText(c[5],ox+(c[0]+c[2]/2)*s,oy+(c[1]+c[3]/2)*s+6);});
+ctx.font='bold 17px sans-serif';ctx.fillStyle='#e8f4f4';
+ctx.fillText(a1,ox+a1*s/2,oy-12);ctx.fillText(a2,ox+(a1+a2/2)*s,oy-12);
+ctx.fillText(b1,ox-24,oy+b1*s/2);ctx.fillText(b2,ox-24,oy+(b1+b2/2)*s);
+eq.textContent=a+' × '+b+' = '+(a1*b1)+' + '+(a2*b1)+' + '+(a1*b2)+' + '+(a2*b2)+' = '+(a*b);
+va.textContent=a;vb.textContent=b;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;lb.textContent=t.lb;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sa.oninput=function(){a=+this.value;draw()};sb.oninput=function(){b=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===273?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
