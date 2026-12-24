@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>面积与体积</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="430"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="lr"></b><input type="range" id="sr" min="1" max="6" step="0.5" value="3"><span class="val" id="vr"></span></label>
+<label><b id="lh"></b><input type="range" id="sh" min="1" max="10" step="0.5" value="6"><span class="val" id="vh"></span></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<button data-s="cyl"></button><button data-s="cone" class="alt"></button><button data-s="sphere" class="alt"></button></div>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🧊 面积与体积',lr:'半径 r',lh:'高 h',cyl:'圆柱',cone:'圆锥',sphere:'球',
+hint:'圆锥体积正好是同底同高圆柱的 1/3——想象把圆锥装满水倒进圆柱，倒三次刚好满。球体积 4/3πr³，表面积 4πr²。',
+quiz:'✏️ 练一练：r=3 的球，体积约是多少？（π≈3.14，取整）',check:'检查',newq:'换一题',right:'✅ 对了，约 113！',wrong:'❌ 答案约 113（4/3×3.14×27）'},
+en:{back:'‹ Back',title:'🧊 Area & Volume',lr:'Radius r',lh:'Height h',cyl:'Cylinder',cone:'Cone',sphere:'Sphere',
+hint:'A cone holds exactly 1/3 of a cylinder with same base and height — fill the cone with water, pour three times. Sphere: V=4/3πr³, A=4πr².',
+quiz:'✏️ Try it: sphere r=3, volume ≈ ? (π≈3.14, whole number)',check:'Check',newq:'New',right:'✅ Correct, ≈113!',wrong:'❌ About 113 (4/3×3.14×27)'}};
+var r=3,h=6,shape='cyl',cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=430;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var cx=W/2,s=34,rx=r*s,ry=rx*0.32,hh=h*s*0.62,top=H/2-hh/2,bot=H/2+hh/2;
+ctx.lineWidth=2.5;
+if(shape==='sphere'){var R=r*s*1.15;ctx.beginPath();ctx.arc(cx,H/2,R,0,7);ctx.fillStyle='rgba(244,114,182,.25)';ctx.fill();ctx.strokeStyle='#f472b6';ctx.stroke();
+ctx.beginPath();ctx.ellipse(cx,H/2,R,R*0.32,0,0,7);ctx.strokeStyle='rgba(244,114,182,.6)';ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx,H/2);ctx.lineTo(cx+R,H/2);ctx.strokeStyle='#fbbf24';ctx.stroke();
+ctx.fillStyle='#fbbf24';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText('r='+fmt(r),cx+R/2,H/2-12);
+eq.textContent='V = 4/3πr³ = '+fmt(4/3*Math.PI*r**3);sub.textContent='A = 4πr² = '+fmt(4*Math.PI*r*r);}
+else{var col=shape==='cyl'?'#38bdf8':'#fbbf24';
+ctx.fillStyle=col+'44';ctx.strokeStyle=col;
+if(shape==='cyl'){ctx.beginPath();ctx.moveTo(cx-rx,top);ctx.lineTo(cx-rx,bot);ctx.ellipse(cx,bot,rx,ry,0,Math.PI,0,true);ctx.lineTo(cx+rx,top);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.ellipse(cx,top,rx,ry,0,0,7);ctx.fill();ctx.stroke();}
+else{ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx-rx,bot);ctx.ellipse(cx,bot,rx,ry,0,Math.PI,0,true);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.ellipse(cx,bot,rx,ry,0,0,7);ctx.stroke();}
+ctx.beginPath();ctx.moveTo(cx,bot);ctx.lineTo(cx+rx,bot);ctx.strokeStyle='#f472b6';ctx.stroke();
+ctx.fillStyle='#f472b6';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText('r='+fmt(r),cx+rx/2,bot+24);
+ctx.fillStyle='#5eead4';ctx.fillText('h='+fmt(h),cx+rx+34,(top+bot)/2);
+if(shape==='cyl'){eq.textContent='V = πr²h = '+fmt(Math.PI*r*r*h);sub.textContent='A = 2πr² + 2πrh = '+fmt(2*Math.PI*r*r+2*Math.PI*r*h);}
+else{eq.textContent='V = 1/3πr²h = '+fmt(Math.PI*r*r*h/3);sub.textContent='l = √(r²+h²) = '+fmt(Math.hypot(r,h))+' · A = πr² + πrl = '+fmt(Math.PI*r*r+Math.PI*r*Math.hypot(r,h));}}
+vr.textContent=fmt(r);vh.textContent=fmt(h);}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lr.textContent=t.lr;lh.textContent=t.lh;hint.textContent=t.hint;
+document.querySelectorAll('[data-s]').forEach(function(b){b.textContent=t[b.dataset.s]});
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sr.oninput=function(){r=+this.value;draw()};sh.oninput=function(){h=+this.value;draw()};
+document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){shape=b.dataset.s;
+document.querySelectorAll('[data-s]').forEach(function(x){x.className=x===b?'':'alt'});draw();};});
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-113)<2?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
