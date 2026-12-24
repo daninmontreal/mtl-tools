@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>倍角公式</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="la"></b><input type="range" id="sa" min="0" max="180" step="5" value="30"><span class="val" id="va"></span></label>
+<label><b id="lb"></b><input type="range" id="sb" min="0" max="180" step="5" value="45"><span class="val" id="vb"></span></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<button data-m="double"></button><button data-m="sum" class="alt"></button></div>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'✌️ 倍角与和角公式',la:'角 α',lb:'角 β',double:'倍角 sin2α',sum:'和角 sin(α+β)',
+hint:'倍角：sin2α = 2·sinα·cosα，cos2α = cos²α−sin²α。和角：sin(α+β)=sinα·cosβ+cosα·sinβ。拖动角度，左右两边算出来永远相等——这就是恒等式。注意 sin2α 不是 2·sinα！',
+quiz:'✏️ 练一练：α=30°，sin2α = sin60° ≈ ?（填 0.87 左右）',check:'检查',newq:'换一题',right:'✅ 对了，约 0.87！',wrong:'❌ 答案约 0.87'},
+en:{back:'‹ Back',title:'✌️ Double-Angle & Sum Formulas',la:'Angle α',lb:'Angle β',double:'Double sin2α',sum:'Sum sin(α+β)',
+hint:'sin2α = 2·sinα·cosα, cos2α = cos²α−sin²α. sin(α+β)=sinα·cosβ+cosα·sinβ. Drag: both sides always match. Note sin2α is NOT 2·sinα!',
+quiz:'✏️ Try it: α=30°, sin2α = sin60° ≈ ?',check:'Check',newq:'New',right:'✅ Correct, ≈0.87!',wrong:'❌ About 0.87'}};
+var A=30,B=45,mode='double',cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var R=Math.min(W,H)*0.36,cx=W/2,cy=H/2+40;
+ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx-R-24,cy);ctx.lineTo(cx+R+24,cy);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx,cy-R-24);ctx.lineTo(cx,cy+R*0.4);ctx.stroke();
+ctx.beginPath();ctx.arc(cx,cy,R,Math.PI,2*Math.PI);ctx.strokeStyle='rgba(94,234,212,.55)';ctx.lineWidth=2.5;ctx.stroke();
+function ray(deg,col,label){var th=deg*Math.PI/180,px=cx+R*Math.cos(th),py=cy-R*Math.sin(th);
+ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.strokeStyle=col;ctx.lineWidth=3.5;ctx.stroke();
+ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.fillStyle=col;ctx.fill();
+ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText(label,px,py-16);return[px,py];}
+var a=A*Math.PI/180,b=B*Math.PI/180;
+if(mode==='double'){ray(A,'#38bdf8','α='+A+'°');ray(2*A,'#f472b6','2α='+(2*A)+'°');
+eq.innerHTML='<span style="color:#f472b6">sin'+(2*A)+'° = '+fmt(Math.sin(2*a))+'</span>';
+sub.textContent='2·sinα·cosα = 2×'+fmt(Math.sin(a))+'×'+fmt(Math.cos(a))+' = '+fmt(2*Math.sin(a)*Math.cos(a))+
+' · cos2α = '+fmt(Math.cos(2*a));}
+else{ray(A,'#38bdf8','α='+A+'°');ray(A+B,'#f472b6','α+β='+(A+B)+'°');
+eq.innerHTML='<span style="color:#f472b6">sin('+(A+B)+'°) = '+fmt(Math.sin(a+b))+'</span>';
+sub.textContent='sinα·cosβ+cosα·sinβ = '+fmt(Math.sin(a)*Math.cos(b))+'+'+fmt(Math.cos(a)*Math.sin(b))+' = '+fmt(Math.sin(a+b));}
+va.textContent=A+'°';vb.textContent=B+'°';}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;la.textContent=t.la;lb.textContent=t.lb;hint.textContent=t.hint;
+document.querySelectorAll('[data-m]').forEach(function(x){x.textContent=t[x.dataset.m]});
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sa.oninput=function(){A=+this.value;draw()};sb.oninput=function(){B=+this.value;draw()};
+document.querySelectorAll('[data-m]').forEach(function(x){x.onclick=function(){mode=x.dataset.m;
+document.querySelectorAll('[data-m]').forEach(function(y){y.className=y===x?'':'alt'});draw();};});
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-0.87)<0.02?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
