@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>几何动画</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="learn.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="pythagoras.html"><span class="arrow">▸</span><span data-zh="📐 勾股定理" data-en="📐 Pythagoras"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="similar.html"><span class="arrow">▸</span><span data-zh="🔺 相似三角形" data-en="🔺 Similar triangles"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="trig.html"><span class="arrow">▸</span><span data-zh="📐 三角比 sin·cos·tan" data-en="📐 sin · cos · tan"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="solids.html"><span class="arrow">▸</span><span data-zh="🧊 面积与体积" data-en="🧊 Area & volume"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="transforms.html"><span class="arrow">▸</span><span data-zh="🔄 等距变换与位似" data-en="🔄 Transformations"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="circle.html"><span class="arrow">▸</span><span data-zh="⭕ 圆：圆心角与圆周角" data-en="⭕ Circle angles"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="lines.html"><span class="arrow">▸</span><span data-zh="📈 直线 y = mx + b" data-en="📈 Line y = mx + b"></span></a></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+
+function applyLang(){back.textContent=lang==='zh'?'‹ 返回':'‹ Back';
+title.textContent=lang==='zh'?'🎬 几何动画（中三）':'🎬 Geometry Animations (Sec 3)';
+document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.dataset.zh:el.dataset.en});
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';}
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+applyLang();
+</script></body></html>
