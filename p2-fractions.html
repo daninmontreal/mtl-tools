@@ -47,6 +47,7 @@ en:{back:'‹ Back',title:'🍕 Fractions',ld:'Equal parts',ln:'Parts taken',
 hint:'Denominator = how many equal parts, numerator = how many taken. Parts must be equal!',
 quiz:'✏️ Try it: cake split in 2, take 1. Denominator?',check:'Check',newq:'New',right:'✅ Correct, 1/2!',wrong:'❌ Answer is 2 (1/2)'}};
 var d=4,n=3,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function FR(n,d){return '<span style="display:inline-block;vertical-align:middle;text-align:center;line-height:1.15;margin:0 4px"><span style="display:block;padding:0 8px">'+n+'</span><span style="display:block;border-top:3px solid currentColor;padding:0 8px">'+d+'</span></span>';}
 function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=380;
 if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
 if(n>d)n=d;
@@ -55,7 +56,7 @@ for(var i=0;i<d;i++){var a1=-Math.PI/2+i*2*Math.PI/d,a2=-Math.PI/2+(i+1)*2*Math.
 ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a1,a2);ctx.closePath();
 ctx.fillStyle=i<n?'rgba(244,114,182,.55)':'rgba(255,255,255,.07)';ctx.fill();
 ctx.strokeStyle='#e8f4f4';ctx.lineWidth=2.5;ctx.stroke();}
-eq.textContent=n+'/'+d;vd.textContent=d;vn.textContent=n;}
+eq.innerHTML=FR(n,d)+(n===d?' = 1':'');vd.textContent=d;vn.textContent=n;}
 function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;ld.textContent=t.ld;ln.textContent=t.ln;hint.textContent=t.hint;
 quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
 langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
