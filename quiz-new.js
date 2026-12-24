@@ -67,6 +67,8 @@ var GEN={
 'ph-heat.html':function(){var m=R(1,5),dt=pick([10,20,50]);return{q:'✏️ 练一练：'+m+' kg 水升 '+dt+'°C 约需多少 kJ？（c≈4.2 kJ）',e:'✏️ Try it: '+m+' kg water +'+dt+'°C, about how many kJ?',ans:m*4.2*dt,tol:2};},
 'ph-magnet.html':function(){var k=R(2,4);return{q:'✏️ 练一练：匝数变成 '+k+' 倍、电流不变，磁性变成几倍？',e:'✏️ Try it: turns ×'+k+', same current, strength ×?',ans:k};},
 'ph-series.html':function(){var r=pick([4,6,8,10,12,20]);return{q:'✏️ 练一练：两个 '+r+' Ω 并联，总电阻多少 Ω？',e:'✏️ Try it: two '+r+' Ω in parallel, total Ω?',ans:r/2};},
+'ph-newton1.html':function(){return{q:'✏️ 练一练：μ=0 时运动的小车会自己停下吗？会填1不会填0',e:'✏️ Try it: μ=0, does a moving cart stop by itself? 1=yes 0=no',ans:0};},
+'ph-newton3.html':function(){var f=R(2,20)*10;return{q:'✏️ 练一练：你用 '+f+' N 推墙，墙推你多少 N？',e:'✏️ Try it: you push wall with '+f+' N, wall pushes back ? N',ans:f};},
 'ph-circuits.html':function(){var r=R(2,12),i=R(1,6);return{q:'✏️ 练一练：V='+(r*i)+' V，R='+r+' Ω，电流 I 是多少 A？',e:'✏️ Try it: V='+(r*i)+' V, R='+r+' Ω, current?',ans:i};}
 };
 var file=location.pathname.split('/').pop();
