@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>十位个位</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="400"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="ln"></b><input type="range" id="sn" min="0" max="99" step="1" value="47"><span class="val" id="vn"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="十进制：满十进一。47 里 4 在十位表示 4×10，7 在个位表示 7。" data-pen="Base ten: ten ones make one ten. In 47, the 4 means 4×10."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🔟 十位和个位',ln:'数字',
+hint:'47 不是 4 和 7，是 4 个十加 7 个一。一根长条 = 10 个小方块。看懂这个，两位数加减法就不用死记了。',
+quiz:'✏️ 练一练：63 里面有几个十？',check:'检查',newq:'换一题',right:'✅ 对了，6 个十！',wrong:'❌ 答案是 6'},
+en:{back:'‹ Back',title:'🔟 Tens and Ones',ln:'Number',
+hint:'47 is not 4 and 7 — it is 4 tens plus 7 ones. One long bar = 10 small cubes.',
+quiz:'✏️ Try it: how many tens in 63?',check:'Check',newq:'New',right:'✅ Correct, 6 tens!',wrong:'❌ Answer is 6'}};
+var n=47,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=400;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var tens=Math.floor(n/10),ones=n%10;
+for(var i=0;i<tens;i++){var x=50+i*46;
+ctx.fillStyle='rgba(56,189,248,.35)';ctx.strokeStyle='#38bdf8';ctx.lineWidth=2.5;
+ctx.fillRect(x,60,34,270);ctx.strokeRect(x,60,34,270);
+ctx.strokeStyle='rgba(56,189,248,.5)';ctx.lineWidth=1;
+for(var j=1;j<10;j++){ctx.beginPath();ctx.moveTo(x,60+j*27);ctx.lineTo(x+34,60+j*27);ctx.stroke();}}
+for(var k=0;k<ones;k++){var x2=50+tens*46+26+(k%3)*40,y2=60+Math.floor(k/3)*40;
+ctx.fillStyle='rgba(244,114,182,.4)';ctx.strokeStyle='#f472b6';ctx.lineWidth=2.5;
+ctx.fillRect(x2,y2,32,32);ctx.strokeRect(x2,y2,32,32);}
+ctx.font='bold 18px sans-serif';ctx.textAlign='left';
+ctx.fillStyle='#38bdf8';ctx.fillText(tens+(lang==='zh'?' 个十':' tens'),50,H-34);
+ctx.fillStyle='#f472b6';ctx.fillText(ones+(lang==='zh'?' 个一':' ones'),50+tens*46+26,H-34);
+eq.textContent=n+' = '+tens+'×10 + '+ones;vn.textContent=n;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;ln.textContent=t.ln;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sn.oninput=function(){n=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===6?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
