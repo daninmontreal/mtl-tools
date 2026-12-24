@@ -29,6 +29,12 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
 <button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="斜率 m = Δy/Δx，相似三角形保证任意两点算出的比值相同。直线方程由点斜式：(y−b)/x = m，整理得 y=mx+b。" data-pen="Slope m=Δy/Δx is the same for any two points (similar triangles). (y−b)/x=m gives y=mx+b."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
