@@ -45,19 +45,19 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="card" style="margin-bottom:12px"><a class="row" href="completing.html"><span class="arrow">▸</span><span data-zh="🟦 配方法（补正方形）" data-en="🟦 Completing the square"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="radicals.html"><span class="arrow">▸</span><span data-zh="√ 根式化简" data-en="√ Simplifying radicals"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="absolute.html"><span class="arrow">▸</span><span data-zh="|x| 绝对值" data-en="|x| Absolute value"></span></a></div>
-<div class="card" style="margin-bottom:12px"><a class="row" href="sequences.html"><span class="arrow">▸</span><span data-zh="🔢 数列（等差·等比）" data-en="🔢 Sequences"></span></a></div>
-<div class="card" style="margin-bottom:12px"><a class="row" href="shifts.html"><span class="arrow">▸</span><span data-zh="↔️ 函数平移 f(x−h)+k" data-en="↔️ Function shifts"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="powers.html"><span class="arrow">▸</span><span data-zh="⚡ 幂运算（负指数·分数指数·开根号）" data-en="⚡ Powers (negative · fractional · roots)"></span></a></div>
-<h2 data-zh="三角函数" data-en="Trigonometry" style="font-size:17px;margin:22px 0 10px"></h2>
+<h2 data-zh="中学五年级" data-en="Secondary 5" style="font-size:17px;margin:22px 0 10px"></h2>
 <div class="card" style="margin-bottom:12px"><a class="row" href="unitcircle.html"><span class="arrow">▸</span><span data-zh="⭕ 单位圆与恒等式 sin²+cos²=1" data-en="⭕ Unit circle &amp; identities"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="sinewave.html"><span class="arrow">▸</span><span data-zh="〰️ 正弦函数（振幅·周期·相移）" data-en="〰️ Sine function (amplitude · period · phase)"></span></a></div>
 <div class="card" style="margin-bottom:12px"><a class="row" href="doubleangle.html"><span class="arrow">▸</span><span data-zh="✌️ 倍角与和角公式 sin2α" data-en="✌️ Double-angle &amp; sum formulas"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="sequences.html"><span class="arrow">▸</span><span data-zh="🔢 数列（等差·等比）" data-en="🔢 Sequences"></span></a></div>
+<div class="card" style="margin-bottom:12px"><a class="row" href="shifts.html"><span class="arrow">▸</span><span data-zh="↔️ 函数平移 f(x−h)+k" data-en="↔️ Function shifts"></span></a></div>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
 
 function applyLang(){back.textContent=lang==='zh'?'‹ 返回':'‹ Back';
-title.textContent=lang==='zh'?'🎬 数学动画（中三·中四）':'🎬 Math Animations (Sec 3–4)';
+title.textContent=lang==='zh'?'🎬 数学动画（中三至中五）':'🎬 Math Animations (Sec 3–5)';
 document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.dataset.zh:el.dataset.en});
 langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';}
 
