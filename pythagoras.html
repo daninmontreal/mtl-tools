@@ -46,6 +46,12 @@ footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
 <button id="quizBtn"></button><button id="quizNew" style="background:#334155"></button><span id="quizMsg"></span></div>
 </div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="把四个全等直角三角形拼进边长 (a+b) 的大正方形，中间剩下的小正方形边长是 c。面积算两遍：(a+b)² = 4×(ab/2) + c²，展开得 a²+2ab+b² = 2ab+c²，消去 2ab 就是 a²+b²=c²。" data-pen="Put four copies of the triangle in a square of side (a+b); the hole in the middle is a square of side c. Area two ways: (a+b)² = 4(ab/2)+c², so a²+b²=c²."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
 <footer>v2026.12.24-0055-pythagoras</footer>
 </main>
 <script>
