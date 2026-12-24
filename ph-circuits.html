@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>电路</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="420"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lv"></b><input type="range" id="sv" min="1" max="24" step="1" value="12"><span class="val" id="vv"></span></label>
+<label><b id="lr"></b><input type="range" id="sr" min="1" max="24" step="1" value="6"><span class="val" id="vr"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="欧姆定律是实验规律：多数导体电流与电压成正比，比例常数就是电阻。功率 P=VI 是单位时间电能转化。" data-pen="Ohm's law is experimental: current proportional to voltage. Power P=VI."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'💡 电路：欧姆定律 V=IR',lv:'电压 V (V)',lr:'电阻 R (Ω)',
+hint:'电压像水压，电流像水流，电阻像细管子。V=IR：电压越大电流越大，电阻越大电流越小。灯泡亮度看功率 P=VI。',
+quiz:'✏️ 练一练：V=9 V，R=3 Ω，电流 I 是多少 A？',check:'检查',newq:'换一题',right:'✅ 对了，3 A！',wrong:'❌ 答案是 3'},
+en:{back:'‹ Back',title:'💡 Circuits: Ohm\'s Law V=IR',lv:'Voltage V (V)',lr:'Resistance R (Ω)',
+hint:'Voltage is like water pressure, current like flow, resistance like a narrow pipe. V=IR, power P=VI.',
+quiz:'✏️ Try it: V=9 V, R=3 Ω, I = ?',check:'Check',newq:'New',right:'✅ Correct, 3 A!',wrong:'❌ Answer is 3'}};
+var V=12,R=6,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=420;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var x1=110,x2=W-110,y1=90,y2=H-90,I=V/R,P=V*I;
+ctx.strokeStyle='#94a3b8';ctx.lineWidth=4;
+ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y1);ctx.lineTo(x2,y2);ctx.lineTo(x1,y2);ctx.lineTo(x1,y1);ctx.stroke();
+// battery left
+ctx.fillStyle='#0e2a2e';ctx.fillRect(x1-16,(y1+y2)/2-34,32,68);
+ctx.strokeStyle='#fbbf24';ctx.lineWidth=5;
+ctx.beginPath();ctx.moveTo(x1-16,(y1+y2)/2-12);ctx.lineTo(x1+16,(y1+y2)/2-12);ctx.stroke();
+ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x1-9,(y1+y2)/2+12);ctx.lineTo(x1+9,(y1+y2)/2+12);ctx.stroke();
+ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fbbf24';
+ctx.fillText(V+' V',x1-2,(y1+y2)/2+62);
+// resistor top zigzag
+ctx.fillStyle='#0e2a2e';ctx.fillRect(W/2-70,y1-18,140,36);
+ctx.strokeStyle='#38bdf8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W/2-70,y1);
+for(var i=0;i<6;i++){ctx.lineTo(W/2-58+i*23,y1+(i%2?14:-14));}
+ctx.lineTo(W/2+70,y1);ctx.stroke();
+ctx.fillStyle='#38bdf8';ctx.fillText(R+' Ω',W/2,y1-30);
+// bulb right, brightness by power
+var bright=Math.min(1,P/60);
+ctx.beginPath();ctx.arc(x2,(y1+y2)/2,34+bright*16,0,7);
+ctx.fillStyle='rgba(251,191,36,'+(0.15+bright*0.75)+')';ctx.fill();
+ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;ctx.stroke();
+ctx.fillStyle='#fbbf24';ctx.fillText(fmt(P)+' W',x2,(y1+y2)/2+72);
+eq.textContent='I = V/R = '+V+'/'+R+' = '+fmt(I)+' A · P = '+fmt(P)+' W';
+vv.textContent=V;vr.textContent=R;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lv.textContent=t.lv;lr.textContent=t.lr;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sv.oninput=function(){V=+this.value;draw()};sr.oninput=function(){R=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===3?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
