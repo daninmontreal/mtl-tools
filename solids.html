@@ -31,6 +31,12 @@ button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6
 <div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
 <div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
 <button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="圆锥体积是圆柱的 1/3：祖暅原理——等高处截面面积恒为圆柱的 1/3 比例关系可由相似比推出，严格证明用积分。球体积用切片法（阿基米德）：每层截面面积 = 圆柱截面 − 圆锥截面，积分得 4/3πr³。" data-pen="Cone = ⅓ cylinder (Cavalieri / integration). Sphere by slicing (Archimedes): each slice = cylinder slice − cone slice, giving 4/3πr³."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
 <footer>v2026.12.24-0100-geometry</footer></main>
 <script>
 var lang=localStorage.getItem('mtlToolsLang')||'zh';
