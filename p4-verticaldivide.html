@@ -53,10 +53,10 @@ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr
 var tens=Math.floor(a/10),ones=a%10,q1=Math.floor(tens/b),r1=tens-q1*b,n2=r1*10+ones,q2=Math.floor(n2/b),r2=n2-q2*b;
 var x=W/2-40,y=140;
 ctx.font='bold 54px monospace';ctx.textAlign='left';ctx.fillStyle='#e8f4f4';
-ctx.fillText(b+' ) '+a,x-90,y+70);
+ctx.fillText(b,x-90,y+70);ctx.fillText(a,x+70,y+70);
 ctx.strokeStyle='#5eead4';ctx.lineWidth=4;
-ctx.beginPath();ctx.moveTo(x+52,y);ctx.lineTo(x+190,y);ctx.stroke();
-ctx.beginPath();ctx.moveTo(x+52,y);ctx.lineTo(x+30,y+70);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x+58,y);ctx.lineTo(x+200,y);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x+58,y);ctx.lineTo(x+38,y+72);ctx.stroke();
 if(step>=1){ctx.fillStyle='#fbbf24';ctx.font='bold 30px sans-serif';
 ctx.fillText(tens+'÷'+b+'='+q1+(lang==='zh'?' 余 ':' rem ')+r1,60,y+150);
 ctx.font='bold 54px monospace';ctx.fillText(q1,x+62,y-14);}
