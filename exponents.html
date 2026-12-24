@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>指数法则</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="380"></canvas>
+<div class="eq" id="eq"></div><div class="sub" id="sub"></div>
+<label><b id="lm"></b><input type="range" id="sm" min="1" max="6" step="1" value="3"><span class="val" id="vm"></span></label>
+<label><b id="ln"></b><input type="range" id="sn" min="1" max="6" step="1" value="2"><span class="val" id="vn"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🔢 指数法则',lm:'指数 m',ln:'指数 n',
+hint:'同底相乘，指数相加：数一数图里一共几个 2 相乘就明白了。相除指数相减，幂的幂指数相乘，任何数的 0 次方 = 1，负指数 = 倒数。',
+quiz:'✏️ 练一练：2³ × 2⁴ = 2^?（填指数）',check:'检查',newq:'换一题',right:'✅ 对了，7！',wrong:'❌ 答案是 7'},
+en:{back:'‹ Back',title:'🔢 Exponent Rules',lm:'Exponent m',ln:'Exponent n',
+hint:'Multiplying same base adds exponents — count the 2s in the picture. Division subtracts, power of power multiplies, x⁰=1, negative exponent = reciprocal.',
+quiz:'✏️ Try it: 2³ × 2⁴ = 2^? (exponent)',check:'Check',newq:'New',right:'✅ Correct, 7!',wrong:'❌ Answer is 7'}};
+var m=3,n=2,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=380;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ctx.font='bold 30px sans-serif';ctx.textAlign='center';
+var total=m+n,tw=total*52+40,x0=(W-tw)/2+26,y=H/2-30;
+for(var i=0;i<total;i++){ctx.fillStyle=i<m?'#38bdf8':'#f472b6';
+ctx.beginPath();ctx.arc(x0+i*52,y,22,0,7);ctx.fillStyle=(i<m?'rgba(56,189,248,.25)':'rgba(244,114,182,.25)');ctx.fill();
+ctx.strokeStyle=i<m?'#38bdf8':'#f472b6';ctx.lineWidth=2.5;ctx.stroke();
+ctx.fillStyle=i<m?'#38bdf8':'#f472b6';ctx.fillText('2',x0+i*52,y+11);
+if(i<total-1){ctx.fillStyle='#9fb8b8';ctx.font='bold 20px sans-serif';ctx.fillText('×',x0+i*52+26,y+7);ctx.font='bold 30px sans-serif';}}
+ctx.font='bold 17px sans-serif';ctx.fillStyle='#38bdf8';
+ctx.fillText('2^'+m+' = '+Math.pow(2,m),x0+(m-1)*26,y-52);
+ctx.fillStyle='#f472b6';ctx.fillText('2^'+n+' = '+Math.pow(2,n),x0+m*52+(n-1)*26,y-52);
+eq.textContent='2^'+m+' × 2^'+n+' = 2^'+(m+n)+' = '+Math.pow(2,m+n);
+sub.textContent='2^'+m+' ÷ 2^'+n+' = 2^'+(m-n)+' · (2^'+m+')^'+n+' = 2^'+(m*n);
+vm.textContent=m;vn.textContent=n;}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lm.textContent=t.lm;ln.textContent=t.ln;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sm.oninput=function(){m=+this.value;draw()};sn.oninput=function(){n=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===7?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
