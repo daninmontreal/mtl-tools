@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🔌 串联与并联</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style><script src="edu-fr.js"></script></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lv"></b><input type="range" id="sv" min="3" max="24" step="1" value="12"><span class="val" id="vv"></span></label>
+<label><b id="lr"></b><input type="range" id="sr" min="2" max="20" step="1" value="6"><span class="val" id="vr"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="串联电流处处相同、电压相加；并联电压相同、电流相加，由欧姆定律推出等效电阻。" data-pen="Series: same current, voltages add. Parallel: same voltage, currents add."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-physics2</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+var T={zh:{back:'‹ 返回',title:'🔌 串联与并联',lv:'电压 V (V)',lr:'每个电阻 R (Ω)',hint:'两个相同电阻：串联总电阻 2R，电流小、灯暗；并联总电阻 R/2，电流大、灯亮。家里电器都是并联，关一个不影响其他。',quiz:'✏️ 练一练：两个 6 Ω 并联，总电阻多少 Ω？',check:'检查',newq:'换一题',right:'✅ 对了！',wrong:'❌ 答案是 3'},
+en:{back:'‹ Back',title:'🔌 Series & Parallel',lv:'V (V)',lr:'Each R (Ω)',hint:'Series: total 2R, dimmer. Parallel: total R/2, brighter. Homes use parallel.',quiz:'✏️ Try it: two 6 Ω in parallel, total Ω?',check:'Check',newq:'New',right:'✅ Correct!',wrong:'❌ Answer is 3'}};
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var v=+document.getElementById('sv').value;document.getElementById('vv').textContent=fmt(v);
+var r=+document.getElementById('sr').value;document.getElementById('vr').textContent=fmt(r);
+var is=v/(2*r),ip=v/(r/2);
+function bulb(x,y,bright,lab){ctx.beginPath();ctx.arc(x,y,26,0,7);
+ctx.fillStyle='rgba(251,191,36,'+Math.min(1,bright)+')';ctx.fill();
+ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;ctx.stroke();
+ctx.fillStyle='#e8f4f4';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(lab,x,y+52);}
+ctx.fillStyle='#e8f4f4';ctx.font='bold 19px sans-serif';ctx.textAlign='center';
+ctx.fillText('串联 I='+fmt(is)+' A',W*0.28,110);ctx.fillText('并联 I='+fmt(ip)+' A',W*0.72,110);
+bulb(W*0.28-50,220,is/2,'💡');bulb(W*0.28+50,220,is/2,'💡');
+bulb(W*0.72,175,ip/4,'💡');bulb(W*0.72,290,ip/4,'💡');
+eq.textContent='串联总电阻 '+(2*r)+' Ω · 并联总电阻 '+fmt(r/2)+' Ω · 并联电流是串联的 4 倍';
+}
+function applyLang(){var tt=T[lang];back.textContent=tt.back;title.textContent=tt.title;hint.textContent=tt.hint;
+document.getElementById('lv').textContent=tt.lv;document.getElementById('lr').textContent=tt.lr;
+quizBtn.textContent=tt.check;quizNew.textContent=tt.newq;quizQ.textContent=tt.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+document.getElementById('sv').oninput=draw;document.getElementById('sr').oninput=draw;
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-(3))<0.6?T[lang].right:T[lang].wrong;};
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',draw);
+applyLang();
+</script><script src="quiz-new.js"></script></body></html>
