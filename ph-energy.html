@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>能量守恒</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lh"></b><input type="range" id="sh" min="0" max="10" step="0.5" value="6"><span class="val" id="vh"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="功-能定理：重力做功 mgh 全部变动能 ½mv²（无摩擦），所以 v=√(2gh)。" data-pen="Work-energy: gravity work mgh becomes ½mv² (no friction), so v=√(2gh)."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-0100-geometry</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+
+var T={zh:{back:'‹ 返回',title:'🎢 能量守恒：势能与动能',lh:'高度 h (m)',
+hint:'高处势能大、速度小；低处势能变动能、速度最大。没有摩擦时总能量不变：mgh = ½mv²，所以 v=√(2gh)，与质量无关。',
+quiz:'✏️ 练一练：从 5 m 高滑下（g≈10），最低点速度约多少 m/s？',check:'检查',newq:'换一题',right:'✅ 对了，10！',wrong:'❌ 答案是 10'},
+en:{back:'‹ Back',title:'🎢 Energy: Potential & Kinetic',lh:'Height h (m)',
+hint:'High: potential energy, slow. Low: kinetic, fastest. Without friction mgh=½mv², so v=√(2gh), mass cancels.',
+quiz:'✏️ Try it: slide from 5 m (g≈10), speed at bottom?',check:'Check',newq:'New',right:'✅ Correct, 10!',wrong:'❌ Answer is 10'}};
+var h=6,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var ox=70,oy=H-80,sx=(W-160)/10,sy=(H-160)/10;
+ctx.beginPath();for(var x=0;x<=10;x+=0.2){var y=10*Math.pow(1-x/10,2);
+var X=ox+x*sx,Y=oy-y*sy;x===0?ctx.moveTo(X,Y):ctx.lineTo(X,Y);}
+ctx.strokeStyle='#5eead4';ctx.lineWidth=4;ctx.stroke();
+var bx=10-10*Math.sqrt(h/10);
+ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(251,191,36,.7)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(ox+bx*sx,oy-h*sy);ctx.lineTo(ox+bx*sx,oy);ctx.stroke();ctx.setLineDash([]);
+ctx.beginPath();ctx.arc(ox+bx*sx,oy-h*sy-16,17,0,7);ctx.fillStyle='#f472b6';ctx.fill();
+var v=Math.sqrt(2*9.8*(10-h));
+eq.textContent='h='+fmt(h)+' m · v=√(2g·'+fmt(10-h)+') ≈ '+fmt(v)+' m/s';
+vh.textContent=fmt(h);}
+function applyLang(){var t=T[lang];back.textContent=t.back;title.textContent=t.title;lh.textContent=t.lh;hint.textContent=t.hint;
+quizBtn.textContent=t.check;quizNew.textContent=t.newq;quizQ.textContent=t.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+sh.oninput=function(){h=+this.value;draw()};
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=parseFloat(quizIn.value)===10?T[lang].right:T[lang].wrong;};
+
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',function(){if(window.draw)draw()});
+applyLang();
+</script></body></html>
