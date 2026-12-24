@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🌊 压强与浮力</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1220,#0e2a2e);color:#e8f4f4;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.back{color:#5eead4;text-decoration:none;font-size:16px}.ptitle{font-size:20px;font-weight:700;flex:1}
+.lang span{cursor:pointer;padding:4px 8px;border-radius:8px;color:#9fb8b8}.lang span.on{background:#134e4a;color:#5eead4}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+canvas{width:100%;display:block;touch-action:none;border-radius:12px;background:rgba(0,0,0,.25)}
+.eq{font-size:20px;text-align:center;font-weight:700;margin:10px 0 2px;line-height:1.5}
+.sub{text-align:center;color:#9fb8b8;font-size:14px;line-height:1.6}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:16px}label b{width:110px}
+input[type=range]{flex:1;accent-color:#2dd4bf;height:28px}.val{width:52px;text-align:right}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;cursor:pointer}
+button.alt{background:#334155}.hint{color:#9fb8b8;font-size:14px;line-height:1.6}
+.quiz{font-size:17px;line-height:1.6}.quiz input{width:90px;font-size:17px;padding:8px;border-radius:8px;border:1px solid #2dd4bf;background:rgba(0,0,0,.3);color:#fff}
+#quizMsg{font-weight:700;margin-left:8px}footer{text-align:center;color:#5b7373;font-size:12px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;color:#e8f4f4;text-decoration:none;font-size:17px;padding:6px 2px}
+.arrow{color:#5eead4}</style><script src="edu-fr.js"></script></head><body><main>
+<div class="topbar"><a class="back" href="geometry.html" id="back">‹ 返回</a>
+<div class="ptitle" id="title"></div>
+<div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
+<div class="card"><canvas id="cv" height="460"></canvas>
+<div class="eq" id="eq"></div>
+<label><b id="lm"></b><input type="range" id="sm" min="1" max="20" step="1" value="6"><span class="val" id="vm"></span></label>
+<label><b id="lv"></b><input type="range" id="sv" min="1" max="20" step="1" value="10"><span class="val" id="vv"></span></label>
+<div class="hint" id="hint"></div></div><div class="card quiz"><div id="quizQ"></div>
+<div style="margin-top:10px"><input id="quizIn" type="number" step="any" inputmode="decimal">
+<button id="quizBtn"></button><button id="quizNew" class="alt"></button><span id="quizMsg"></span></div></div>
+<div class="card" id="proofCard"><details><summary style="cursor:pointer;font-size:17px;font-weight:700" data-pzh="📐 为什么？证明思路" data-pen="📐 Why? Proof idea"></summary>
+<p class="hint" style="font-size:15px;margin:10px 0 2px" data-pzh="阿基米德原理：浮力等于排开液体的重力，来自液体压强随深度增加、上下压力差。" data-pen="Archimedes: buoyancy = weight of displaced fluid, from pressure increasing with depth."></p></details></div>
+<script>(function(){function upd(){var l=localStorage.getItem('mtlToolsLang')||'zh';
+document.querySelectorAll('#proofCard [data-pzh]').forEach(function(el){el.textContent=l==='zh'?el.dataset.pzh:el.dataset.pen});}
+upd();document.getElementById('langZh').addEventListener('click',function(){setTimeout(upd,0)});
+document.getElementById('langEn').addEventListener('click',function(){setTimeout(upd,0)});})();</script>
+<footer>v2026.12.24-physics2</footer></main>
+<script>
+var lang=localStorage.getItem('mtlToolsLang')||'zh';
+function fmt(x){return Math.round(x*100)/100}
+var T={zh:{back:'‹ 返回',title:'🌊 压强与浮力',lm:'物体质量 (kg)',lv:'体积 (L)',hint:'浮力 = 排开水的重量。1 L 水重 1 kg：物体体积 10 L 最多得到 10 kg 的浮力。质量小于体积（密度小于水）就浮，大于就沉。',quiz:'✏️ 练一练：5 kg、体积 10 L 的木块，密度多少 kg/L？',check:'检查',newq:'换一题',right:'✅ 对了！',wrong:'❌ 答案是 0.5'},
+en:{back:'‹ Back',title:'🌊 Pressure & Buoyancy',lm:'m (kg)',lv:'Volume (L)',hint:'Buoyancy equals weight of displaced water. 1 L of water is 1 kg.',quiz:'✏️ Try it: 5 kg, 10 L block, density kg/L?',check:'Check',newq:'New',right:'✅ Correct!',wrong:'❌ Answer is 0.5'}};
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function draw(){var dpr=devicePixelRatio||1,W=cv.clientWidth,H=460;
+if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+var m=+document.getElementById('sm').value;document.getElementById('vm').textContent=fmt(m);
+var v=+document.getElementById('sv').value;document.getElementById('vv').textContent=fmt(v);
+var dens=m/v,floats=dens<1,sub=floats?dens:1;
+ctx.fillStyle='rgba(56,189,248,.35)';ctx.fillRect(60,190,W-120,210);
+ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(60,190);ctx.lineTo(W-60,190);ctx.stroke();
+var bh=110,by=190-bh*(1-sub);
+ctx.fillStyle='#f59e0b';ctx.fillRect(W/2-70,by,140,bh);
+ctx.fillStyle='#0b1220';ctx.font='bold 19px sans-serif';ctx.textAlign='center';
+ctx.fillText(m+' kg / '+v+' L',W/2,by+62);
+eq.textContent='密度 = '+fmt(dens)+' kg/L · '+(floats?('浮，浸入 '+Math.round(sub*100)+'%'):'沉底');
+}
+function applyLang(){var tt=T[lang];back.textContent=tt.back;title.textContent=tt.title;hint.textContent=tt.hint;
+document.getElementById('lm').textContent=tt.lm;document.getElementById('lv').textContent=tt.lv;
+quizBtn.textContent=tt.check;quizNew.textContent=tt.newq;quizQ.textContent=tt.quiz;
+langZh.className=lang==='zh'?'on':'';langEn.className=lang==='en'?'on':'';draw();}
+document.getElementById('sm').oninput=draw;document.getElementById('sv').oninput=draw;
+quizNew.onclick=function(){quizIn.value='';quizMsg.textContent='';};
+quizBtn.onclick=function(){quizMsg.textContent=Math.abs(parseFloat(quizIn.value)-(0.5))<0.6?T[lang].right:T[lang].wrong;};
+document.getElementById('langZh').onclick=function(){lang='zh';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+document.getElementById('langEn').onclick=function(){lang='en';localStorage.setItem('mtlToolsLang',lang);applyLang()};
+window.addEventListener('resize',draw);
+applyLang();
+</script><script src="quiz-new.js"></script></body></html>
