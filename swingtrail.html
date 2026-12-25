@@ -70,6 +70,7 @@
       <span class="meta" id="speedLabel"></span>
       <select id="speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select>
       <label class="meta"><input type="checkbox" id="fullTrail"> <span id="fullLabel"></span></label>
+      <label class="meta"><input type="checkbox" id="contactOnly"> <span id="contactLabel"></span></label>
     </div>
     <div class="row" id="colors"></div>
     <div class="row">
@@ -84,13 +85,13 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto9</div>
+  <div class="ver">v2026.12.25-swingtrail-auto10</div>
 </main>
 <script>
 var I18N = {
   zh: { back:'‹ 返回', title:'🎾 挥拍轨迹', pick:'📹 选择视频',
     hint:'用法：选视频 → 点 🤖 自动追踪，它自己扫一遍生成轨迹 → 播放看线。飘的地方暂停点一下拍头修正。也可以不用自动，暂停逐帧走、每隔几帧点一下拍头手动标记。视频只在本机处理，不上传。',
-    play:'▶ 播放', pause:'⏸ 暂停', fps:'帧率', speed:'速度', full:'显示完整轨迹',
+    play:'▶ 播放', pause:'⏸ 暂停', fps:'帧率', speed:'速度', full:'显示完整轨迹', contact:'只找第一个击球点',
     auto:'🤖 自动追踪', scanning:'自动追踪中…', autoDone:function(n){return '自动追踪完成，'+n+' 个点。飘的地方暂停点一下拍头就能修正';}, autoFail:'自动追踪失败，检查网络后重试，或用手动标记',
     undo:'↩ 撤销上一点', clear:'🗑 清空点', png:'🖼 导出轨迹图', webm:'🎬 导出轨迹视频',
     points:function(n){return '已标记 '+n+' 个点';},
@@ -98,7 +99,7 @@ var I18N = {
     noRec:'这个浏览器不支持导出视频，可以导出轨迹图', done:'导出完成' },
   en: { back:'‹ Back', title:'🎾 Swing Trail', pick:'📹 Choose video',
     hint:'How: pick a video → tap 🤖 Auto track, it scans and builds the trail → press play. Pause and tap the racket tip anywhere it drifts to fix it. Or mark manually frame by frame. Video stays on this device.',
-    play:'▶ Play', pause:'⏸ Pause', fps:'FPS', speed:'Speed', full:'Show full trail',
+    play:'▶ Play', pause:'⏸ Pause', fps:'FPS', speed:'Speed', full:'Show full trail', contact:'First contact only',
     auto:'🤖 Auto track', scanning:'Auto tracking…', autoDone:function(n){return 'Auto track done, '+n+' points. Pause and tap the racket tip anywhere it drifts to fix it';}, autoFail:'Auto track failed; check network and retry, or mark manually',
     undo:'↩ Undo point', clear:'🗑 Clear points', png:'🖼 Export image', webm:'🎬 Export video',
     points:function(n){return n+' points marked';},
@@ -123,6 +124,7 @@ function renderText(){
   document.getElementById('fpsLabel').textContent = d.fps;
   document.getElementById('speedLabel').textContent = d.speed;
   document.getElementById('fullLabel').textContent = d.full;
+  document.getElementById('contactLabel').textContent = d.contact;
   document.getElementById('autoBtn').textContent = d.auto;
   document.getElementById('undoBtn').textContent = d.undo;
   document.getElementById('clearBtn').textContent = d.clear;
@@ -235,7 +237,7 @@ cv.addEventListener('pointerdown', function(e){
 });
 document.getElementById('playBtn').onclick = function(){
   vid.playbackRate = parseFloat(document.getElementById('speed').value);
-  if (vid.paused) { if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause();
+  if (vid.paused) { if (vid.ended) vid.currentTime = contactT != null ? contactT : 0; vid.play(); } else vid.pause();
 };
 function step(dir){
   vid.pause();
@@ -382,12 +384,20 @@ document.getElementById('autoBtn').onclick = async () => {
       return { t:p.t, x:xs[Math.floor(xs.length/2)], y:ys[Math.floor(ys.length/2)] };
     });
     if (!pts.length) { S.msg(d.autoFail + ' [no pose detected]'); return; }
+    let contactT = null;
+    if (document.getElementById('contactOnly').checked && pts.length > 5) {
+      // contact ~ first big speed peak of the racket tip, then direction turns
+      const sp = pts.map((p,i) => i ? Math.hypot(p.x-pts[i-1].x, p.y-pts[i-1].y) : 0);
+      const maxSp = Math.max.apply(null, sp);
+      let ci = sp.findIndex((v,i) => i > 2 && v > maxSp * 0.75);
+      if (ci > 0) { contactT = pts[ci].t; pts = pts.slice(0, ci + 1); }
+    }
     S.setPts(pts);
     // many seeks can wedge the iOS decoder: reload the same blob so play/export work
     vid.pause(); vid.src = window.__vidUrl; vid.load();
     await new Promise(res => { vid.onloadedmetadata = res; setTimeout(res, 1500); });
-    vid.currentTime = 0;
-    S.msg(d.autoDone(pts.length));
+    vid.currentTime = contactT != null ? contactT : 0;
+    S.msg(d.autoDone(pts.length) + (contactT != null ? ' · ' + contactT.toFixed(2) + 's' : ''));
   } catch (e) {
     S.msg(d.autoFail + ' [' + (e && e.message ? e.message : e) + ']');
   }
