@@ -84,7 +84,7 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto8</div>
+  <div class="ver">v2026.12.25-swingtrail-auto9</div>
 </main>
 <script>
 var I18N = {
@@ -235,7 +235,7 @@ cv.addEventListener('pointerdown', function(e){
 });
 document.getElementById('playBtn').onclick = function(){
   vid.playbackRate = parseFloat(document.getElementById('speed').value);
-  if (vid.paused) vid.play(); else vid.pause();
+  if (vid.paused) { if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause();
 };
 function step(dir){
   vid.pause();
@@ -259,28 +259,49 @@ document.getElementById('pngBtn').onclick=function(){
 };
 document.getElementById('webmBtn').onclick=function(){
   if (pts.length<2){ document.getElementById('msg').textContent=T().needPts; return; }
-  if (!window.MediaRecorder){ document.getElementById('msg').textContent=T().noRec; return; }
   var c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight;
+  if (!window.MediaRecorder || !c.captureStream){ document.getElementById('msg').textContent=T().noRec; return; }
   var g=c.getContext('2d');
   var stream=c.captureStream(30), chunks=[];
+  // Safari records MP4, Chrome WebM: probe instead of hardcoding, name the file after the real format
+  var mime=['video/webm;codecs=vp9','video/webm','video/mp4'].filter(function(m){
+    return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
+  })[0];
   var rec;
-  try { rec=new MediaRecorder(stream,{mimeType:'video/webm'}); }
-  catch(e){ try{ rec=new MediaRecorder(stream); }catch(e2){ document.getElementById('msg').textContent=T().noRec; return; } }
+  try { rec=new MediaRecorder(stream, mime ? {mimeType:mime} : undefined); }
+  catch(e){ document.getElementById('msg').textContent=T().noRec; return; }
   rec.ondataavailable=function(e){ if(e.data.size) chunks.push(e.data); };
   rec.onstop=function(){
-    download(URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'video/webm'})),'swing-trail.webm');
+    var type=rec.mimeType||mime||'video/webm';
+    var ext=type.indexOf('mp4')>=0 ? 'mp4' : 'webm';
+    download(URL.createObjectURL(new Blob(chunks,{type:type})),'swing-trail.'+ext);
     document.getElementById('msg').textContent=T().done;
   };
   document.getElementById('msg').textContent=T().exporting;
-  vid.pause(); vid.currentTime=0; vid.playbackRate=1;
-  var started=false;
+  vid.pause(); vid.playbackRate=1;
+  var started=false, stopped=false;
+  function stop(){ if (started && !stopped){ stopped=true; rec.stop(); } }
   function frame(){
     g.drawImage(vid,0,0); drawTrail(g,c.width,c.height,vid.currentTime);
-    if (!vid.paused && !vid.ended) requestAnimationFrame(frame);
-    else if (started) rec.stop();
+    if (vid.ended || (vid.duration && vid.currentTime>=vid.duration-0.05)) stop();
+    else requestAnimationFrame(frame);
   }
-  vid.onplay=function(){ if(!started){ started=true; rec.start(); frame(); } };
-  vid.play();
+  function begin(){
+    if (started) return; started=true;
+    rec.start(250); frame();
+    setTimeout(stop, ((vid.duration||10)+3)*1000); // safety net if ended never fires
+  }
+  // wait for the seek back to 0 to land before playing, or the recorder can catch the tail and stop early
+  var seekDone=false;
+  function go(){ if (seekDone) return; seekDone=true;
+    vid.addEventListener('playing', begin, {once:true});
+    setTimeout(begin, 800); // fallback if playing never fires
+    var p=vid.play();
+    if (p && p.catch) p.catch(function(){ document.getElementById('msg').textContent=T().noRec; });
+  }
+  vid.addEventListener('seeked', go, {once:true});
+  setTimeout(go, 600); // iOS sometimes never fires seeked
+  vid.currentTime=0;
 };
 renderText();
 window.__swing = { vid: vid, setPts: function(p){ pts=p; renderText(); draw(); },
