@@ -85,7 +85,7 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto10</div>
+  <div class="ver">v2026.12.25-swingtrail-auto11</div>
 </main>
 <script>
 var I18N = {
@@ -237,7 +237,7 @@ cv.addEventListener('pointerdown', function(e){
 });
 document.getElementById('playBtn').onclick = function(){
   vid.playbackRate = parseFloat(document.getElementById('speed').value);
-  if (vid.paused) { if (vid.ended) vid.currentTime = contactT != null ? contactT : 0; vid.play(); } else vid.pause();
+  if (vid.paused) { if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause();
 };
 function step(dir){
   vid.pause();
@@ -387,9 +387,13 @@ document.getElementById('autoBtn').onclick = async () => {
     let contactT = null;
     if (document.getElementById('contactOnly').checked && pts.length > 5) {
       // contact ~ first big speed peak of the racket tip, then direction turns
-      const sp = pts.map((p,i) => i ? Math.hypot(p.x-pts[i-1].x, p.y-pts[i-1].y) : 0);
-      const maxSp = Math.max.apply(null, sp);
-      let ci = sp.findIndex((v,i) => i > 2 && v > maxSp * 0.75);
+      const sm = pts.map((p,i) => { const w = pts.slice(Math.max(0,i-1), i+2);
+        return { x: w.reduce((a,q)=>a+q.x,0)/w.length, y: w.reduce((a,q)=>a+q.y,0)/w.length }; });
+      const sp = sm.map((p,i) => i ? Math.hypot(p.x-sm[i-1].x, p.y-sm[i-1].y) : 0);
+      const sorted = sp.slice().sort((a,b)=>a-b);
+      const ref = sorted[Math.floor(sorted.length*0.95)] || Math.max.apply(null, sp);
+      let ci = sp.findIndex((v,i) => i > 2 && v > ref * 0.6 &&
+        v >= (sp[i-1]||0) && v >= (sp[i+1]||0) && v >= (sp[i+2]||0));
       if (ci > 0) { contactT = pts[ci].t; pts = pts.slice(0, ci + 1); }
     }
     S.setPts(pts);
