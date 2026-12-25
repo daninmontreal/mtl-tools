@@ -84,7 +84,7 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto3</div>
+  <div class="ver">v2026.12.25-swingtrail-auto4</div>
 </main>
 <script>
 var I18N = {
@@ -347,12 +347,12 @@ document.getElementById('autoBtn').onclick = async () => {
       const xs = win.map(q=>q.x).sort((a,b)=>a-b), ys = win.map(q=>q.y).sort((a,b)=>a-b);
       return { t:p.t, x:xs[Math.floor(xs.length/2)], y:ys[Math.floor(ys.length/2)] };
     });
-    if (!pts.length) { S.msg(d.autoFail); return; }
+    if (!pts.length) { S.msg(d.autoFail + ' [' + (e && e.message ? e.message : e) + ']'); return; }
     S.setPts(pts);
     await seek(vid, 0);
     S.msg(d.autoDone(pts.length));
   } catch (e) {
-    S.msg(d.autoFail);
+    S.msg(d.autoFail + ' [' + (e && e.message ? e.message : e) + ']');
   }
 };
 </script>
