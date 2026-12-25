@@ -73,6 +73,7 @@
     </div>
     <div class="row" id="colors"></div>
     <div class="row">
+      <button id="autoBtn" class="primary"></button>
       <button id="undoBtn"></button>
       <button id="clearBtn"></button>
       <span class="meta" id="ptMeta"></span>
@@ -83,13 +84,14 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail</div>
+  <div class="ver">v2026.12.25-swingtrail-auto</div>
 </main>
 <script>
 var I18N = {
   zh: { back:'‹ 返回', title:'🎾 挥拍轨迹', pick:'📹 选择视频',
     hint:'用法：选一段挥拍视频 → 暂停，用 ⏮⏭ 逐帧走，每隔几帧在画面上点一下拍头位置（点得越密线越顺，击球前后多点几个）→ 播放就能看到轨迹线跟着拍头走。慢动作视频效果最好。视频只在本机处理，不上传。',
     play:'▶ 播放', pause:'⏸ 暂停', fps:'帧率', speed:'速度', full:'显示完整轨迹',
+    auto:'🤖 自动追踪', scanning:'自动追踪中…', autoDone:function(n){return '自动追踪完成，'+n+' 个点。飘的地方暂停点一下拍头就能修正';}, autoFail:'自动追踪失败，检查网络后重试，或用手动标记',
     undo:'↩ 撤销上一点', clear:'🗑 清空点', png:'🖼 导出轨迹图', webm:'🎬 导出轨迹视频',
     points:function(n){return '已标记 '+n+' 个点';},
     needPts:'先至少标记 2 个点', exporting:'导出中，视频会完整播放一遍…',
@@ -97,6 +99,7 @@ var I18N = {
   en: { back:'‹ Back', title:'🎾 Swing Trail', pick:'📹 Choose video',
     hint:'How: pick a swing video → pause, step frame by frame with ⏮⏭, tap the racket tip every few frames (denser taps = smoother line, add more around contact) → press play and the trail follows the racket. Slow-motion works best. Video stays on this device.',
     play:'▶ Play', pause:'⏸ Pause', fps:'FPS', speed:'Speed', full:'Show full trail',
+    auto:'🤖 Auto track', scanning:'Auto tracking…', autoDone:function(n){return 'Auto track done, '+n+' points. Pause and tap the racket tip anywhere it drifts to fix it';}, autoFail:'Auto track failed; check network and retry, or mark manually',
     undo:'↩ Undo point', clear:'🗑 Clear points', png:'🖼 Export image', webm:'🎬 Export video',
     points:function(n){return n+' points marked';},
     needPts:'Mark at least 2 points first', exporting:'Exporting, the video will play through once…',
@@ -120,6 +123,7 @@ function renderText(){
   document.getElementById('fpsLabel').textContent = d.fps;
   document.getElementById('speedLabel').textContent = d.speed;
   document.getElementById('fullLabel').textContent = d.full;
+  document.getElementById('autoBtn').textContent = d.auto;
   document.getElementById('undoBtn').textContent = d.undo;
   document.getElementById('clearBtn').textContent = d.clear;
   document.getElementById('pngBtn').textContent = d.png;
@@ -279,6 +283,73 @@ document.getElementById('webmBtn').onclick=function(){
   vid.play();
 };
 renderText();
+window.__swing = { vid: vid, setPts: function(p){ pts=p; renderText(); draw(); },
+  msg: function(m){ document.getElementById('msg').textContent=m; }, T: T };
+</script>
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+let landmarker = null;
+async function getLandmarker(){
+  if (landmarker) return landmarker;
+  const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  landmarker = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' },
+    runningMode: 'VIDEO', numPoses: 1
+  });
+  return landmarker;
+}
+function seek(vid, t){
+  return new Promise(res => {
+    const h = () => { vid.removeEventListener('seeked', h); res(); };
+    vid.addEventListener('seeked', h); vid.currentTime = t;
+  });
+}
+document.getElementById('autoBtn').onclick = async () => {
+  const S = window.__swing, vid = S.vid, d = S.T();
+  if (!vid.videoWidth) return;
+  S.msg(d.scanning);
+  try {
+    const lm = await getLandmarker();
+    vid.pause();
+    const dur = vid.duration, step = 1/30;
+    const arms = { L: [], R: [] };
+    let ts = 0;
+    for (let t = 0; t < dur; t += step) {
+      await seek(vid, t);
+      ts += 100;
+      const r = lm.detectForVideo(vid, ts);
+      if (r.landmarks && r.landmarks[0]) {
+        const L = r.landmarks[0];
+        // 13/15 left elbow/wrist, 14/16 right
+        arms.L.push({t, e:L[13], w:L[15]});
+        arms.R.push({t, e:L[14], w:L[16]});
+      }
+      if (Math.round(t/step) % 10 === 0) S.msg(d.scanning + ' ' + Math.round(t/dur*100) + '%');
+    }
+    function range(a){
+      let mnx=1,mxx=0,mny=1,mxy=0;
+      a.forEach(p=>{ mnx=Math.min(mnx,p.w.x); mxx=Math.max(mxx,p.w.x); mny=Math.min(mny,p.w.y); mxy=Math.max(mxy,p.w.y); });
+      return (mxx-mnx)+(mxy-mny);
+    }
+    const arm = range(arms.R) >= range(arms.L) ? arms.R : arms.L;
+    let pts = arm.map(p => ({
+      t: p.t,
+      x: p.w.x + (p.w.x - p.e.x) * 1.6,
+      y: p.w.y + (p.w.y - p.e.y) * 1.6
+    }));
+    // median smoothing
+    pts = pts.map((p,i) => {
+      const win = pts.slice(Math.max(0,i-1), i+2);
+      const xs = win.map(q=>q.x).sort((a,b)=>a-b), ys = win.map(q=>q.y).sort((a,b)=>a-b);
+      return { t:p.t, x:xs[Math.floor(xs.length/2)], y:ys[Math.floor(ys.length/2)] };
+    });
+    S.setPts(pts);
+    await seek(vid, 0);
+    S.msg(d.autoDone(pts.length));
+  } catch (e) {
+    S.msg(d.autoFail);
+  }
+};
 </script>
 </body>
 </html>
