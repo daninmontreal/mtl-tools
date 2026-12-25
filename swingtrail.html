@@ -84,7 +84,7 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto7</div>
+  <div class="ver">v2026.12.25-swingtrail-auto8</div>
 </main>
 <script>
 var I18N = {
@@ -145,7 +145,7 @@ COLORS.forEach(function(c){
 
 document.getElementById('file').onchange = function(e){
   var f = e.target.files[0]; if (!f) return;
-  vid.src = URL.createObjectURL(f);
+  vid.src = URL.createObjectURL(f); window.__vidUrl = vid.src;
   document.getElementById('fileMeta').textContent = f.name;
   document.getElementById('workCard').style.display = '';
   stage.style.display = 'block';
@@ -362,7 +362,10 @@ document.getElementById('autoBtn').onclick = async () => {
     });
     if (!pts.length) { S.msg(d.autoFail + ' [no pose detected]'); return; }
     S.setPts(pts);
-    await seek(vid, 0);
+    // many seeks can wedge the iOS decoder: reload the same blob so play/export work
+    vid.pause(); vid.src = window.__vidUrl; vid.load();
+    await new Promise(res => { vid.onloadedmetadata = res; setTimeout(res, 1500); });
+    vid.currentTime = 0;
     S.msg(d.autoDone(pts.length));
   } catch (e) {
     S.msg(d.autoFail + ' [' + (e && e.message ? e.message : e) + ']');
