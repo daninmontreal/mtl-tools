@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎾 挥拍轨迹 / Swing Trail</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100dvh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#e6f4ff;
+    background:radial-gradient(900px 600px at 85% -10%,rgba(45,212,191,.35),transparent 60%),
+    radial-gradient(800px 600px at -10% 110%,rgba(56,189,248,.30),transparent 60%),#0b1026; }
+  main { max-width:640px; margin:0 auto; padding:16px 14px 44px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .back { color:#7dd3fc; text-decoration:none; font-size:15px; }
+  .ptitle { font-size:19px; font-weight:700; color:#fff; }
+  .lang { display:flex; border:1px solid rgba(255,255,255,.25); border-radius:999px; overflow:hidden; font-size:13px; }
+  .lang span { padding:5px 12px; cursor:pointer; color:rgba(255,255,255,.75); }
+  .lang span.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; }
+  .card { background:rgba(10,16,40,.78); border:1px solid rgba(45,212,191,.35); border-radius:18px; padding:14px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); margin-bottom:12px; }
+  .hint { font-size:14px; line-height:1.65; color:rgba(230,244,255,.85); }
+  .stage { position:relative; width:100%; background:#000; border-radius:14px; overflow:hidden; display:none; }
+  .stage video { width:100%; display:block; }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  button, .filebtn { background:rgba(45,212,191,.16); color:#e6f4ff; border:1px solid rgba(45,212,191,.5);
+    border-radius:999px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  button:active, .filebtn:active { transform:scale(.97); }
+  button.primary { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border:none; }
+  button:disabled { opacity:.4; }
+  input[type=range] { flex:1; min-width:120px; accent-color:#2dd4bf; }
+  select { background:rgba(10,16,40,.9); color:#e6f4ff; border:1px solid rgba(45,212,191,.5); border-radius:999px; padding:7px 10px; font-size:14px; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid rgba(255,255,255,.35); cursor:pointer; padding:0; }
+  .dot.on { border-color:#fff; transform:scale(1.15); }
+  .meta { font-size:13px; color:rgba(230,244,255,.7); }
+  .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="sports.html" id="back">‹ 返回</a>
+    <div class="ptitle" id="ptitle">🎾 挥拍轨迹</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+
+  <div class="card">
+    <div class="hint" id="hint"></div>
+    <div class="row">
+      <label class="filebtn primary" id="pickBtn">📹 选择视频<input type="file" id="file" accept="video/*" hidden></label>
+      <span class="meta" id="fileMeta"></span>
+    </div>
+  </div>
+
+  <div class="card" id="workCard" style="display:none">
+    <div class="stage" id="stage">
+      <video id="vid" playsinline muted></video>
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="row">
+      <button id="prevF">⏮</button>
+      <button id="playBtn" class="primary">▶ 播放</button>
+      <button id="nextF">⏭</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0">
+      <span class="meta" id="timeMeta">0.00s</span>
+    </div>
+    <div class="row">
+      <span class="meta" id="fpsLabel"></span>
+      <select id="fps"><option>30</option><option>60</option><option>120</option><option>240</option></select>
+      <span class="meta" id="speedLabel"></span>
+      <select id="speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select>
+      <label class="meta"><input type="checkbox" id="fullTrail"> <span id="fullLabel"></span></label>
+    </div>
+    <div class="row" id="colors"></div>
+    <div class="row">
+      <button id="undoBtn"></button>
+      <button id="clearBtn"></button>
+      <span class="meta" id="ptMeta"></span>
+    </div>
+    <div class="row">
+      <button id="pngBtn" class="primary"></button>
+      <button id="webmBtn" class="primary"></button>
+    </div>
+    <div class="meta" id="msg" style="margin-top:8px"></div>
+  </div>
+  <div class="ver">v2026.12.25-swingtrail</div>
+</main>
+<script>
+var I18N = {
+  zh: { back:'‹ 返回', title:'🎾 挥拍轨迹', pick:'📹 选择视频',
+    hint:'用法：选一段挥拍视频 → 暂停，用 ⏮⏭ 逐帧走，每隔几帧在画面上点一下拍头位置（点得越密线越顺，击球前后多点几个）→ 播放就能看到轨迹线跟着拍头走。慢动作视频效果最好。视频只在本机处理，不上传。',
+    play:'▶ 播放', pause:'⏸ 暂停', fps:'帧率', speed:'速度', full:'显示完整轨迹',
+    undo:'↩ 撤销上一点', clear:'🗑 清空点', png:'🖼 导出轨迹图', webm:'🎬 导出轨迹视频',
+    points:function(n){return '已标记 '+n+' 个点';},
+    needPts:'先至少标记 2 个点', exporting:'导出中，视频会完整播放一遍…',
+    noRec:'这个浏览器不支持导出视频，可以导出轨迹图', done:'导出完成' },
+  en: { back:'‹ Back', title:'🎾 Swing Trail', pick:'📹 Choose video',
+    hint:'How: pick a swing video → pause, step frame by frame with ⏮⏭, tap the racket tip every few frames (denser taps = smoother line, add more around contact) → press play and the trail follows the racket. Slow-motion works best. Video stays on this device.',
+    play:'▶ Play', pause:'⏸ Pause', fps:'FPS', speed:'Speed', full:'Show full trail',
+    undo:'↩ Undo point', clear:'🗑 Clear points', png:'🖼 Export image', webm:'🎬 Export video',
+    points:function(n){return n+' points marked';},
+    needPts:'Mark at least 2 points first', exporting:'Exporting, the video will play through once…',
+    noRec:'This browser cannot export video; export the image instead', done:'Export done' }
+};
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var vid = document.getElementById('vid'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var stage = document.getElementById('stage'), scrub = document.getElementById('scrub');
+var pts = []; // {t, x, y} normalized 0..1
+var COLORS = ['#ff8c28','#2dd4bf','#f472b6','#facc15','#ffffff'];
+var color = COLORS[0];
+
+function T(){ return I18N[LANG]; }
+function renderText(){
+  var d = T();
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('ptitle').textContent = d.title;
+  document.getElementById('hint').textContent = d.hint;
+  document.getElementById('pickBtn').firstChild.textContent = d.pick;
+  document.getElementById('fpsLabel').textContent = d.fps;
+  document.getElementById('speedLabel').textContent = d.speed;
+  document.getElementById('fullLabel').textContent = d.full;
+  document.getElementById('undoBtn').textContent = d.undo;
+  document.getElementById('clearBtn').textContent = d.clear;
+  document.getElementById('pngBtn').textContent = d.png;
+  document.getElementById('webmBtn').textContent = d.webm;
+  document.getElementById('playBtn').textContent = vid.paused ? d.play : d.pause;
+  document.getElementById('ptMeta').textContent = d.points(pts.length);
+  document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+}
+document.getElementById('langZh').onclick = function(){ LANG='zh'; localStorage.setItem('mtlToolsLang','zh'); renderText(); };
+document.getElementById('langEn').onclick = function(){ LANG='en'; localStorage.setItem('mtlToolsLang','en'); renderText(); };
+
+var colorsEl = document.getElementById('colors');
+COLORS.forEach(function(c){
+  var b = document.createElement('button'); b.className = 'dot' + (c===color?' on':''); b.style.background = c;
+  b.onclick = function(){ color = c; Array.prototype.forEach.call(colorsEl.children, function(x){x.className='dot';}); b.className='dot on'; draw(); };
+  colorsEl.appendChild(b);
+});
+
+document.getElementById('file').onchange = function(e){
+  var f = e.target.files[0]; if (!f) return;
+  vid.src = URL.createObjectURL(f);
+  document.getElementById('fileMeta').textContent = f.name;
+  document.getElementById('workCard').style.display = '';
+  stage.style.display = 'block';
+  pts = [];
+  vid.onloadedmetadata = function(){ resize(); renderText(); draw(); };
+};
+function resize(){
+  cv.width = vid.videoWidth || 720; cv.height = vid.videoHeight || 1280;
+}
+window.addEventListener('resize', draw);
+
+function posAt(t){
+  if (!pts.length) return null;
+  if (t <= pts[0].t) return pts[0];
+  if (t >= pts[pts.length-1].t) return pts[pts.length-1];
+  for (var i=0;i<pts.length-1;i++){
+    var a=pts[i], b=pts[i+1];
+    if (t>=a.t && t<=b.t){
+      var u=(t-a.t)/Math.max(b.t-a.t,1e-6); u=u*u*(3-2*u);
+      return {x:a.x+(b.x-a.x)*u, y:a.y+(b.y-a.y)*u};
+    }
+  }
+  return pts[pts.length-1];
+}
+function trailPoints(upTo){
+  if (pts.length<2) return pts.slice();
+  var raw=[], t0=pts[0].t, t1=Math.min(upTo, pts[pts.length-1].t);
+  if (t1<t0) return [];
+  var steps=Math.max(2, Math.round((t1-t0)*60));
+  for (var i=0;i<=steps;i++) raw.push(posAt(t0+(t1-t0)*i/steps));
+  // Catmull-Rom smoothing
+  var P=[raw[0]].concat(raw,[raw[raw.length-1]]), out=[];
+  for (var j=0;j<P.length-3;j++){
+    for (var k=0;k<6;k++){
+      var u=k/6;
+      out.push({
+        x:0.5*((2*P[j+1].x)+(-P[j].x+P[j+2].x)*u+(2*P[j].x-5*P[j+1].x+4*P[j+2].x-P[j+3].x)*u*u+(-P[j].x+3*P[j+1].x-3*P[j+2].x+P[j+3].x)*u*u*u),
+        y:0.5*((2*P[j+1].y)+(-P[j].y+P[j+2].y)*u+(2*P[j].y-5*P[j+1].y+4*P[j+2].y-P[j+3].y)*u*u+(-P[j].y+3*P[j+1].y-3*P[j+2].y+P[j+3].y)*u*u*u)
+      });
+    }
+  }
+  out.push(raw[raw.length-1]);
+  return out;
+}
+function drawTrail(c, w, h, upTo){
+  var sp = trailPoints(upTo); if (sp.length<2) return;
+  c.save(); c.lineCap='round'; c.lineJoin='round';
+  c.shadowColor=color; c.shadowBlur=w*0.012;
+  for (var i=0;i<sp.length-1;i++){
+    var f=i/(sp.length-1);
+    c.globalAlpha=0.25+0.75*f;
+    c.strokeStyle=color; c.lineWidth=Math.max(2,w*0.004+w*0.008*f);
+    c.beginPath(); c.moveTo(sp[i].x*w,sp[i].y*h); c.lineTo(sp[i+1].x*w,sp[i+1].y*h); c.stroke();
+  }
+  c.restore();
+  var p=posAt(Math.min(upTo, pts[pts.length-1].t));
+  if (p){ c.save(); c.fillStyle=color; c.strokeStyle='#fff'; c.lineWidth=2;
+    c.beginPath(); c.arc(p.x*w,p.y*h,Math.max(5,w*0.01),0,7); c.fill(); c.stroke(); c.restore(); }
+}
+function draw(){
+  if (!vid.videoWidth) return;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  var upTo = document.getElementById('fullTrail').checked && pts.length ? pts[pts.length-1].t : vid.currentTime;
+  drawTrail(ctx, cv.width, cv.height, upTo);
+  if (vid.paused){ // show marked points while editing
+    ctx.save(); ctx.fillStyle='rgba(255,255,255,.9)';
+    pts.forEach(function(p){ ctx.beginPath(); ctx.arc(p.x*cv.width,p.y*cv.height,4,0,7); ctx.fill(); });
+    ctx.restore();
+  }
+  document.getElementById('timeMeta').textContent = vid.currentTime.toFixed(2)+'s';
+  if (vid.duration) scrub.value = Math.round(vid.currentTime/vid.duration*1000);
+}
+function loop(){ draw(); if (!vid.paused) requestAnimationFrame(loop); }
+vid.addEventListener('play', function(){ renderText(); loop(); });
+vid.addEventListener('pause', function(){ renderText(); draw(); });
+vid.addEventListener('seeked', draw);
+vid.addEventListener('timeupdate', draw);
+
+cv.addEventListener('pointerdown', function(e){
+  if (!vid.videoWidth) return;
+  var r = cv.getBoundingClientRect();
+  var x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  var t=vid.currentTime;
+  pts = pts.filter(function(p){ return Math.abs(p.t-t)>0.001; });
+  pts.push({t:t,x:x,y:y}); pts.sort(function(a,b){return a.t-b.t;});
+  renderText(); draw();
+});
+document.getElementById('playBtn').onclick = function(){
+  vid.playbackRate = parseFloat(document.getElementById('speed').value);
+  if (vid.paused) vid.play(); else vid.pause();
+};
+function step(dir){
+  vid.pause();
+  var fps=parseInt(document.getElementById('fps').value,10);
+  vid.currentTime=Math.max(0,Math.min(vid.duration||0, vid.currentTime+dir/fps));
+}
+document.getElementById('prevF').onclick=function(){step(-1);};
+document.getElementById('nextF').onclick=function(){step(1);};
+scrub.oninput=function(){ if(vid.duration){ vid.pause(); vid.currentTime=scrub.value/1000*vid.duration; } };
+document.getElementById('fullTrail').onchange=draw;
+document.getElementById('undoBtn').onclick=function(){ pts.pop(); renderText(); draw(); };
+document.getElementById('clearBtn').onclick=function(){ pts=[]; renderText(); draw(); };
+
+function download(url,name){ var a=document.createElement('a'); a.href=url; a.download=name; a.click(); }
+document.getElementById('pngBtn').onclick=function(){
+  if (pts.length<2){ document.getElementById('msg').textContent=T().needPts; return; }
+  var c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight;
+  var g=c.getContext('2d'); g.drawImage(vid,0,0);
+  drawTrail(g,c.width,c.height,pts[pts.length-1].t);
+  c.toBlob(function(b){ download(URL.createObjectURL(b),'swing-trail.png'); document.getElementById('msg').textContent=T().done; });
+};
+document.getElementById('webmBtn').onclick=function(){
+  if (pts.length<2){ document.getElementById('msg').textContent=T().needPts; return; }
+  if (!window.MediaRecorder){ document.getElementById('msg').textContent=T().noRec; return; }
+  var c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight;
+  var g=c.getContext('2d');
+  var stream=c.captureStream(30), chunks=[];
+  var rec;
+  try { rec=new MediaRecorder(stream,{mimeType:'video/webm'}); }
+  catch(e){ try{ rec=new MediaRecorder(stream); }catch(e2){ document.getElementById('msg').textContent=T().noRec; return; } }
+  rec.ondataavailable=function(e){ if(e.data.size) chunks.push(e.data); };
+  rec.onstop=function(){
+    download(URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'video/webm'})),'swing-trail.webm');
+    document.getElementById('msg').textContent=T().done;
+  };
+  document.getElementById('msg').textContent=T().exporting;
+  vid.pause(); vid.currentTime=0; vid.playbackRate=1;
+  var started=false;
+  function frame(){
+    g.drawImage(vid,0,0); drawTrail(g,c.width,c.height,vid.currentTime);
+    if (!vid.paused && !vid.ended) requestAnimationFrame(frame);
+    else if (started) rec.stop();
+  }
+  vid.onplay=function(){ if(!started){ started=true; rec.start(); frame(); } };
+  vid.play();
+};
+renderText();
+</script>
+</body>
+</html>
