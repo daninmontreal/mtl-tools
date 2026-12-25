@@ -84,7 +84,7 @@
     </div>
     <div class="meta" id="msg" style="margin-top:8px"></div>
   </div>
-  <div class="ver">v2026.12.25-swingtrail-auto2</div>
+  <div class="ver">v2026.12.25-swingtrail-auto3</div>
 </main>
 <script>
 var I18N = {
@@ -300,8 +300,12 @@ async function getLandmarker(){
 }
 function seek(vid, t){
   return new Promise(res => {
-    const h = () => { vid.removeEventListener('seeked', h); res(); };
-    vid.addEventListener('seeked', h); vid.currentTime = t;
+    if (Math.abs(vid.currentTime - t) < 0.01) { res(); return; }
+    let done = false;
+    const h = () => { if (done) return; done = true; vid.removeEventListener('seeked', h); res(); };
+    vid.addEventListener('seeked', h);
+    setTimeout(h, 400); // iOS sometimes never fires seeked
+    vid.currentTime = t;
   });
 }
 document.getElementById('autoBtn').onclick = async () => {
