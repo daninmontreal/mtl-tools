@@ -98,7 +98,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames39</div>
+  <div class="ver">v2026.12.26-chessgames40</div>
 </main>
 <script>
 var I18N={
@@ -108,14 +108,14 @@ var I18N={
   cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{book:'定式',best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
-  better:'更好的是',yourMistakes:'关键失误'},
+  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (like Chess.com Game Review, free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
   cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
-  better:'better was',yourMistakes:'Key mistakes'}
+  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
 var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
 var allPgn='',rows=[],gameArr=[],curUser='';
@@ -128,11 +128,17 @@ function renderText(){var d=T();
  document.getElementById('toL').textContent=d.to;
  document.getElementById('go').textContent=d.go;
  document.getElementById('advTitle').textContent=d.adv;
+ document.getElementById('engineLabel').textContent=d.engine;
+ document.getElementById('dlOne').textContent=d.dlOne;
+ document.getElementById('copyOne').textContent=d.copyOne;
  document.getElementById('langZh').className=LANG==='zh'?'on':'';
  document.getElementById('langEn').className=LANG==='en'?'on':'';
 }
-document.getElementById('langZh').onclick=function(){LANG='zh';localStorage.setItem('mtlToolsLang','zh');renderText();};
-document.getElementById('langEn').onclick=function(){LANG='en';localStorage.setItem('mtlToolsLang','en');renderText();};
+function setLang(l){LANG=l;localStorage.setItem('mtlToolsLang',l);renderText();
+ if(gameArr.length)listGames(curUser);
+ if(typeof paTarget!=='undefined'&&paTarget)playerAnalysis(paTarget);}
+document.getElementById('langZh').onclick=function(){setLang('zh');};
+document.getElementById('langEn').onclick=function(){setLang('en');};
 var now=new Date();
 document.getElementById('to').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 var f=new Date(now.getFullYear(),now.getMonth()-2,1);
@@ -147,7 +153,7 @@ function fmtTC(tc){
  return '⏱ '+b+'+'+m[2]+'s';}
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
 
-var canbaseTexts=null,canbaseToks=null,chosenPlayer=null;
+var canbaseTexts=null,canbaseToks=null,chosenPlayer=null,paTarget='',searchGen=0;
 function renderCanbasePartial(texts,toks,user){
  canbaseTexts=texts;canbaseToks=toks;
  var counts={};
@@ -180,7 +186,7 @@ function renderCanbasePartial(texts,toks,user){
  }).join('\n\n');
  summarize(target); listGames(target); playerAnalysis(target);
 }
-function playerAnalysis(target){
+function playerAnalysis(target){paTarget=target;
  var card=document.getElementById('playerAnalysisCard');
  if(!target||!gameArr.length){card.style.display='none';return;}
  var now=new Date(),cut=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
@@ -220,18 +226,33 @@ function playerAnalysis(target){
   'As White: '+top(wOpen)+'<br>'+
   'As Black: '+top(bOpen);
 }
+function cancelEvals(){
+ if(typeof evalQueue!=='undefined'){evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;}
+ if(typeof engine!=='undefined'&&engine&&typeof evalBusy!=='undefined'&&evalBusy){
+  pendingStop=true;engine.postMessage('stop');}}
 function clearAnalysis(){
  if(typeof anaGen!=='undefined')anaGen++;
- if(typeof evalQueue!=='undefined'){evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;}
- if(typeof engine!=='undefined'&&engine)engine.postMessage('stop');
+ cancelEvals();
  currentPgn='';
  ['analysisCard','evalBar','board','navRow','evalGraph'].forEach(function(id){
   document.getElementById(id).style.display='none';});
  ['analysisTitle','analysisMsg','moves','mistakes','posInfo','board'].forEach(function(id){
   document.getElementById(id).innerHTML='';});
 }
-document.getElementById('platform').onchange=function(){clearAnalysis();};
+document.getElementById('platform').onchange=function(){
+ searchGen++;clearAnalysis();
+ ['playerCard','listCard','playerAnalysisCard'].forEach(function(id){
+  document.getElementById(id).style.display='none';});
+ document.getElementById('gameList').innerHTML='';
+ document.getElementById('playerList').innerHTML='';
+ document.getElementById('msg').textContent='';
+ document.getElementById('dlZip').disabled=true;
+ document.getElementById('dlCsv').disabled=true;
+ gameArr=[];allPgn='';curPage=0;chosenPlayer=null;paTarget='';};
+document.getElementById('engineOn').onchange=function(){
+ if(currentPgn)analyzeGame(currentPgn);};
 document.getElementById('go').onclick=async function(){
+ var sgen=++searchGen;
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
  var from=document.getElementById('from').value,to=document.getElementById('to').value;
  var msg=document.getElementById('msg');
@@ -255,15 +276,15 @@ document.getElementById('go').onclick=async function(){
      msg.textContent=T().loading+' '+fname;
      var cache=await caches.open('canbase-v1').catch(function(){return null;});
      var resp=cache?await cache.match(fname):null;
-     if(resp){msg.textContent=T().loading+' '+fname+' (缓存)';texts.push(await resp.text());renderCanbasePartial(texts,toks,user);continue;}
-     resp=await fetch(fname);
+     if(resp){var ct=await resp.text();if(sgen!==searchGen)return;msg.textContent=T().loading+' '+fname+' (缓存)';texts.push(ct);renderCanbasePartial(texts,toks,user);continue;}
+     resp=await fetch(fname);if(sgen!==searchGen)return;
      if(cache&&resp.ok)cache.put(fname,resp.clone());
      if(!resp.ok){texts.push('');continue;}
      var total=+resp.headers.get('content-length')||0;
      var reader=resp.body.getReader(),chunks=[],got=0;
      while(true){var rd=await reader.read();if(rd.done)break;chunks.push(rd.value);got+=rd.value.length;
        if(total)msg.textContent=T().loading+' '+fname+' '+Math.round(got/total*100)+'%';}
-     texts.push(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+     var ft=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());if(sgen!==searchGen)return;texts.push(ft);
      renderCanbasePartial(texts,toks,user);
    }
    renderCanbasePartial(texts,toks,user);
@@ -275,12 +296,12 @@ document.getElementById('go').onclick=async function(){
      '?since='+since+'&until='+until.getTime()+'&pgnInJson=true&opening=true&sort=dateAsc',
      {headers:{'Accept':'application/x-ndjson'}});
    if(!lr.ok)throw new Error(lr.status);
-   var text=await lr.text();
+   var text=await lr.text();if(sgen!==searchGen)return;
    allPgn=text.trim().split('\n').filter(Boolean).map(function(line){
      try{return JSON.parse(line).pgn||'';}catch(e){return '';}
    }).filter(Boolean).join('\n\n');
   }else{
-   var r=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(user)+'/games/archives');
+   var r=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(user)+'/games/archives');if(sgen!==searchGen)return;
    if(!r.ok)throw new Error(r.status);
    var arch=(await r.json()).archives.filter(function(u){
      var m=u.match(/\/(\d{4})\/(\d{2})$/);if(!m)return false;
@@ -289,7 +310,7 @@ document.getElementById('go').onclick=async function(){
    var pgns=[];
    for(var i=0;i<arch.length;i++){
      msg.textContent=T().loading+' '+(i+1)+'/'+arch.length;
-     var pr=await fetch(arch[i]+'/pgn');
+     var pr=await fetch(arch[i]+'/pgn');if(sgen!==searchGen)return;
      if(pr.ok)pgns.push(await pr.text());
    }
    allPgn=pgns.join('\n');
@@ -365,7 +386,7 @@ function listGames(user){
  });
 }
 /* ---- Stockfish ---- */
-var engine=null,engineReady=null,evalQueue=[];
+var engine=null,engineReady=null,evalQueue=[],pendingStop=false;
 function initEngine(){
  if(engineReady)return engineReady;
  engineReady=Promise.resolve().then(function(){
@@ -373,6 +394,9 @@ function initEngine(){
    engine.onmessage=function(e){
      var line=typeof e.data==='string'?e.data:'';
      if(line.indexOf('readyok')>=0 && engine._readyResolve){engine._readyResolve();engine._readyResolve=null;}
+     if(pendingStop){
+       if(line.indexOf('bestmove')===0){pendingStop=false;evalBusy=false;pumpQueue();}
+       return;}
      var cur=evalQueue[0]; if(!cur)return;
      var m=line.match(/score (cp|mate) (-?\d+)/);
      if(m)cur.score=m[1]==='mate'?(+m[2]>0?100000:-100000):+m[2];
@@ -469,10 +493,10 @@ document.getElementById('dlOne').onclick=function(){
 document.getElementById('copyOne').onclick=async function(){
  if(!currentPgn)return;
  var btn=this;
- try{await navigator.clipboard.writeText(currentPgn);btn.textContent='✓ 已复制';}
+ try{await navigator.clipboard.writeText(currentPgn);btn.textContent=T().copied;}
  catch(e){var ta=document.createElement('textarea');ta.value=currentPgn;document.body.appendChild(ta);
-  ta.select();document.execCommand('copy');ta.remove();btn.textContent='✓ 已复制';}
- setTimeout(function(){btn.textContent='📋 复制 PGN';},1500);
+  ta.select();document.execCommand('copy');ta.remove();btn.textContent=T().copied;}
+ setTimeout(function(){btn.textContent=T().copyOne;},1500);
 };
 document.getElementById('prevBtn').onclick=function(){if(ana.idx>0){ana.idx--;drawBoard();}};
 document.getElementById('nextBtn').onclick=function(){if(ana.idx<ana.fens.length-1){ana.idx++;drawBoard();}};
@@ -486,8 +510,7 @@ var anaGen=0,currentPgn='';
 async function analyzeGame(pgn){
  currentPgn=pgn;
  var gen=++anaGen;
- evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;
- if(engine)engine.postMessage('stop');
+ cancelEvals();
  await loadBook();
  if(gen!==anaGen)return;
  var card=document.getElementById('analysisCard');card.style.display='';
@@ -498,6 +521,7 @@ async function analyzeGame(pgn){
  document.getElementById('mistakes').innerHTML='';
  card.scrollIntoView({behavior:'smooth'});
  await initEngine();
+ if(gen!==anaGen)return;
  var chess=new Chess();
  if(!chess.load_pgn(pgn)){msg.textContent='PGN parse failed';return;}
  var hist=chess.history({verbose:true});
