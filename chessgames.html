@@ -96,7 +96,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames31</div>
+  <div class="ver">v2026.12.26-chessgames32</div>
 </main>
 <script>
 var I18N={
@@ -136,6 +136,9 @@ document.getElementById('to').value=now.getFullYear()+'-'+String(now.getMonth()+
 var f=new Date(now.getFullYear(),now.getMonth()-2,1);
 document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
 document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
+function fmtTC(tc){var m=/^(\d+)\+(\d+)$/.exec(tc);if(!m)return tc;
+ var base=+m[1];var b=base>=3600?(base/3600)+'h':base>=60?(base/60)+'min':base+'s';
+ return '⏱ '+b+'+'+m[2]+'s';}
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
 
 var canbaseTexts=null,canbaseToks=null,chosenPlayer=null;
@@ -309,7 +312,7 @@ function listGames(user){
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
   return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+white+' vs '+black+' · '+result+
-    '<div class="meta">'+opening+' '+header(g,'Event')+' · '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+(header(g,'TimeControl')?' · '+header(g,'TimeControl'):'')+'</div></div>';
+    '<div class="meta">'+opening+' '+header(g,'Event')+' · '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+(header(g,'TimeControl')?' · '+fmtTC(header(g,'TimeControl')):'')+'</div></div>';
  }).join('');
  document.getElementById('listCard').style.display='';
 
