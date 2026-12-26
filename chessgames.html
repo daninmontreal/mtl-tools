@@ -278,14 +278,14 @@ document.getElementById('go').onclick=async function(){
    allPgn=pgns.join('\n');
   }
   showAllGames=false;
- if(!gameArr.length&&document.getElementById('playerCard').style.display==='none'){
-  summarize(user);
-  if(!gameArr.length){msg.textContent='未找到对局 / No games found';
-   document.getElementById('listCard').style.display='none';
-   document.getElementById('playerAnalysisCard').style.display='none';
-   return;}
- }
- listGames(user);
+  if(document.getElementById('playerCard').style.display==='none'){
+   summarize(user);
+   if(!gameArr.length){msg.textContent='未找到对局 / No games found';
+    document.getElementById('listCard').style.display='none';
+    document.getElementById('playerAnalysisCard').style.display='none';
+    return;}
+   listGames(user);
+  }
   document.getElementById('dlZip').disabled=false;
   document.getElementById('dlCsv').disabled=false;
   msg.textContent='';
