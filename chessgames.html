@@ -93,7 +93,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames29</div>
+  <div class="ver">v2026.12.26-chessgames30</div>
 </main>
 <script>
 var I18N={
@@ -310,7 +310,7 @@ function listGames(user){
  }).join('');
  document.getElementById('listCard').style.display='';
 
- Array.prototype.forEach.call(document.querySelectorAll('.game'),function(el){
+ Array.prototype.forEach.call(document.querySelectorAll('#gameList .game'),function(el){
   el.onclick=function(){analyzeGame(gameArr[+el.getAttribute('data-i')]);};
  });
 }
