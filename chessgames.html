@@ -91,7 +91,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames20</div>
+  <div class="ver">v2026.12.26-chessgames21</div>
 </main>
 <script>
 var I18N={
@@ -161,8 +161,11 @@ document.getElementById('go').onclick=async function(){
    }
    var ctext=texts.join('\n\n');
    var needle=user.replace(/\s+/g,' ').toLowerCase();
+   var toks=needle.replace(/,/g,' ').split(' ').filter(Boolean);
    allPgn=ctext.split(/\n(?=\[Event )/).filter(function(g){
-     return g.toLowerCase().indexOf(needle)>=0;
+     var wm=/\[White "([^"]*)"\]/.exec(g),bm=/\[Black "([^"]*)"\]/.exec(g);
+     var names=((wm?wm[1]:'')+' | '+(bm?bm[1]:'')).toLowerCase();
+     return toks.every(function(t){return names.indexOf(t)>=0;});
    }).join('\n\n');
    curUser=needle;
   }else if(document.getElementById('platform').value==='lichess'){
