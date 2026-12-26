@@ -93,7 +93,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames26</div>
+  <div class="ver">v2026.12.26-chessgames27</div>
 </main>
 <script>
 var I18N={
@@ -306,7 +306,7 @@ function listGames(user){
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
   return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+white+' vs '+black+' · '+result+
-    '<div class="meta">'+opening+' '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+' · '+header(g,'TimeControl')+'</div></div>';
+    '<div class="meta">'+opening+' '+header(g,'Event')+' · '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+(header(g,'TimeControl')?' · '+header(g,'TimeControl'):'')+'</div></div>';
  }).join('');
  document.getElementById('listCard').style.display='';
 
@@ -425,7 +425,7 @@ async function analyzeGame(pgn){
  if(gen!==anaGen)return;
  var card=document.getElementById('analysisCard');card.style.display='';
  document.getElementById('analysisTitle').textContent=
-   header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result');
+   header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result')+' · '+header(pgn,'Event')+' '+header(pgn,'Date').replace(/\./g,'-');
  var msg=document.getElementById('analysisMsg');
  document.getElementById('moves').innerHTML='';drawBoard();
  document.getElementById('mistakes').innerHTML='';
