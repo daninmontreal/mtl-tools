@@ -96,7 +96,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames32</div>
+  <div class="ver">v2026.12.26-chessgames33</div>
 </main>
 <script>
 var I18N={
@@ -311,7 +311,13 @@ function listGames(user){
   var date=(header(g,'UTCDate')||header(g,'Date')).replace(/\./g,'-');
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
-  return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+white+' vs '+black+' · '+result+
+  var me=(typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer.toLowerCase():(curUser||'');
+  var asW=white.toLowerCase()===me||white.toLowerCase().indexOf(me)>=0;
+  var asB=black.toLowerCase()===me||black.toLowerCase().indexOf(me)>=0;
+  var col=result==='1/2-1/2'?'#f59e0b':(((result==='1-0')===asW&&asW)||((result==='0-1')===asB&&asB))?'#22c55e':'#ef4444';
+  var wHtml=asW?'<span style="color:'+col+';font-weight:700">'+white+'</span>':white;
+  var bHtml=asB?'<span style="color:'+col+';font-weight:700">'+black+'</span>':black;
+  return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+wHtml+' vs '+bHtml+' · '+result+
     '<div class="meta">'+opening+' '+header(g,'Event')+' · '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+(header(g,'TimeControl')?' · '+fmtTC(header(g,'TimeControl')):'')+'</div></div>';
  }).join('');
  document.getElementById('listCard').style.display='';
