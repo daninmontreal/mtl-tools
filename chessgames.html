@@ -65,6 +65,7 @@
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
   <div class="card" id="playerCard" style="display:none"><div style="font-weight:700">选择棋手 / Select player</div><div id="playerList"></div></div>
+  <div class="card" id="analysisCard" style="display:none"><div style="font-weight:700">棋手分析 / Player analysis</div><div id="analysisBody" class="meta" style="line-height:1.9"></div></div>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
     <div class="row">
@@ -92,7 +93,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames24</div>
+  <div class="ver">v2026.12.26-chessgames25</div>
 </main>
 <script>
 var I18N={
@@ -165,7 +166,40 @@ function renderCanbasePartial(texts,toks,user){
  allPgn=texts.join('\n\n').split(/\n(?=\[Event )/).filter(function(g){
   return header(g,'White').toLowerCase()===target||header(g,'Black').toLowerCase()===target;
  }).join('\n\n');
- summarize(target); listGames(target);
+ summarize(target); listGames(target); playerAnalysis(target);
+}
+function playerAnalysis(target){
+ var card=document.getElementById('analysisCard');
+ if(!target||!gameArr.length){card.style.display='none';return;}
+ var now=new Date(),cut=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
+ var cutStr=cut.getFullYear()+'.'+String(cut.getMonth()+1).padStart(2,'0')+'.'+String(cut.getDate()).padStart(2,'0');
+ var W=0,D=0,L=0,wOpen={},bOpen={},form=[],eloFirst=null,eloLast=null;
+ var sorted=gameArr.slice().sort(function(a,b){return header(a,'Date')<header(b,'Date')?-1:1;});
+ sorted.forEach(function(g){
+  var asW=header(g,'White').toLowerCase()===target;
+  var res=header(g,'Result');
+  var score=res==='1/2-1/2'?0.5:((res==='1-0')===asW?1:0);
+  var elo=+(asW?header(g,'WhiteElo'):header(g,'BlackElo'))||0;
+  if(elo){if(eloFirst===null)eloFirst=elo;eloLast=elo;}
+  form.push(score);
+  if(header(g,'Date')>=cutStr){
+   if(score===1)W++;else if(score===0.5)D++;else L++;
+   var eco=header(g,'ECO'),name=header(g,'Opening')||ECO_NAMES[eco]||eco;
+   var map=asW?wOpen:bOpen,key=eco+' '+name;
+   if(!map[key])map[key]={n:0,s:0};map[key].n++;map[key].s+=score;
+  }
+ });
+ function top(map){return Object.keys(map).sort(function(a,b){return map[b].n-map[a].n;}).slice(0,3)
+  .map(function(k){return k+' ×'+map[k].n+' ('+Math.round(map[k].s/map[k].n*100)+'%)';}).join('；')||'—';}
+ var total=W+D+L,pct=total?Math.round((W+D*0.5)/total*100):0;
+ var last10=form.slice(-10).map(function(s){return s===1?'胜':s===0.5?'和':'负';}).join(' ');
+ card.style.display='';
+ document.getElementById('analysisBody').innerHTML=
+  '最近一年：'+total+' 局，'+W+'胜 '+D+'和 '+L+'负，得分率 '+pct+'%<br>'+
+  '最近10局：'+last10+'<br>'+
+  (eloLast?'等级分：'+eloFirst+' → '+eloLast+'<br>':'')+
+  '执白常用开局：'+top(wOpen)+'<br>'+
+  '执黑常用开局：'+top(bOpen);
 }
 document.getElementById('go').onclick=async function(){
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
