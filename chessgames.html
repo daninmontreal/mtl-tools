@@ -68,7 +68,7 @@
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
   <div class="card" id="playerCard" style="display:none"><div style="font-weight:700">选择棋手 / Select player</div><div id="playerList"></div></div>
-  <div class="card" id="playerAnalysisCard" style="display:none"><div style="font-weight:700">棋手分析 / Player analysis</div><div id="analysisBody" class="meta" style="line-height:1.9"></div></div>
+  <details class="card" id="playerAnalysisCard" style="display:none"><summary style="font-weight:700;cursor:pointer" id="paTitle">棋手分析</summary><div id="analysisBody" class="meta" style="line-height:1.9;margin-top:8px"></div></details>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
     <div class="row">
@@ -97,7 +97,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames35</div>
+  <div class="ver">v2026.12.26-chessgames36</div>
 </main>
 <script>
 var I18N={
@@ -201,12 +201,19 @@ function playerAnalysis(target){
  var total=W+D+L,pct=total?Math.round((W+D*0.5)/total*100):0;
  var last10=form.slice(-10).map(function(s){return s===1?'胜':s===0.5?'和':'负';}).join(' ');
  card.style.display='';
- document.getElementById('analysisBody').innerHTML=
+ var zh=LANG==='zh';
+ document.getElementById('paTitle').textContent=zh?'棋手分析':'Player analysis';
+ document.getElementById('analysisBody').innerHTML=zh?
   '最近一年：'+total+' 局，'+W+'胜 '+D+'和 '+L+'负，得分率 '+pct+'%<br>'+
   '最近10局：'+last10+'<br>'+
   (eloLast?'等级分：'+eloFirst+' → '+eloLast+'<br>':'')+
   '执白常用开局：'+top(wOpen)+'<br>'+
-  '执黑常用开局：'+top(bOpen);
+  '执黑常用开局：'+top(bOpen):
+  'Last 12 months: '+total+' games, '+W+'W '+D+'D '+L+'L, score '+pct+'%<br>'+
+  'Last 10: '+form.slice(-10).map(function(s){return s===1?'W':s===0.5?'D':'L';}).join(' ')+'<br>'+
+  (eloLast?'Rating: '+eloFirst+' → '+eloLast+'<br>':'')+
+  'As White: '+top(wOpen)+'<br>'+
+  'As Black: '+top(bOpen);
 }
 document.getElementById('go').onclick=async function(){
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
