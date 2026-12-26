@@ -65,7 +65,7 @@
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
   <div class="card" id="playerCard" style="display:none"><div style="font-weight:700">选择棋手 / Select player</div><div id="playerList"></div></div>
-  <div class="card" id="analysisCard" style="display:none"><div style="font-weight:700">棋手分析 / Player analysis</div><div id="analysisBody" class="meta" style="line-height:1.9"></div></div>
+  <div class="card" id="playerAnalysisCard" style="display:none"><div style="font-weight:700">棋手分析 / Player analysis</div><div id="analysisBody" class="meta" style="line-height:1.9"></div></div>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
     <div class="row">
@@ -93,7 +93,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames25</div>
+  <div class="ver">v2026.12.26-chessgames26</div>
 </main>
 <script>
 var I18N={
@@ -169,7 +169,7 @@ function renderCanbasePartial(texts,toks,user){
  summarize(target); listGames(target); playerAnalysis(target);
 }
 function playerAnalysis(target){
- var card=document.getElementById('analysisCard');
+ var card=document.getElementById('playerAnalysisCard');
  if(!target||!gameArr.length){card.style.display='none';return;}
  var now=new Date(),cut=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
  var cutStr=cut.getFullYear()+'.'+String(cut.getMonth()+1).padStart(2,'0')+'.'+String(cut.getDate()).padStart(2,'0');
@@ -327,7 +327,7 @@ function initEngine(){
      var m=line.match(/score (cp|mate) (-?\d+)/);
      if(m)cur.score=m[1]==='mate'?(+m[2]>0?100000:-100000):+m[2];
      var bm=line.match(/^bestmove (\S+)/);
-     if(bm){cur.best=bm[1];evalQueue.shift();cur.resolve(cur);}
+     if(bm){cur.best=bm[1];evalQueue.shift();evalBusy=false;cur.resolve(cur);pumpQueue();}
    };
    return new Promise(function(res){
      engine._readyResolve=res;
@@ -337,11 +337,18 @@ function initEngine(){
   });
  return engineReady;
 }
+var evalBusy=false;
+function pumpQueue(){
+ if(evalBusy||!evalQueue.length)return;
+ evalBusy=true;
+ var cur=evalQueue[0];
+ engine.postMessage('position fen '+cur.fen);
+ engine.postMessage('go movetime 250');
+}
 function evalFen(fen){
  return new Promise(function(resolve){
-  evalQueue.push({score:0,best:'',resolve:resolve});
-  engine.postMessage('position fen '+fen);
-  engine.postMessage('go movetime 250');
+  evalQueue.push({fen:fen,score:0,best:'',resolve:resolve});
+  pumpQueue();
  });
 }
 var ana={fens:[],evals:[],hist:[],idx:0,classes:[]};
@@ -409,8 +416,13 @@ async function loadBook(){
  try{var r=await fetch('opening-book.json');var d=await r.json();
   bookSet=new Set(d.prefixes);bookNames=d.names;}catch(e){bookSet=new Set();}
 }
+var anaGen=0;
 async function analyzeGame(pgn){
+ var gen=++anaGen;
+ evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;
+ if(engine)engine.postMessage('stop');
  await loadBook();
+ if(gen!==anaGen)return;
  var card=document.getElementById('analysisCard');card.style.display='';
  document.getElementById('analysisTitle').textContent=
    header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result');
@@ -427,9 +439,11 @@ async function analyzeGame(pgn){
  hist.forEach(function(mv){replay.move(mv);fens.push(replay.fen());});
  var evals=[];
  for(var i=0;i<fens.length;i++){
+   if(gen!==anaGen)return;
    msg.textContent=T().analyzing(i+1,fens.length);
    evals.push(await evalFen(fens[i]));
  }
+ if(gen!==anaGen)return;
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
