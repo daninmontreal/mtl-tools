@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>♟ Chess.com 棋谱 / Chess.com Games</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100dvh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#e6f4ff;
+    background:radial-gradient(900px 600px at 85% -10%,rgba(45,212,191,.35),transparent 60%),
+    radial-gradient(800px 600px at -10% 110%,rgba(56,189,248,.30),transparent 60%),#0b1026; }
+  main { max-width:680px; margin:0 auto; padding:16px 14px 44px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .back { color:#7dd3fc; text-decoration:none; font-size:15px; }
+  .ptitle { font-size:19px; font-weight:700; color:#fff; }
+  .lang { display:flex; border:1px solid rgba(255,255,255,.25); border-radius:999px; overflow:hidden; font-size:13px; }
+  .lang span { padding:5px 12px; cursor:pointer; color:rgba(255,255,255,.75); }
+  .lang span.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; }
+  .card { background:rgba(10,16,40,.78); border:1px solid rgba(45,212,191,.35); border-radius:18px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  input { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(45,212,191,.5); border-radius:10px; padding:9px 12px; font-size:15px; }
+  button { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border:none; border-radius:999px; padding:9px 16px; font-size:14px; cursor:pointer; }
+  button.ghost { background:rgba(45,212,191,.16); color:#e6f4ff; border:1px solid rgba(45,212,191,.5); font-weight:400; }
+  .meta { font-size:13px; color:rgba(230,244,255,.7); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.12); text-align:left; }
+  th { color:#7dd3fc; }
+  .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="sports.html" id="back">‹ 返回</a>
+    <div class="ptitle" id="ptitle">♟ Chess.com 棋谱</div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="card">
+    <div class="meta" id="hint"></div>
+    <div class="row">
+      <input id="user" placeholder="Chess.com username" style="flex:1;min-width:160px">
+    </div>
+    <div class="row">
+      <label class="meta"><span id="fromL"></span> <input type="month" id="from"></label>
+      <label class="meta"><span id="toL"></span> <input type="month" id="to"></label>
+      <button id="go"></button>
+    </div>
+    <div class="row">
+      <button id="dlPgn" class="ghost" disabled>⬇ PGN</button>
+      <button id="dlCsv" class="ghost" disabled>⬇ CSV</button>
+      <span class="meta" id="msg"></span>
+    </div>
+  </div>
+  <div class="card" id="resultCard" style="display:none">
+    <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+  </div>
+  <div class="ver">v2026.12.26-chessgames</div>
+</main>
+<script>
+var I18N = {
+  zh:{back:'‹ 返回',title:'♟ Chess.com 棋谱',hint:'输入 Chess.com 用户名和月份范围，下载该期间全部棋谱（PGN），并按开局分类统计胜负。数据来自 Chess.com 公开 API，不需要登录。',
+    from:'从',to:'到',go:'下载并分析',loading:'下载中…',fail:'失败：用户名不存在或网络问题',
+    games:function(n,w,d,l){return '共 '+n+' 局 · 胜 '+w+' · 和 '+d+' · 负 '+l;},
+    cols:['开局','ECO','执白','局数','胜','和','负','得分率']},
+  en:{back:'‹ Back',title:'♟ Chess.com Games',hint:'Enter a Chess.com username and month range to download all games (PGN) and group results by opening. Uses the public Chess.com API, no login needed.',
+    from:'From',to:'To',go:'Download & analyze',loading:'Downloading…',fail:'Failed: username not found or network issue',
+    games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
+    cols:['Opening','ECO','As','Games','W','D','L','Score%']}
+};
+var LANG = localStorage.getItem('mtlToolsLang')==='en' ? 'en' : 'zh';
+var allPgn = '', rows = [];
+function T(){return I18N[LANG];}
+function renderText(){
+  var d=T();
+  document.getElementById('back').textContent=d.back;
+  document.getElementById('ptitle').textContent=d.title;
+  document.getElementById('hint').textContent=d.hint;
+  document.getElementById('fromL').textContent=d.from;
+  document.getElementById('toL').textContent=d.to;
+  document.getElementById('go').textContent=d.go;
+  document.getElementById('langZh').className=LANG==='zh'?'on':'';
+  document.getElementById('langEn').className=LANG==='en'?'on':'';
+}
+document.getElementById('langZh').onclick=function(){LANG='zh';localStorage.setItem('mtlToolsLang','zh');renderText();};
+document.getElementById('langEn').onclick=function(){LANG='en';localStorage.setItem('mtlToolsLang','en');renderText();};
+var now=new Date(), ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+document.getElementById('to').value=ym;
+var f=new Date(now.getFullYear(),now.getMonth()-2,1);
+document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
+document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
+
+function header(pgn,name){
+  var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));
+  return m?m[1]:'';
+}
+document.getElementById('go').onclick=async function(){
+  var user=document.getElementById('user').value.trim().toLowerCase();
+  var from=document.getElementById('from').value, to=document.getElementById('to').value;
+  var msg=document.getElementById('msg');
+  if(!user||!from||!to) return;
+  localStorage.setItem('chessComUser',user);
+  msg.textContent=T().loading;
+  try{
+    var r=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(user)+'/games/archives');
+    if(!r.ok) throw new Error(r.status);
+    var arch=(await r.json()).archives.filter(function(u){
+      var m=u.match(/\/(\d{4})\/(\d{2})$/); if(!m) return false;
+      var key=m[1]+'-'+m[2]; return key>=from && key<=to;
+    });
+    var pgns=[];
+    for(var i=0;i<arch.length;i++){
+      msg.textContent=T().loading+' '+(i+1)+'/'+arch.length;
+      var pr=await fetch(arch[i]+'/pgn');
+      if(pr.ok) pgns.push(await pr.text());
+    }
+    allPgn=pgns.join('\n');
+    analyze(user);
+    document.getElementById('dlPgn').disabled=false;
+    document.getElementById('dlCsv').disabled=false;
+    msg.textContent='';
+  }catch(e){ msg.textContent=T().fail; }
+};
+function analyze(user){
+  var games=allPgn.split(/\n(?=\[Event )/).filter(function(g){return g.indexOf('[Event ')>=0;});
+  var map={}, W=0,D=0,L=0;
+  games.forEach(function(g){
+    var white=header(g,'White').toLowerCase(), result=header(g,'Result');
+    var eco=header(g,'ECO'), opening=header(g,'Opening')||eco||'?';
+    opening=opening.replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
+    var asWhite = white===user;
+    var score = result==='1/2-1/2' ? 0.5 : ((result==='1-0')===asWhite ? 1 : 0);
+    if(score===1)W++; else if(score===0.5)D++; else L++;
+    var key=opening+'|'+eco+'|'+(asWhite?'W':'B');
+    if(!map[key]) map[key]={opening:opening,eco:eco,as:asWhite?'White':'Black',n:0,w:0,d:0,l:0};
+    var r=map[key]; r.n++;
+    if(score===1)r.w++; else if(score===0.5)r.d++; else r.l++;
+  });
+  rows=Object.values(map).sort(function(a,b){return b.n-a.n;});
+  document.getElementById('summary').textContent=T().games(games.length,W,D,L);
+  var d=T();
+  document.getElementById('tbl').innerHTML='<tr>'+d.cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr>'+
+    rows.map(function(r){
+      var pct=Math.round((r.w+r.d*0.5)/r.n*100);
+      return '<tr><td>'+r.opening+'</td><td>'+r.eco+'</td><td>'+r.as+'</td><td>'+r.n+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+pct+'%</td></tr>';
+    }).join('');
+  document.getElementById('resultCard').style.display='';
+}
+function download(content,name,type){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));
+  a.download=name; a.click();
+}
+document.getElementById('dlPgn').onclick=function(){
+  download(allPgn, document.getElementById('user').value.trim()+'-games.pgn','text/plain');
+};
+document.getElementById('dlCsv').onclick=function(){
+  var csv='Opening,ECO,As,Games,W,D,L,Score%\n'+rows.map(function(r){
+    return '"'+r.opening.replace(/"/g,'""')+'",'+r.eco+','+r.as+','+r.n+','+r.w+','+r.d+','+r.l+','+Math.round((r.w+r.d*0.5)/r.n*100);
+  }).join('\n');
+  download(csv,'openings.csv','text/csv');
+};
+renderText();
+</script>
+</body>
+</html>
