@@ -95,8 +95,9 @@
     <canvas id="evalGraph" width="640" height="90" style="width:100%;margin-top:10px;display:none"></canvas>
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames33</div>
+  <div class="ver">v2026.12.26-chessgames34</div>
 </main>
 <script>
 var I18N={
@@ -420,6 +421,14 @@ function drawGraph(){
  });
  ctx.stroke();
 }
+document.getElementById('dlOne').onclick=function(){
+ if(!currentPgn)return;
+ var name=(header(currentPgn,'Date').replace(/\./g,'-')||'game')+'_'+header(currentPgn,'White')+'_vs_'+header(currentPgn,'Black')+'.pgn';
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([currentPgn],{type:'application/x-chess-pgn'}));
+ a.download=name.replace(/[^\w.-]+/g,'_');a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+};
 document.getElementById('prevBtn').onclick=function(){if(ana.idx>0){ana.idx--;drawBoard();}};
 document.getElementById('nextBtn').onclick=function(){if(ana.idx<ana.fens.length-1){ana.idx++;drawBoard();}};
 var bookSet=null,bookNames={};
@@ -428,8 +437,9 @@ async function loadBook(){
  try{var r=await fetch('opening-book.json');var d=await r.json();
   bookSet=new Set(d.prefixes);bookNames=d.names;}catch(e){bookSet=new Set();}
 }
-var anaGen=0;
+var anaGen=0,currentPgn='';
 async function analyzeGame(pgn){
+ currentPgn=pgn;
  var gen=++anaGen;
  evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;
  if(engine)engine.postMessage('stop');
