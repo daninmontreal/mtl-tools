@@ -27,8 +27,11 @@
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.12); text-align:left; }
   th { color:#7dd3fc; }
-  .game { padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.12); cursor:pointer; }
-  .game:active { background:rgba(45,212,191,.15); }
+  .game { padding:12px 10px; border-bottom:1px solid rgba(255,255,255,.12); cursor:pointer; border-radius:10px; transition:background .15s,transform .1s; -webkit-tap-highlight-color:transparent; }
+  .game:hover { background:rgba(45,212,191,.10); }
+  .game:active { background:rgba(45,212,191,.28); transform:scale(.985); }
+  #playerList .game { border:1px solid rgba(45,212,191,.35); margin:8px 0; background:rgba(45,212,191,.06); }
+  #playerList .game::after { content:'›'; float:right; color:#2dd4bf; font-weight:700; }
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
   .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); }
@@ -93,7 +96,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames30</div>
+  <div class="ver">v2026.12.26-chessgames31</div>
 </main>
 <script>
 var I18N={
