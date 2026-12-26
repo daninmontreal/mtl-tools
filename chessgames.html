@@ -47,6 +47,7 @@
       <select id="platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option></select>
       <input id="user" placeholder="username" style="flex:1;min-width:140px">
     </div>
+    <details style="margin-top:10px"><summary class="meta" id="advTitle" style="cursor:pointer"></summary>
     <div class="row">
       <label class="meta"><span id="fromL"></span> <input type="month" id="from"></label>
       <label class="meta"><span id="toL"></span> <input type="month" id="to"></label>
@@ -56,7 +57,7 @@
       <button id="dlZip" class="ghost" disabled>⬇ ZIP</button>
       <button id="dlCsv" class="ghost" disabled>⬇ CSV</button>
       <span class="meta" id="msg"></span>
-    </div>
+    </div></details>
   </div>
   <div class="card" id="summaryCard" style="display:none">
     <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
@@ -84,21 +85,21 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames5</div>
+  <div class="ver">v2026.12.26-chessgames6</div>
 </main>
 <script>
 var I18N={
  zh:{back:'‹ 返回',title:'♟ 棋谱分析',hint:'选平台、输入用户名和月份范围，列出对局；点任意一局，用 Stockfish 引擎逐步分析（类似 Chess.com Game Review，免费）。也可打包下载每局一个 PGN。',
   from:'从',to:'到',go:'列出对局',loading:'下载中…',fail:'失败：用户名不存在或网络问题',
   games:function(n,w,d,l){return '共 '+n+' 局 · 胜 '+w+' · 和 '+d+' · 负 '+l;},
-  cols:['开局','ECO','执','局数','胜','和','负','得分率'],list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
+  cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
   better:'更好的是',yourMistakes:'你的失误汇总'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (like Chess.com Game Review, free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
-  cols:['Opening','ECO','As','Games','W','D','L','Score%'],list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
+  cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
   better:'better was',yourMistakes:'Your mistakes'}
@@ -113,6 +114,7 @@ function renderText(){var d=T();
  document.getElementById('fromL').textContent=d.from;
  document.getElementById('toL').textContent=d.to;
  document.getElementById('go').textContent=d.go;
+ document.getElementById('advTitle').textContent=d.adv;
  document.getElementById('langZh').className=LANG==='zh'?'on':'';
  document.getElementById('langEn').className=LANG==='en'?'on':'';
 }
@@ -360,6 +362,7 @@ document.getElementById('dlCsv').onclick=function(){
  download(csv,'openings.csv','text/csv');
 };
 renderText();
+if(document.getElementById('user').value){document.getElementById('go').click();}
 </script>
 </body>
 </html>
