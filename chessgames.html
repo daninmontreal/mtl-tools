@@ -47,6 +47,7 @@
       <select id="platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option><option value="canbase">CanBase 🇨🇦</option></select>
       <input id="user" placeholder="username" style="flex:1;min-width:140px">
       <button id="go"></button>
+      <span class="meta" id="msg"></span>
     </div>
     <details style="margin-top:10px"><summary class="meta" id="advTitle" style="cursor:pointer"></summary>
     <div class="row">
@@ -56,7 +57,7 @@
     <div class="row">
       <button id="dlZip" class="ghost" disabled>⬇ ZIP</button>
       <button id="dlCsv" class="ghost" disabled>⬇ CSV</button>
-      <span class="meta" id="msg"></span>
+      
     </div></details>
   </div>
   <div class="card" id="summaryCard" style="display:none">
@@ -65,6 +66,11 @@
   </div>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
+    <div class="row">
+      <select id="sortSel"><option value="desc">时间 ↓ 新→旧</option><option value="asc">时间 ↑ 旧→新</option></select>
+      <select id="pageSize"><option>10</option><option>20</option><option>50</option><option value="0">全部</option></select>
+      <button class="ghost" id="prevPage">‹</button><span class="meta" id="pageInfo"></span><button class="ghost" id="nextPage">›</button>
+    </div>
     <div id="gameList"></div>
   </div>
   <div class="card" id="analysisCard" style="display:none">
@@ -85,7 +91,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames15</div>
+  <div class="ver">v2026.12.26-chessgames16</div>
 </main>
 <script>
 var I18N={
@@ -136,9 +142,18 @@ document.getElementById('go').onclick=async function(){
  msg.textContent=T().loading;
  try{
   if(document.getElementById('platform').value==='canbase'){
-   var texts=await Promise.all(['canbase-2025.pgn','canbase-2026.pgn'].map(function(f){
-     return fetch(f).then(function(r){return r.ok?r.text():'';});
-   }));
+   var texts=[];
+   for(var fi=0;fi<2;fi++){
+     var fname=['canbase-2025.pgn','canbase-2026.pgn'][fi];
+     msg.textContent=T().loading+' '+fname;
+     var resp=await fetch(fname);
+     if(!resp.ok){texts.push('');continue;}
+     var total=+resp.headers.get('content-length')||0;
+     var reader=resp.body.getReader(),chunks=[],got=0;
+     while(true){var rd=await reader.read();if(rd.done)break;chunks.push(rd.value);got+=rd.value.length;
+       if(total)msg.textContent=T().loading+' '+fname+' '+Math.round(got/total*100)+'%';}
+     texts.push(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+   }
    var ctext=texts.join('\n\n');
    var needle=user.replace(/\s+/g,' ').toLowerCase();
    allPgn=ctext.split(/\n(?=\[Event )/).filter(function(g){
@@ -199,21 +214,25 @@ function summarize(user){
    return '<tr><td>'+r.opening+'</td><td>'+r.eco+'</td><td>'+r.as+'</td><td>'+r.n+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+pct+'%</td></tr>';}).join('');
  /* summary hidden */
 }
-var showAllGames=false;
+var showAllGames=false,curPage=0;
 function listGames(user){
  document.getElementById('listTitle').textContent=T().list;
- var order=gameArr.map(function(g,i){return i;}).reverse();
- var shown=showAllGames?order:order.slice(0,10);
+ var order=gameArr.map(function(g,i){return i;});
+ if(document.getElementById('sortSel').value==='desc')order.reverse();
+ var ps=+document.getElementById('pageSize').value;
+ var pages=ps?Math.ceil(order.length/ps):1;
+ if(curPage>=pages)curPage=pages-1; if(curPage<0)curPage=0;
+ var shown=ps?order.slice(curPage*ps,curPage*ps+ps):order;
+ document.getElementById('pageInfo').textContent=(curPage+1)+' / '+pages+' · '+order.length;
  document.getElementById('gameList').innerHTML=shown.map(function(i){var g=gameArr[i];
   var date=(header(g,'UTCDate')||header(g,'Date')).replace(/\./g,'-');
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
   return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+white+' vs '+black+' · '+result+
     '<div class="meta">'+opening+' '+header(g,'ECO')+' · '+header(g,'TimeControl')+'</div></div>';
- }).join('')+(!showAllGames&&gameArr.length>10?'<div style="text-align:center;padding:10px"><button class="ghost" id="showAllBtn">'+T().showAll(gameArr.length)+'</button></div>':'');
+ }).join('');
  document.getElementById('listCard').style.display='';
- var sab=document.getElementById('showAllBtn');
- if(sab)sab.onclick=function(){showAllGames=true;listGames(curUser);};
+
  Array.prototype.forEach.call(document.querySelectorAll('.game'),function(el){
   el.onclick=function(){analyzeGame(gameArr[+el.getAttribute('data-i')]);};
  });
@@ -395,6 +414,10 @@ document.getElementById('dlCsv').onclick=function(){
  }).join('\n');
  download(csv,'openings.csv','text/csv');
 };
+document.getElementById('sortSel').onchange=function(){curPage=0;listGames(curUser);};
+document.getElementById('pageSize').onchange=function(){curPage=0;listGames(curUser);};
+document.getElementById('prevPage').onclick=function(){if(curPage>0){curPage--;listGames(curUser);}};
+document.getElementById('nextPage').onclick=function(){curPage++;listGames(curUser);};
 renderText();
 document.getElementById('user').addEventListener('keydown',function(e){
  if(e.key==='Enter')document.getElementById('go').click();
