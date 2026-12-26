@@ -51,6 +51,7 @@
       <input id="user" placeholder="username" style="flex:1;min-width:140px">
       <button id="go"></button>
       <span class="meta" id="msg"></span>
+      <label class="meta" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="engineOn" checked> <span id="engineLabel">引擎分析</span></label>
     </div>
     <details style="margin-top:10px"><summary class="meta" id="advTitle" style="cursor:pointer"></summary>
     <div class="row">
@@ -97,7 +98,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames37</div>
+  <div class="ver">v2026.12.26-chessgames38</div>
 </main>
 <script>
 var I18N={
@@ -488,6 +489,21 @@ async function analyzeGame(pgn){
  var fens=[replay.fen()];
  hist.forEach(function(mv){replay.move(mv);fens.push(replay.fen());});
  var evals=[];
+ if(!document.getElementById('engineOn').checked){
+  ana={fens:fens,evals:fens.map(function(){return {score:0,best:''};}),hist:hist,idx:0,classes:[],outOfBook:false};
+  msg.textContent='';
+  document.getElementById('evalBar').style.display='none';
+  document.getElementById('evalGraph').style.display='none';
+  var html0='';
+  for(var j0=0;j0<hist.length;j0++){var mv0=hist[j0];
+   html0+='<span class="mv" data-idx="'+(j0+1)+'" style="cursor:pointer">'+(mv0.color==='w'?((j0/2+1)+'. '):'')+mv0.san+'</span>';}
+  document.getElementById('moves').innerHTML=html0;
+  Array.prototype.forEach.call(document.querySelectorAll('#moves .mv'),function(el){
+   el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};});
+  document.getElementById('mistakes').innerHTML='';
+  drawBoard();
+  return;
+ }
  for(var i=0;i<fens.length;i++){
    if(gen!==anaGen)return;
    msg.textContent=T().analyzing(i+1,fens.length);
