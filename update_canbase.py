@@ -5,7 +5,7 @@ Downloads CanBase 2025+2026 year PGNs into this folder.
 Then push canbase-2025.pgn / canbase-2026.pgn to GitHub.
 Add new years to YEARS when they appear."""
 import urllib.request, os
-YEARS = [2025, 2026]
+YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026]
 here = os.path.dirname(os.path.abspath(__file__))
 for y in YEARS:
     url = f"https://canbase.fqechecs.qc.ca/cbv/20202029/{y}.pgn"
