@@ -74,7 +74,7 @@
       <div id="evalBar" style="width:18px;border-radius:6px;background:#222;position:relative;overflow:hidden;display:none">
         <div id="evalWhite" style="position:absolute;bottom:0;left:0;right:0;background:#f5f5f5;height:50%"></div>
       </div>
-      <div id="board" style="flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+      <div id="board" style="flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
     </div>
     <div class="row" id="navRow" style="display:none">
       <button class="ghost" id="prevBtn">‹</button>
@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames6</div>
+  <div class="ver">v2026.12.26-chessgames7</div>
 </main>
 <script>
 var I18N={
@@ -218,13 +218,18 @@ function initEngine(){
    engine=new Worker(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));
    engine.onmessage=function(e){
      var line=typeof e.data==='string'?e.data:'';
+     if(line.indexOf('readyok')>=0 && engine._readyResolve){engine._readyResolve();engine._readyResolve=null;}
      var cur=evalQueue[0]; if(!cur)return;
      var m=line.match(/score (cp|mate) (-?\d+)/);
      if(m)cur.score=m[1]==='mate'?(+m[2]>0?100000:-100000):+m[2];
      var bm=line.match(/^bestmove (\S+)/);
      if(bm){cur.best=bm[1];evalQueue.shift();cur.resolve(cur);}
    };
-   engine.postMessage('uci');engine.postMessage('isready');
+   return new Promise(function(res){
+     engine._readyResolve=res;
+     engine.postMessage('uci');engine.postMessage('isready');
+     setTimeout(res,3000);
+   });
   });
  return engineReady;
 }
@@ -232,7 +237,7 @@ function evalFen(fen){
  return new Promise(function(resolve){
   evalQueue.push({score:0,best:'',resolve:resolve});
   engine.postMessage('position fen '+fen);
-  engine.postMessage('go depth 12');
+  engine.postMessage('go movetime 250');
  });
 }
 var ana={fens:[],evals:[],hist:[],idx:0,classes:[]};
@@ -256,7 +261,7 @@ function drawBoard(){
   var bg=hl?'#f6f669':((r+f)%2?'#769656':'#eeeed2');
   var color=white?'#fff':'#111';
   var shadow=white?'0 0 2px #000,0 0 2px #000':'none';
-  return '<div style="background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,38px);color:'+color+';text-shadow:'+shadow+'">'+piece+'</div>';
+  return '<div style="background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6.5vw,34px);line-height:1;color:'+color+';text-shadow:'+shadow+'">'+piece+'</div>';
  }
  var b=document.getElementById('board');b.innerHTML=html;b.style.display='grid';
  // eval bar: evals[idx] is side-to-move perspective; convert to white perspective
