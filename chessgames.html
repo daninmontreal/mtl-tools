@@ -40,7 +40,7 @@
 <body>
 <main>
   <div class="topbar">
-    <a class="back" href="sports.html" id="back">‹ 返回</a>
+    <span></span>
     <div class="ptitle" id="ptitle">♟ 棋谱分析</div>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
@@ -98,7 +98,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames38</div>
+  <div class="ver">v2026.12.26-chessgames39</div>
 </main>
 <script>
 var I18N={
@@ -121,7 +121,7 @@ var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
 var allPgn='',rows=[],gameArr=[],curUser='';
 function T(){return I18N[LANG];}
 function renderText(){var d=T();
- document.getElementById('back').textContent=d.back;
+ 
  document.getElementById('ptitle').textContent=d.title;
  document.getElementById('hint').textContent=d.hint;
  document.getElementById('fromL').textContent=d.from;
@@ -138,8 +138,12 @@ document.getElementById('to').value=now.getFullYear()+'-'+String(now.getMonth()+
 var f=new Date(now.getFullYear(),now.getMonth()-2,1);
 document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
 document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
-function fmtTC(tc){var m=/^(\d+)\+(\d+)$/.exec(tc);if(!m)return tc;
- var base=+m[1];var b=base>=3600?(base/3600)+'h':base>=60?(base/60)+'min':base+'s';
+function fmtTC(tc){
+ var d=/^1\/(\d+)$/.exec(tc);
+ if(d){var days=+d[1]/86400;return '⏱ '+(days%1?days.toFixed(1):days)+'d/move';}
+ var m=/^(\d+)\+(\d+)$/.exec(tc);if(!m)return tc==='-'?'':tc;
+ var base=+m[1];
+ var b=base>=3600&&base%1800===0?(base/3600)+'h':base>=60?(base%60===0?(base/60)+'min':Math.floor(base/60)+':'+String(base%60).padStart(2,'0')):base+'s';
  return '⏱ '+b+'+'+m[2]+'s';}
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
 
@@ -216,6 +220,17 @@ function playerAnalysis(target){
   'As White: '+top(wOpen)+'<br>'+
   'As Black: '+top(bOpen);
 }
+function clearAnalysis(){
+ if(typeof anaGen!=='undefined')anaGen++;
+ if(typeof evalQueue!=='undefined'){evalQueue.forEach(function(q){q.resolve({score:0,best:''});});evalQueue.length=0;}
+ if(typeof engine!=='undefined'&&engine)engine.postMessage('stop');
+ currentPgn='';
+ ['analysisCard','evalBar','board','navRow','evalGraph'].forEach(function(id){
+  document.getElementById(id).style.display='none';});
+ ['analysisTitle','analysisMsg','moves','mistakes','posInfo','board'].forEach(function(id){
+  document.getElementById(id).innerHTML='';});
+}
+document.getElementById('platform').onchange=function(){clearAnalysis();};
 document.getElementById('go').onclick=async function(){
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
  var from=document.getElementById('from').value,to=document.getElementById('to').value;
@@ -225,6 +240,7 @@ document.getElementById('go').onclick=async function(){
  msg.textContent=T().loading;
  ['playerCard','listCard','playerAnalysisCard','analysisCard'].forEach(function(id){
   document.getElementById(id).style.display='none';});
+ clearAnalysis();
  document.getElementById('gameList').innerHTML='';
  document.getElementById('playerList').innerHTML='';
  gameArr=[];allPgn='';curPage=0;
