@@ -97,7 +97,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames36</div>
+  <div class="ver">v2026.12.26-chessgames37</div>
 </main>
 <script>
 var I18N={
@@ -222,6 +222,11 @@ document.getElementById('go').onclick=async function(){
  if(!user||!from||!to)return;
  localStorage.setItem('chessComUser',user);
  msg.textContent=T().loading;
+ ['playerCard','listCard','playerAnalysisCard','analysisCard'].forEach(function(id){
+  document.getElementById(id).style.display='none';});
+ document.getElementById('gameList').innerHTML='';
+ document.getElementById('playerList').innerHTML='';
+ gameArr=[];allPgn='';curPage=0;
  try{
   if(document.getElementById('platform').value==='canbase'){
    var texts=[];
@@ -272,7 +277,15 @@ document.getElementById('go').onclick=async function(){
    }
    allPgn=pgns.join('\n');
   }
-  showAllGames=false; summarize(user); listGames(user);
+  showAllGames=false;
+ if(!gameArr.length&&document.getElementById('playerCard').style.display==='none'){
+  summarize(user);
+  if(!gameArr.length){msg.textContent='未找到对局 / No games found';
+   document.getElementById('listCard').style.display='none';
+   document.getElementById('playerAnalysisCard').style.display='none';
+   return;}
+ }
+ listGames(user);
   document.getElementById('dlZip').disabled=false;
   document.getElementById('dlCsv').disabled=false;
   msg.textContent='';
