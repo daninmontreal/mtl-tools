@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames11</div>
+  <div class="ver">v2026.12.26-chessgames12</div>
 </main>
 <script>
 var I18N={
@@ -251,7 +251,7 @@ function drawBoard(){
   for(var c=0;c<rowsFen[r].length;c++){
    var ch=rowsFen[r][c];
    if(/\d/.test(ch)){for(var k=0;k<+ch;k++){html+=sq(r,file++,'');}}
-   else{var white=ch===ch.toUpperCase();html+=sq(r,file++,(white?PIECES_W:PIECES)[ch.toLowerCase()],white);}
+   else{var white=ch===ch.toUpperCase();html+=sq(r,file++,'<img src="pieces/'+(white?'w':'b')+ch.toUpperCase()+'.svg" style="width:92%;height:92%">',white);}
   }
  }
  function sq(r,f,piece,white){
