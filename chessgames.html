@@ -64,6 +64,7 @@
     <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
+  <div class="card" id="playerCard" style="display:none"><div style="font-weight:700">选择棋手 / Select player</div><div id="playerList"></div></div>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
     <div class="row">
@@ -91,7 +92,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames23</div>
+  <div class="ver">v2026.12.26-chessgames24</div>
 </main>
 <script>
 var I18N={
@@ -133,13 +134,38 @@ document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1)
 document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
 
+var canbaseTexts=null,canbaseToks=null,chosenPlayer=null;
 function renderCanbasePartial(texts,toks,user){
+ canbaseTexts=texts;canbaseToks=toks;
+ var counts={};
+ texts.join('\n\n').split(/\n(?=\[Event )/).forEach(function(g){
+  [header(g,'White'),header(g,'Black')].forEach(function(n){
+   if(!n)return;
+   var low=n.toLowerCase();
+   if(toks.every(function(t){return low.indexOf(t)>=0;}))counts[n]=(counts[n]||0)+1;
+  });
+ });
+ var players=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];});
+ var pc=document.getElementById('playerCard');
+ if(players.length>1&&!chosenPlayer){
+  pc.style.display='';
+  document.getElementById('playerList').innerHTML=players.map(function(n){
+   return '<div class="game" data-player="'+n.replace(/"/g,'&quot;')+'"><b>'+n+'</b> · '+counts[n]+' 局</div>';
+  }).join('');
+  document.querySelectorAll('[data-player]').forEach(function(el){
+   el.onclick=function(){chosenPlayer=el.getAttribute('data-player');
+    document.getElementById('user').value=chosenPlayer;
+    renderCanbasePartial(canbaseTexts,canbaseToks,chosenPlayer.toLowerCase());};
+  });
+  document.getElementById('listCard').style.display='none';
+  return;
+ }
+ pc.style.display='none';
+ var target=(chosenPlayer||players[0]||'').toLowerCase();
  allPgn=texts.join('\n\n').split(/\n(?=\[Event )/).filter(function(g){
-  var wm=/\[White "([^"]*)"\]/.exec(g),bm=/\[Black "([^"]*)"\]/.exec(g);
-  var names=((wm?wm[1]:'')+' | '+(bm?bm[1]:'')).toLowerCase();
-  return toks.every(function(t){return names.indexOf(t)>=0;});
+  return header(g,'White').toLowerCase()===target||header(g,'Black').toLowerCase()===target;
  }).join('\n\n');
- summarize(user); listGames(user);
+ summarize(target); listGames(target);
 }
 document.getElementById('go').onclick=async function(){
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
@@ -151,6 +177,7 @@ document.getElementById('go').onclick=async function(){
  try{
   if(document.getElementById('platform').value==='canbase'){
    var texts=[];
+   chosenPlayer=null;
    var years=[2026,2025,2024,2023,2022,2021,2020];
    var toks=user.replace(/,/g,' ').split(' ').filter(Boolean);
    for(var fi=0;fi<years.length;fi++){
