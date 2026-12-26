@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames10</div>
+  <div class="ver">v2026.12.26-chessgames11</div>
 </main>
 <script>
 var I18N={
@@ -297,7 +297,14 @@ function drawGraph(){
 }
 document.getElementById('prevBtn').onclick=function(){if(ana.idx>0){ana.idx--;drawBoard();}};
 document.getElementById('nextBtn').onclick=function(){if(ana.idx<ana.fens.length-1){ana.idx++;drawBoard();}};
+var bookSet=null,bookNames={};
+async function loadBook(){
+ if(bookSet)return;
+ try{var r=await fetch('opening-book.json');var d=await r.json();
+  bookSet=new Set(d.prefixes);bookNames=d.names;}catch(e){bookSet=new Set();}
+}
 async function analyzeGame(pgn){
+ await loadBook();
  var card=document.getElementById('analysisCard');card.style.display='';
  document.getElementById('analysisTitle').textContent=
    header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result');
@@ -318,7 +325,7 @@ async function analyzeGame(pgn){
    evals.push(await evalFen(fens[i]));
  }
  msg.textContent='';
- ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[]};
+ ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
  var html='',mistakes=[];
  for(var j=0;j<hist.length;j++){
@@ -330,7 +337,10 @@ async function analyzeGame(pgn){
    var beforeMover=evals[j].score;
    var afterMover=-evals[j+1].score;
    var loss=Math.max(0,beforeMover-afterMover);
-   var cls=(j<12&&loss<60)?'book':loss<25?'best':loss<60?'good':loss<120?'inacc':loss<250?'mist':'blund';
+   var prefix=hist.slice(0,j+1).map(function(m){return m.san;}).join(' ');
+   var inBook=bookSet&&bookSet.has(prefix)&&!ana.outOfBook;
+   if(!inBook)ana.outOfBook=true;
+   var cls=inBook?'book':loss<25?'best':loss<60?'good':loss<120?'inacc':loss<250?'mist':'blund';
    ana.classes[j]=cls;
    var num=whiteMove?((j/2+1)+'. '):'';
    html+='<span class="mv '+cls+'" data-idx="'+(j+1)+'" style="cursor:pointer" title="'+T().cls[cls]+' -'+(loss/100).toFixed(2)+'">'+num+mv.san+'</span>';
