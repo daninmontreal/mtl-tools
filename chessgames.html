@@ -93,7 +93,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames28</div>
+  <div class="ver">v2026.12.26-chessgames29</div>
 </main>
 <script>
 var I18N={
@@ -103,14 +103,14 @@ var I18N={
   cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{book:'定式',best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
-  better:'更好的是',yourMistakes:'你的失误汇总'},
+  better:'更好的是',yourMistakes:'关键失误'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (like Chess.com Game Review, free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
   cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
-  better:'better was',yourMistakes:'Your mistakes'}
+  better:'better was',yourMistakes:'Key mistakes'}
 };
 var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
 var allPgn='',rows=[],gameArr=[],curUser='';
