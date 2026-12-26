@@ -91,7 +91,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames16</div>
+  <div class="ver">v2026.12.26-chessgames17</div>
 </main>
 <script>
 var I18N={
@@ -218,6 +218,8 @@ var showAllGames=false,curPage=0;
 function listGames(user){
  document.getElementById('listTitle').textContent=T().list;
  var order=gameArr.map(function(g,i){return i;});
+ order.sort(function(a,b){var da=gameArr[a].date||'',db=gameArr[b].date||'';
+   return da<db?-1:da>db?1:a-b;});
  if(document.getElementById('sortSel').value==='desc')order.reverse();
  var ps=+document.getElementById('pageSize').value;
  var pages=ps?Math.ceil(order.length/ps):1;
