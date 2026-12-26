@@ -91,7 +91,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames19</div>
+  <div class="ver">v2026.12.26-chessgames20</div>
 </main>
 <script>
 var I18N={
@@ -143,10 +143,15 @@ document.getElementById('go').onclick=async function(){
  try{
   if(document.getElementById('platform').value==='canbase'){
    var texts=[];
-   for(var fi=0;fi<2;fi++){
-     var fname=['canbase-2025.pgn','canbase-2026.pgn'][fi];
+   var years=[2020,2021,2022,2023,2024,2025,2026];
+   for(var fi=0;fi<years.length;fi++){
+     var fname='canbase-'+years[fi]+'.pgn';
      msg.textContent=T().loading+' '+fname;
-     var resp=await fetch(fname);
+     var cache=await caches.open('canbase-v1').catch(function(){return null;});
+     var resp=cache?await cache.match(fname):null;
+     if(resp){msg.textContent=T().loading+' '+fname+' (缓存)';texts.push(await resp.text());continue;}
+     resp=await fetch(fname);
+     if(cache&&resp.ok)cache.put(fname,resp.clone());
      if(!resp.ok){texts.push('');continue;}
      var total=+resp.headers.get('content-length')||0;
      var reader=resp.body.getReader(),chunks=[],got=0;
