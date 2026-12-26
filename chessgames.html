@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames13</div>
+  <div class="ver">v2026.12.26-chessgames14</div>
 </main>
 <script>
 var I18N={
@@ -136,9 +136,10 @@ document.getElementById('go').onclick=async function(){
  msg.textContent=T().loading;
  try{
   if(document.getElementById('platform').value==='canbase'){
-   var cr=await fetch('canbase-games.pgn');
-   if(!cr.ok)throw new Error(cr.status);
-   var ctext=await cr.text();
+   var texts=await Promise.all(['canbase-2025.pgn','canbase-2026.pgn'].map(function(f){
+     return fetch(f).then(function(r){return r.ok?r.text():'';});
+   }));
+   var ctext=texts.join('\n\n');
    var needle=user.replace(/\s+/g,' ').toLowerCase();
    allPgn=ctext.split(/\n(?=\[Event )/).filter(function(g){
      return g.toLowerCase().indexOf(needle)>=0;
