@@ -44,7 +44,7 @@
   <div class="card">
     <div class="meta" id="hint"></div>
     <div class="row">
-      <select id="platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option></select>
+      <select id="platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option><option value="canbase">CanBase 🇨🇦</option></select>
       <input id="user" placeholder="username" style="flex:1;min-width:140px">
     </div>
     <details style="margin-top:10px"><summary class="meta" id="advTitle" style="cursor:pointer"></summary>
@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames12</div>
+  <div class="ver">v2026.12.26-chessgames13</div>
 </main>
 <script>
 var I18N={
@@ -135,7 +135,16 @@ document.getElementById('go').onclick=async function(){
  localStorage.setItem('chessComUser',user);
  msg.textContent=T().loading;
  try{
-  if(document.getElementById('platform').value==='lichess'){
+  if(document.getElementById('platform').value==='canbase'){
+   var cr=await fetch('canbase-games.pgn');
+   if(!cr.ok)throw new Error(cr.status);
+   var ctext=await cr.text();
+   var needle=user.replace(/\s+/g,' ').toLowerCase();
+   allPgn=ctext.split(/\n(?=\[Event )/).filter(function(g){
+     return g.toLowerCase().indexOf(needle)>=0;
+   }).join('\n\n');
+   curUser=needle;
+  }else if(document.getElementById('platform').value==='lichess'){
    var since=new Date(from+'-01T00:00:00').getTime();
    var until=new Date(to+'-01T00:00:00');until.setMonth(until.getMonth()+1);
    var lr=await fetch('https://lichess.org/api/games/user/'+encodeURIComponent(user)+
@@ -344,7 +353,7 @@ async function analyzeGame(pgn){
    ana.classes[j]=cls;
    var num=whiteMove?((j/2+1)+'. '):'';
    html+='<span class="mv '+cls+'" data-idx="'+(j+1)+'" style="cursor:pointer" title="'+T().cls[cls]+' -'+(loss/100).toFixed(2)+'">'+num+mv.san+'</span>';
-   var isMine=(whiteMove===(header(pgn,'White').toLowerCase()===curUser));
+   var isMine=(whiteMove===(header(pgn,'White').toLowerCase().indexOf(curUser)>=0));
    if(isMine&&(cls==='mist'||cls==='blund'||cls==='inacc')){
      // best move SAN
      var bc=new Chess(fens[j]);var bestSan=evals[j].best;
