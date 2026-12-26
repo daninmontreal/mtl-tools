@@ -422,10 +422,10 @@ function drawBoard(){
  var whiteToMove=ana.idx%2===0;
  var whiteEv=whiteToMove?ev:-ev;
  var pct=50+50*(2/(1+Math.exp(-whiteEv/300))-1);
- document.getElementById('evalBar').style.display='';
+ document.getElementById('evalBar').style.display=document.getElementById('engineOn').checked?'':'none';
  document.getElementById('evalWhite').style.height=pct+'%';
  var info='';
- if(ana.idx>0){var mv=ana.hist[ana.idx-1];info=(Math.floor((ana.idx-1)/2)+1)+(mv.color==='w'?'. ':'... ')+mv.san+' · '+(whiteEv/100>=0?'+':'')+(whiteEv/100).toFixed(2);}
+ if(ana.idx>0){var mv=ana.hist[ana.idx-1];info=(Math.floor((ana.idx-1)/2)+1)+(mv.color==='w'?'. ':'... ')+mv.san+(document.getElementById('engineOn').checked?' · '+(whiteEv/100>=0?'+':'')+(whiteEv/100).toFixed(2):'');}
  document.getElementById('posInfo').textContent=info;
  document.getElementById('navRow').style.display='flex';
 }
