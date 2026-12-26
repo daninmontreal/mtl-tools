@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames7</div>
+  <div class="ver">v2026.12.26-chessgames8</div>
 </main>
 <script>
 var I18N={
@@ -212,10 +212,8 @@ function listGames(user){
 var engine=null,engineReady=null,evalQueue=[];
 function initEngine(){
  if(engineReady)return engineReady;
- engineReady=fetch('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js')
-  .then(function(r){return r.text();})
-  .then(function(code){
-   engine=new Worker(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));
+ engineReady=Promise.resolve().then(function(){
+   engine=new Worker('stockfish.wasm.js');
    engine.onmessage=function(e){
      var line=typeof e.data==='string'?e.data:'';
      if(line.indexOf('readyok')>=0 && engine._readyResolve){engine._readyResolve();engine._readyResolve=null;}
