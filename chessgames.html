@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>♟ Chess.com 棋谱 / Chess.com Games</title>
+<title>♟ 棋谱下载 / Chess Games</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; min-height:100dvh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#e6f4ff;
@@ -38,7 +39,10 @@
   <div class="card">
     <div class="meta" id="hint"></div>
     <div class="row">
-      <input id="user" placeholder="Chess.com username" style="flex:1;min-width:160px">
+      <select id="platform" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(45,212,191,.5);border-radius:10px;padding:9px">
+        <option value="chesscom">Chess.com</option><option value="lichess">Lichess</option>
+      </select>
+      <input id="user" placeholder="username" style="flex:1;min-width:140px">
     </div>
     <div class="row">
       <label class="meta"><span id="fromL"></span> <input type="month" id="from"></label>
@@ -46,7 +50,7 @@
       <button id="go"></button>
     </div>
     <div class="row">
-      <button id="dlPgn" class="ghost" disabled>⬇ PGN</button>
+      <button id="dlPgn" class="ghost" disabled>⬇ ZIP (每局一个PGN)</button>
       <button id="dlCsv" class="ghost" disabled>⬇ CSV</button>
       <span class="meta" id="msg"></span>
     </div>
@@ -55,15 +59,15 @@
     <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames</div>
+  <div class="ver">v2026.12.26-chessgames2</div>
 </main>
 <script>
 var I18N = {
-  zh:{back:'‹ 返回',title:'♟ Chess.com 棋谱',hint:'输入 Chess.com 用户名和月份范围，下载该期间全部棋谱（PGN），并按开局分类统计胜负。数据来自 Chess.com 公开 API，不需要登录。',
+  zh:{back:'‹ 返回',title:'♟ Chess.com 棋谱',hint:'选平台、输入用户名和月份范围，下载该期间全部棋谱（每局一个 PGN 文件，打包 ZIP），并按开局分类统计胜负。数据来自公开 API，不需要登录。',
     from:'从',to:'到',go:'下载并分析',loading:'下载中…',fail:'失败：用户名不存在或网络问题',
     games:function(n,w,d,l){return '共 '+n+' 局 · 胜 '+w+' · 和 '+d+' · 负 '+l;},
     cols:['开局','ECO','执白','局数','胜','和','负','得分率']},
-  en:{back:'‹ Back',title:'♟ Chess.com Games',hint:'Enter a Chess.com username and month range to download all games (PGN) and group results by opening. Uses the public Chess.com API, no login needed.',
+  en:{back:'‹ Back',title:'♟ Chess.com Games',hint:'Pick a platform, enter username and month range to download all games (one PGN file per game, zipped) and group results by opening. Public API, no login needed.',
     from:'From',to:'To',go:'Download & analyze',loading:'Downloading…',fail:'Failed: username not found or network issue',
     games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
     cols:['Opening','ECO','As','Games','W','D','L','Score%']}
@@ -102,6 +106,18 @@ document.getElementById('go').onclick=async function(){
   localStorage.setItem('chessComUser',user);
   msg.textContent=T().loading;
   try{
+    if(document.getElementById('platform').value==='lichess'){
+      var since=new Date(from+'-01T00:00:00').getTime();
+      var until=new Date(to+'-01T00:00:00'); until.setMonth(until.getMonth()+1);
+      var lr=await fetch('https://lichess.org/api/games/user/'+encodeURIComponent(user)+
+        '?since='+since+'&until='+until.getTime()+'&pgnInJson=true&opening=true&sort=dateAsc',
+        {headers:{'Accept':'application/x-ndjson'}});
+      if(!lr.ok) throw new Error(lr.status);
+      var text=await lr.text();
+      allPgn=text.trim().split('\n').filter(Boolean).map(function(line){
+        try{return JSON.parse(line).pgn||'';}catch(e){return '';}
+      }).filter(Boolean).join('\n\n');
+    } else {
     var r=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(user)+'/games/archives');
     if(!r.ok) throw new Error(r.status);
     var arch=(await r.json()).archives.filter(function(u){
@@ -115,6 +131,7 @@ document.getElementById('go').onclick=async function(){
       if(pr.ok) pgns.push(await pr.text());
     }
     allPgn=pgns.join('\n');
+    }
     analyze(user);
     document.getElementById('dlPgn').disabled=false;
     document.getElementById('dlCsv').disabled=false;
@@ -151,8 +168,23 @@ function download(content,name,type){
   a.href=URL.createObjectURL(new Blob([content],{type:type}));
   a.download=name; a.click();
 }
-document.getElementById('dlPgn').onclick=function(){
-  download(allPgn, document.getElementById('user').value.trim()+'-games.pgn','text/plain');
+document.getElementById('dlPgn').onclick=async function(){
+  var user=document.getElementById('user').value.trim().toLowerCase();
+  var games=allPgn.split(/\n(?=\[Event )/).filter(function(g){return g.indexOf('[Event ')>=0;});
+  var zip=new JSZip(), used={};
+  games.forEach(function(g,i){
+    var date=(header(g,'UTCDate')||header(g,'Date')||'').replace(/\./g,'-');
+    var white=header(g,'White'), black=header(g,'Black'), result=header(g,'Result');
+    var opp=(white.toLowerCase()===user?black:white).replace(/[^A-Za-z0-9_-]/g,'_');
+    var name=date+'_vs-'+opp+'_'+result.replace('/','-')+'.pgn';
+    if(used[name]) name=date+'_vs-'+opp+'_'+result.replace('/','-')+'-'+(i+1)+'.pgn';
+    used[name]=1;
+    zip.file(name, g.trim()+'\n');
+  });
+  var blob=await zip.generateAsync({type:'blob'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=user+'-games.zip'; a.click();
 };
 document.getElementById('dlCsv').onclick=function(){
   var csv='Opening,ECO,As,Games,W,D,L,Score%\n'+rows.map(function(r){
