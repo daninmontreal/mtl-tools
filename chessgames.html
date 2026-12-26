@@ -85,7 +85,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames8</div>
+  <div class="ver">v2026.12.26-chessgames9</div>
 </main>
 <script>
 var I18N={
@@ -187,7 +187,7 @@ function summarize(user){
  document.getElementById('tbl').innerHTML='<tr>'+T().cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr>'+
   rows.map(function(r){var pct=Math.round((r.w+r.d*0.5)/r.n*100);
    return '<tr><td>'+r.opening+'</td><td>'+r.eco+'</td><td>'+r.as+'</td><td>'+r.n+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+pct+'%</td></tr>';}).join('');
- document.getElementById('summaryCard').style.display='';
+ /* summary hidden */
 }
 var showAllGames=false;
 function listGames(user){
