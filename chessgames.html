@@ -91,7 +91,7 @@
     <div id="moves" style="margin-top:8px;line-height:1.9"></div>
     <div id="mistakes" style="margin-top:10px"></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames21</div>
+  <div class="ver">v2026.12.26-chessgames22</div>
 </main>
 <script>
 var I18N={
@@ -133,6 +133,14 @@ document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1)
 document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
 
+function renderCanbasePartial(texts,toks,user){
+ allPgn=texts.join('\n\n').split(/\n(?=\[Event )/).filter(function(g){
+  var wm=/\[White "([^"]*)"\]/.exec(g),bm=/\[Black "([^"]*)"\]/.exec(g);
+  var names=((wm?wm[1]:'')+' | '+(bm?bm[1]:'')).toLowerCase();
+  return toks.every(function(t){return names.indexOf(t)>=0;});
+ }).join('\n\n');
+ summarize(user); listGames(user);
+}
 document.getElementById('go').onclick=async function(){
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
  var from=document.getElementById('from').value,to=document.getElementById('to').value;
@@ -143,13 +151,14 @@ document.getElementById('go').onclick=async function(){
  try{
   if(document.getElementById('platform').value==='canbase'){
    var texts=[];
-   var years=[2020,2021,2022,2023,2024,2025,2026];
+   var years=[2026,2025,2024,2023,2022,2021,2020];
+   var toks=user.replace(/,/g,' ').split(' ').filter(Boolean);
    for(var fi=0;fi<years.length;fi++){
      var fname='canbase-'+years[fi]+'.pgn';
      msg.textContent=T().loading+' '+fname;
      var cache=await caches.open('canbase-v1').catch(function(){return null;});
      var resp=cache?await cache.match(fname):null;
-     if(resp){msg.textContent=T().loading+' '+fname+' (缓存)';texts.push(await resp.text());continue;}
+     if(resp){msg.textContent=T().loading+' '+fname+' (缓存)';texts.push(await resp.text());renderCanbasePartial(texts,toks,user);continue;}
      resp=await fetch(fname);
      if(cache&&resp.ok)cache.put(fname,resp.clone());
      if(!resp.ok){texts.push('');continue;}
@@ -158,16 +167,10 @@ document.getElementById('go').onclick=async function(){
      while(true){var rd=await reader.read();if(rd.done)break;chunks.push(rd.value);got+=rd.value.length;
        if(total)msg.textContent=T().loading+' '+fname+' '+Math.round(got/total*100)+'%';}
      texts.push(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+     renderCanbasePartial(texts,toks,user);
    }
-   var ctext=texts.join('\n\n');
-   var needle=user.replace(/\s+/g,' ').toLowerCase();
-   var toks=needle.replace(/,/g,' ').split(' ').filter(Boolean);
-   allPgn=ctext.split(/\n(?=\[Event )/).filter(function(g){
-     var wm=/\[White "([^"]*)"\]/.exec(g),bm=/\[Black "([^"]*)"\]/.exec(g);
-     var names=((wm?wm[1]:'')+' | '+(bm?bm[1]:'')).toLowerCase();
-     return toks.every(function(t){return names.indexOf(t)>=0;});
-   }).join('\n\n');
-   curUser=needle;
+   renderCanbasePartial(texts,toks,user);
+   curUser=user;
   }else if(document.getElementById('platform').value==='lichess'){
    var since=new Date(from+'-01T00:00:00').getTime();
    var until=new Date(to+'-01T00:00:00');until.setMonth(until.getMonth()+1);
