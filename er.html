@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🏥 急诊状态查询</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0b1026 0%, #131a3a 55%, #0a2e35 100%);
+    background-attachment: fixed;
+    color: #fff; min-height: 100dvh;
+  }
+  .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(10px); }
+  .glow.a { top: -120px; right: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(45,212,191,.45), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
+  .glow.b { bottom: -140px; left: -90px; width: 330px; height: 330px; background: radial-gradient(circle, rgba(129,140,248,.4), transparent 70%); animation: drift 18s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,50px) scale(1.15); } }
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 22px; }
+  .back { color: rgba(255,255,255,.85); font-size: 15px; text-decoration: none; padding: 6px 4px; }
+  .ptitle { font-size: 17px; font-weight: 700; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; overflow: hidden; font-size: 13px; backdrop-filter: blur(8px); }
+  .lang span { padding: 6px 15px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .card {
+    background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35);
+    border-radius: 20px; padding: 22px 20px; margin-bottom: 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 32px rgba(0,0,0,.35);
+    animation: rise .55s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  .card:nth-child(2) { animation-delay: .08s; } .card:nth-child(3) { animation-delay: .16s; } .card:nth-child(4) { animation-delay: .24s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
+  .card:active { transform: scale(.985); }
+  a.card.tap { display: block; text-decoration: none; color: #fff; cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+  .tile { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; aspect-ratio: 1 / 1;
+    background: rgba(10,16,40,.78); border: 1px solid rgba(45,212,191,.35); border-radius: 24px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 32px rgba(0,0,0,.35); text-decoration: none;
+    animation: rise .55s cubic-bezier(.2,.9,.3,1.2) both; }
+  .tile:nth-child(2) { animation-delay: .08s; } .tile:nth-child(3) { animation-delay: .16s; }
+  .tile:nth-child(4) { animation-delay: .24s; }
+  .tile:active { transform: scale(.97); }
+  .tlabel { font-size: 19px; font-weight: 700; color: #fff; letter-spacing: 2px; }
+  .ticon { font-size: 64px; line-height: 1; filter: drop-shadow(0 6px 18px rgba(45,212,191,.35)); }
+  .icon { font-size: 32px; margin-bottom: 10px; }
+  .ctitle { font-size: 20px; font-weight: 700; letter-spacing: .5px; color: #fff; }
+  .cdesc { font-size: 13px; color: rgba(255,255,255,.85); margin-top: 5px; line-height: 1.55; }
+  .btn { display: inline-block; margin-top: 15px; font-size: 13.5px; font-weight: 700; border-radius: 999px; padding: 8px 19px; text-decoration: none; border: 0; cursor: pointer; }
+  .btn.teal { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .btn.pink { background: linear-gradient(90deg,#a78bfa,#f472b6); color: #2b0a24; }
+  .btn.amber { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .btn.indigo { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; }
+  .row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .row input {
+    flex: 1; min-width: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px; padding: 12px 14px; font-size: 16px; color: #fff; outline: none;
+  }
+  .row input::placeholder { color: rgba(255,255,255,.45); }
+  .row .go { border: 0; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .seg { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 3px; margin-bottom: 16px; }
+  .seg span { flex: 1; text-align: center; padding: 8px; font-size: 14px; border-radius: 999px; cursor: pointer; color: rgba(255,255,255,.72); }
+  .seg span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .hcard { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 15px; margin-bottom: 10px; backdrop-filter: blur(12px); animation: rise .45s ease both; }
+  .hhead { display: flex; justify-content: space-between; gap: 10px; }
+  .hname { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+  .hdist { font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap; }
+  .tag { font-size: 11px; background: rgba(244,114,182,.28); color: #f9a8d4; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .tag.gov { background: rgba(45,212,191,.25); color: #5eead4; }
+  .bar { height: 9px; background: rgba(255,255,255,.12); border-radius: 5px; margin: 11px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; transition: width .8s ease; }
+  .bar i.g { background: linear-gradient(90deg,#34d399,#2dd4bf); box-shadow: 0 0 12px rgba(45,212,191,.75); }
+  .bar i.y { background: linear-gradient(90deg,#facc15,#f97316); box-shadow: 0 0 12px rgba(249,115,22,.7); }
+  .bar i.r { background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 12px rgba(239,68,68,.8); }
+  .hmeta { font-size: 12.5px; color: rgba(255,255,255,.68); }
+  .sect { color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 1.5px; margin: 20px 0 9px; }
+  .linkcard { display: block; text-decoration: none; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 15px; padding: 15px; margin-bottom: 10px; backdrop-filter: blur(12px); animation: rise .45s ease both; }
+  .linkcard:active { transform: scale(.985); }
+  .linkcard .t { font-size: 15px; font-weight: 600; }
+  .linkcard .d { font-size: 12.5px; color: rgba(255,255,255,.62); margin-top: 3px; line-height: 1.5; }
+  .note { font-size: 11.5px; color: rgba(255,255,255,.45); margin-top: 14px; line-height: 1.6; }
+  .msg { color: rgba(255,255,255,.75); font-size: 14px; padding: 14px 2px; line-height: 1.6; }
+  ol.steps { margin: 10px 0 0; padding-left: 20px; font-size: 13.5px; color: rgba(255,255,255,.82); line-height: 1.75; }
+  ol.steps b { color: #fff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" id="backBtn" href="index.html"></a>
+    <span class="ptitle" id="pageTitle"></span>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div id="view"></div>
+  <div style="text-align:center;color:rgba(230,244,255,.4);font-size:12px;margin:18px 0 6px">v2026.12.27-er1</div>
+</div>
+<script src="er-data.js"></script>
+<script>
+'use strict';
+var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
+var STR = {
+  zh: {
+    back: '‹ 返回',
+    erTitle: '🏥 急诊状态查询',
+    postalPh: '邮编，如 H3A 1A1',
+    locate: '📍 定位',
+    adult: '成人',
+    child: '儿童',
+    occ: '占用',
+    stretcher: '担架',
+    over24: '超24小时',
+    pedTag: '儿童专科',
+    erHint: '输入邮编或点定位，查看附近急诊。',
+    erBadPostal: '邮编格式不对，请输入魁省邮编（如 H3A 1A1）。',
+    erLoading: '正在加载急诊数据…',
+    erFail: '数据加载失败，请稍后再试。',
+    erUpdated: '数据更新于 ',
+    erSrc: '数据来源：MSSS / Données Québec（开放数据）。紧急情况请打 911。',
+    locFail: '定位失败，请手动输入邮编。'
+  },
+  en: {
+    back: '‹ Back',
+    erTitle: '🏥 ER Status',
+    postalPh: 'Postal code, e.g. H3A 1A1',
+    locate: '📍 Locate',
+    adult: 'Adult',
+    child: 'Child',
+    occ: 'Occupancy',
+    stretcher: 'Stretchers',
+    over24: '>24h',
+    pedTag: 'Pediatric',
+    erHint: 'Enter a postal code or tap Locate to see nearby ERs.',
+    erBadPostal: 'Invalid postal code. Please enter a Québec postal code (e.g. H3A 1A1).',
+    erLoading: 'Loading ER data…',
+    erFail: 'Failed to load data. Please try again later.',
+    erUpdated: 'Updated ',
+    erSrc: 'Source: MSSS / Données Québec (open data). For emergencies call 911.',
+    locFail: 'Location failed. Please enter a postal code.'
+  }
+};
+function t(k) { return STR[LANG][k]; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var viewEl = document.getElementById('view');
+
+/* ---------- ER ---------- */
+var ER_API = 'https://www.donneesquebec.ca/recherche/api/3/action/datastore_search?resource_id=a9272cc9-8234-40d1-9806-9f6b4c75c20d&limit=300';
+var erCache = null, erMode = 'adult', erOrigin = null;
+
+function haversine(lat1, lon1, lat2, lon2) {
+  var R = 6371, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lon2 - lon1) * Math.PI / 180;
+  var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function titleCase(s) {
+  return String(s || '').toLowerCase().replace(/(^|[\s\-'’])(\S)/g, function (m, p, c) { return p + c.toUpperCase(); })
+    .replace(/\bDe\b/g, 'de').replace(/\bDu\b/g, 'du').replace(/\bDes\b/g, 'des').replace(/\bLa\b/g, 'la').replace(/\bLe\b/g, 'le');
+}
+function erResults() {
+  if (!erCache || !erOrigin) return [];
+  var out = [];
+  erCache.records.forEach(function (r) {
+    var h = window.ER_HOSPITALS[String(r.No_permis_installation)];
+    if (!h) return;
+    var kind = h[2] === 1 ? 'pediatric' : (h[2] === 2 ? 'specialized' : 'general');
+    if (erMode === 'adult' && kind === 'pediatric') return;
+    if (erMode === 'child' && kind === 'specialized') return;
+    var cap = parseInt(r.Nombre_de_civieres_fonctionnelles, 10) || 0;
+    var occ = parseInt(r.Nombre_de_civieres_occupees, 10) || 0;
+    out.push({
+      name: titleCase(r.Nom_installation), kind: kind,
+      dist: haversine(erOrigin[0], erOrigin[1], h[0], h[1]),
+      cap: cap, occ: occ, pct: cap > 0 ? Math.round(occ / cap * 100) : null,
+      over24: parseInt(r.Nombre_de_patients_sur_civiere_plus_de_24_heures, 10) || 0
+    });
+  });
+  out.sort(function (a, b) {
+    if (erMode === 'child') {
+      var pa = a.kind === 'pediatric' ? 0 : 1, pb = b.kind === 'pediatric' ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+    }
+    return a.dist - b.dist;
+  });
+  return out.slice(0, 20);
+}
+function renderER() {
+  var box = document.getElementById('erOut');
+  if (!box) return;
+  if (!erOrigin) { box.innerHTML = '<div class="msg">' + t('erHint') + '</div>'; return; }
+  if (!erCache) { box.innerHTML = '<div class="msg">' + t('erLoading') + '</div>'; return; }
+  var rows = erResults().map(function (r, i) {
+    var cls = r.pct == null ? 'g' : (r.pct >= 85 ? 'r' : (r.pct >= 60 ? 'y' : 'g'));
+    var w = r.pct == null ? 0 : Math.min(100, r.pct);
+    return '<div class="hcard" style="animation-delay:' + (i * 0.04) + 's">' +
+      '<div class="hhead"><span class="hname">' + esc(r.name) +
+      (r.kind === 'pediatric' ? '<span class="tag">' + t('pedTag') + '</span>' : '') +
+      '</span><span class="hdist">' + r.dist.toFixed(1) + ' km</span></div>' +
+      '<div class="bar"><i class="' + cls + '" style="width:' + w + '%"></i></div>' +
+      '<div class="hmeta">' + t('occ') + ' <b>' + (r.pct == null ? '—' : r.pct + '%') + '</b> · ' +
+      t('stretcher') + ' ' + r.occ + '/' + r.cap +
+      (r.over24 ? ' · ' + t('over24') + ' ' + r.over24 : '') + '</div></div>';
+  }).join('');
+  box.innerHTML = rows + '<div class="note">' + t('erUpdated') + esc(erCache.updated) + '<br>' + t('erSrc') + '</div>';
+}
+function loadER() {
+  if (erCache) { renderER(); return; }
+  fetch(ER_API).then(function (r) { return r.json(); }).then(function (d) {
+    var recs = (d && d.result && d.result.records) || [];
+    if (recs.length < 20) throw new Error('few');
+    erCache = { records: recs, updated: String(recs[0].Mise_a_jour || '').replace('T', ' ').slice(0, 16) };
+    renderER();
+  }).catch(function () {
+    var box = document.getElementById('erOut');
+    if (box) box.innerHTML = '<div class="msg">' + t('erFail') + '</div>';
+  });
+}
+function viewER() {
+  viewEl.innerHTML =
+    '<div class="row"><input id="erPostal" type="text" placeholder="' + t('postalPh') + '" autocomplete="off" autocapitalize="characters">' +
+    '<button class="go" id="erLocate" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('locate') + '</button></div>' +
+    '<div class="seg"><span id="segAdult">' + t('adult') + '</span><span id="segChild">' + t('child') + '</span></div>' +
+    '<div id="erOut"></div>';
+  var segA = document.getElementById('segAdult'), segC = document.getElementById('segChild');
+  function seg() { segA.className = erMode === 'adult' ? 'on' : ''; segC.className = erMode === 'child' ? 'on' : ''; }
+  seg();
+  segA.onclick = function () { erMode = 'adult'; seg(); renderER(); };
+  segC.onclick = function () { erMode = 'child'; seg(); renderER(); };
+  var inp = document.getElementById('erPostal');
+  var saved = localStorage.getItem('mtlToolsPostal');
+  if (saved) inp.value = saved;
+  function fromPostal() {
+    var pc = inp.value.replace(/\s+/g, '').toUpperCase();
+    var f = window.ER_FSA[pc.slice(0, 3)];
+    if (!/^[A-Z][0-9][A-Z]/.test(pc) || !f) {
+      document.getElementById('erOut').innerHTML = '<div class="msg">' + t('erBadPostal') + '</div>';
+      return;
+    }
+    localStorage.setItem('mtlToolsPostal', pc);
+    erOrigin = f; renderER(); loadER();
+  }
+  inp.addEventListener('change', fromPostal);
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') fromPostal(); });
+  document.getElementById('erLocate').onclick = function () {
+    if (!navigator.geolocation) { alert(t('locFail')); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      erOrigin = [p.coords.latitude, p.coords.longitude]; renderER(); loadER();
+    }, function () { alert(t('locFail')); }, { timeout: 10000 });
+  };
+  renderER();
+  if (erOrigin) loadER();
+  else if (saved) fromPostal();
+}
+
+
+function setLang(l) {
+  LANG = l; localStorage.setItem('mtlToolsLang', l);
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('langZh').className = l === 'zh' ? 'on' : '';
+  document.getElementById('langEn').className = l === 'en' ? 'on' : '';
+  document.getElementById('backBtn').textContent = t('back');
+  document.getElementById('pageTitle').textContent = t('erTitle');
+  document.title = t('erTitle');
+  viewER();
+}
+document.getElementById('langZh').onclick = function () { setLang('zh'); };
+document.getElementById('langEn').onclick = function () { setLang('en'); };
+setLang(LANG);
+</script>
+</body>
+</html>
