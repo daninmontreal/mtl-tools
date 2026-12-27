@@ -64,10 +64,11 @@ var STR = {
     hint: 'Arrow keys / WASD or swipe. Merge matching tiles to reach 2048!',
     win: '🎉 You made 2048! Keep going', over: 'Game over — tap New game' }
 };
-var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var LANG='zh';try{LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh'}catch(e){}
 function t(k) { return STR[LANG][k] || k; }
 function $(id) { return document.getElementById(id); }
-var board, score, best = +(localStorage.getItem('mtl2048Best') || 0), won, over, lastNew = -1;
+var board, score, best = 0, won, over, lastNew = -1;
+try{best=+(localStorage.getItem('mtl2048Best')||0)}catch(e){}
 function applyLang() {
   $('backLink').textContent = t('back'); $('scoreLbl').textContent = t('score');
   $('bestLbl').textContent = t('best'); $('newBtn').textContent = t('newGame');
@@ -76,7 +77,7 @@ function applyLang() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   if (over) $('msg').textContent = t('over'); else if (won) $('msg').textContent = t('win');
 }
-function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+function setLang(l) { LANG = l; try{localStorage.setItem('mtlToolsLang', l)}catch(e){} applyLang(); }
 $('langZh').addEventListener('click', function () { setLang('zh'); });
 $('langEn').addEventListener('click', function () { setLang('en'); });
 function emptyCells() { var e = []; board.forEach(function (v, i) { if (!v) e.push(i); }); return e; }
@@ -126,7 +127,7 @@ function move(dir) {
   }
   if (board.join(',') === before) return;
   score += gain;
-  if (score > best) { best = score; localStorage.setItem('mtl2048Best', best); }
+  if (score > best) { best = score; try{localStorage.setItem('mtl2048Best', best)}catch(e){} }
   spawn(); render();
   if (won) $('msg').textContent = t('win');
   if (!emptyCells().length && !canMove()) { over = true; $('msg').textContent = t('over'); }
