@@ -153,7 +153,7 @@
   </div>
   <button id="startBtn"></button>
 </div></div>
-<script type="importmap">{"imports":{"three":"./tennis-proto-assets/three/three.module.js","three/addons/":"./tennis-proto-assets/three/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"../tennis-proto-assets/three/three.module.js","three/addons/":"../tennis-proto-assets/three/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';window.THREE=THREE;
 'use strict';
@@ -162,7 +162,7 @@ import * as THREE from 'three';window.THREE=THREE;
    aerodynamics (quadratic drag + Magnus spin, numeric launch solver), same
    scoring (15/30/40, deuce/advantage, alternate serve, first to 3 games).
    Rendering: Three.js low-poly articulated players, procedural animation. */
-var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var LANG='zh';try{LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh'}catch(e){}
 var STR = {
   zh:{title:'🎾 网球 3D',desc:'真 3D 球场 · 人机对打，先赢 3 局。移动跑位，按住击球键蓄力、松开击球；轻点轻打，蓄满更快更深但更容易出界。',skinLab:'🎨 球皮肤（趣味）',skinTennis:'🎾 网球',skinBird:'🐦 小鸟',skinDuck:'🦆 鸭子',skinSanta:'🎅 圣诞老人',skinMelon:'🍉 西瓜',skinPanda:'🐼 熊猫',assistOn:'🟢 击球时机辅助：开（绿圈时按键）',assistOff:'⚪ 击球时机辅助：关',aimOn:'🎯 选边瞄准：开（摇杆左右选落点）',aimOff:'⚪ 选边瞄准：关',aimLab:'落点预览',aimTitle:'摇杆左右选落点',aimLeft:'◀ 左',aimRight:'右 ▶',easy:'简单',normal:'普通',hard:'困难',start:'开始比赛',you:'你',ai:'电脑',games:'局',hit:'击球',lob:'挑高',slice:'切削',
     hint:'摇杆跑动 · 击球时摇杆方向定落点 · 按住蓄力、松开击球 · B挑高 · X切削',serve:'发球：点击球抛球，再按住蓄力、最高点松开',power:'力度',fault:'失误',dfault:'双误',out:'出界',net:'下网',winner:'制胜分!',ace:'ACE!',let:'擦网重发',win:'🏆 你赢了!',lose:'电脑获胜',again:'再来一场',perfect:'完美!',good:'好球',early:'早了',late:'晚了',save:'救球!',slide:'滑步救球!',dive:'鱼跃救球!',paused:'已暂停'},
@@ -274,7 +274,7 @@ function player(w){return w==='you'?S.you:S.ai}
 function sideSign(w){return w==='you'?1:-1}
 
 /* ================= sound (synth, optional) ================= */
-var AU={ctx:null,muted:localStorage.getItem('mtlTennisMute')==='1'};
+var AU={ctx:null,muted:false};try{AU.muted=localStorage.getItem('mtlTennisMute')==='1'}catch(e){}
 function audioInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
   try{AU.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function beep(freq,dur,type,gain,slide,delay){if(!AU.ctx||AU.muted)return;var c=AU.ctx,o=c.createOscillator(),g=c.createGain(),t0=c.currentTime+(delay||0);
@@ -1469,8 +1469,8 @@ $('assistBtn').addEventListener('click',function(){audioInit();setTimingAssist(!
 $('aimBtn').addEventListener('click',function(){audioInit();setAimAssist(!aimAssist)});
 $('startBtn').addEventListener('click',startFromMenu);
 $('pauseBtn').addEventListener('click',togglePause);
-$('langBtn').addEventListener('click',function(){LANG=LANG==='zh'?'en':'zh';localStorage.setItem('mtlToolsLang',LANG);applyLang()});
-$('muteBtn').addEventListener('click',function(){AU.muted=!AU.muted;localStorage.setItem('mtlTennisMute',AU.muted?'1':'0');applyLang()});
+$('langBtn').addEventListener('click',function(){LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('mtlToolsLang',LANG)}catch(e){}applyLang()});
+$('muteBtn').addEventListener('click',function(){AU.muted=!AU.muted;try{localStorage.setItem('mtlTennisMute',AU.muted?'1':'0')}catch(e){}applyLang()});
 $('fsBtn').addEventListener('click',function(){
   if(document.fullscreenElement)document.exitFullscreen();
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
@@ -1669,7 +1669,7 @@ const badge=document.createElement('div');
 badge.textContent='🎾 动作加载中…';
 badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:30;background:rgba(10,16,40,.75);color:#e6f4ff;padding:6px 12px;border-radius:999px;font-size:12px;pointer-events:none';
 document.body.appendChild(badge);
-const A='tennis-proto-assets/',M=A+'motionsmith/';
+const A='../tennis-proto-assets/',M=A+'motionsmith/';
 const Cq=new THREE2.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),Cqi=Cq.clone().invert();
 const ROOT_CHILDREN=new Set(['pelvis','ik_foot_root','ik_hand_root','interaction','center_of_mass']);
 function convertFBXClip(clip,name){
