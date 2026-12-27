@@ -36,6 +36,12 @@
   .openbtn { display: block; text-align: center; text-decoration: none; margin-top: 22px; padding: 15px;
     border-radius: 16px; font-size: 16px; font-weight: 800; color: #06202b;
     background: linear-gradient(90deg,#2dd4bf,#38bdf8); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .tabs{display:flex;gap:4px;align-items:flex-end}
+  .tab{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:9px 2px 11px;border-radius:12px 12px 0 0;background:rgba(255,255,255,.06);color:rgba(230,244,255,.6);font-size:14.5px;cursor:pointer}
+  .tab.on{background:rgba(10,16,40,.85);color:#fff;font-weight:700;box-shadow:inset 0 3px 0 #2dd4bf}
+  .panel{background:rgba(10,16,40,.85);border:1px solid rgba(45,212,191,.35);border-top:none;border-radius:0 0 18px 18px;padding:6px 12px 16px}
+  .panel .card{box-shadow:none}
+  .grp{font-size:13px;color:rgba(230,244,255,.55);margin:14px 6px 8px}
 </style>
 </head>
 <body>
@@ -45,15 +51,24 @@
     <div class="ptitle" id="ptitle">📚 学习</div>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
-  <a class="openbtn" href="study.html?board=1" id="boardBtn" style="margin:0 0 16px"></a>
-  <div class="card" id="tree"></div>
-  <h2 id="mathLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
-  <div class="card" style="margin-bottom:12px"><a class="row" href="formulas.html"><span class="arrow">▸</span><span class="nm" id="formulasLink"></span></a><a class="row" href="pythagoras.html"><span class="arrow">▸</span><span class="nm" id="pythagorasLink"></span></a></div>
-  <div class="card" id="mathLinks"></div>
-  <h2 id="physicsLinksHead" style="font-size:17px;color:#fff;margin:22px 0 10px"></h2>
-  <div class="card" style="margin-bottom:12px"><a class="row" href="physics-formulas.html"><span class="arrow">▸</span><span class="nm" id="physicsFormulasLink"></span></a></div>
-  <div class="card" id="physicsLinks"></div>
-  <a class="openbtn" href="study.html" id="openBtn"></a>
+  <a class="openbtn" href="study.html?board=1" id="boardBtn" style="margin:0 0 10px"></a>
+  <a class="openbtn" href="study.html" id="openBtn" style="margin:0 0 18px;padding:11px;font-size:15px;background:rgba(10,16,40,.78);color:#7dd3fc;border:1px solid rgba(45,212,191,.4);box-shadow:none"></a>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="panelMath">
+    <div class="grp" id="grpLearnM"></div>
+    <div class="card"><a class="row" href="math-anim.html"><span class="arrow">▸</span><span class="nm" id="pythagorasLink"></span></a><a class="row" href="formulas.html"><span class="arrow">▸</span><span class="nm" id="formulasLink"></span></a></div>
+    <div class="grp" id="grpPracticeM"></div>
+    <div class="card" id="mathLinks"></div>
+  </div>
+  <div class="panel" id="panelPhysics" style="display:none">
+    <div class="grp" id="grpLearnP"></div>
+    <div class="card"><a class="row" href="physics-anim.html"><span class="arrow">▸</span><span class="nm" id="physicsAnimLink"></span></a><a class="row" href="physics-formulas.html"><span class="arrow">▸</span><span class="nm" id="physicsFormulasLink"></span></a></div>
+    <div class="grp" id="grpPracticeP"></div>
+    <div class="card" id="physicsLinks"></div>
+  </div>
+  <div class="panel" id="panelFrench" style="display:none">
+    <div class="card" id="tree"></div>
+  </div>
 </main>
 <script>
 /* 学习专题：目录树直接读 GitHub 仓库 study/ 文件夹（公开仓库 API），
@@ -66,13 +81,13 @@ var I18N = {
     empty: 'study 文件夹里还没有 PDF，上传后会自动出现在这里',
     fail: '目录读取失败（网络或 GitHub 限流），稍后再试；也可以用下面按钮打开本地 PDF',
     files: '个文件', lastOpened: '上次打开', mathLinks: '🔢 数学习题（点开直接书写）', formulas: '📐 数学公式速查（可搜索）', pythagoras: '🎬 数学动画（小二至中五 · 可拖动）', physicsFormulas: '⚛️ 物理公式速查（可搜索）',
-    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）',  cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', grades: '年级', answers: '答案', questions: '题目', site: '原站' },
+    kangaroo: '🦘 袋鼠杯 Math Kangaroo', aqjm: '🏆 AQJM 历年习题', docm: '🏅 DOCM/COMC 加拿大公开赛', physicsLinks: '🔭 物理竞赛（点开直接书写）',  cap: '⚛️ CAP 高中/魁省 CEGEP 物理奖', sin: '🍎 Sir Isaac Newton 滑铁卢物理（练习题）', tabMath:'🔢 数学',tabPhysics:'⚛️ 物理',tabFrench:'🇫🇷 法语',grpLearn:'学 · 动画与公式',grpPractice:'练 · 竞赛习题（点开直接书写）',physicsAnim:'⚛️ 物理动画（中四科学 · 中五物理）',grades: '年级', answers: '答案', questions: '题目', site: '原站' },
   en: { back: '‹ Back', title: '📚 Learning', open: '📂 Open a local PDF', board: '🧮 Whiteboard (infinite sheet)',
     loading: 'Loading folders…',
     empty: 'No PDFs in the study folder yet — they will appear here after upload',
     fail: 'Could not load the folder list (network or GitHub rate limit). Try again later, or open a local PDF below',
     files: 'files', lastOpened: 'Last opened', mathLinks: '🔢 Math exercises (tap to write)', formulas: '📐 Math formulas (searchable)', pythagoras: '🎬 Math animations (Gr 2 – Sec 5 · draggable)', physicsFormulas: '⚛️ Physics formulas (searchable)',
-    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)',  cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
+    kangaroo: '🦘 Math Kangaroo', aqjm: '🏆 AQJM past questionnaires', docm: '🏅 DOCM/COMC past papers', physicsLinks: '🔭 Physics competitions (tap to write)',  cap: '⚛️ CAP High School/Cégep Prize Exam', sin: '🍎 Sir Isaac Newton (Waterloo) practice', tabMath:'🔢 Math',tabPhysics:'⚛️ Physics',tabFrench:'🇫🇷 French',grpLearn:'Learn · animations & formulas',grpPractice:'Practice · competitions (tap to write)',physicsAnim:'⚛️ Physics animations (Sec 4–5)',grades: 'Grades', answers: 'Answers', questions: 'Questions', site: 'site' }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 var TREE = null; // null=加载中, 'fail', 或节点对象
@@ -278,6 +293,20 @@ function renderNode(node, depth) {
   });
   return html;
 }
+var TAB = localStorage.getItem('learnTab') || 'math';
+function renderTabs() {
+  var d = I18N[LANG];
+  var tabs = [['math', d.tabMath], ['physics', d.tabPhysics], ['french', d.tabFrench]];
+  document.getElementById('tabs').innerHTML = tabs.map(function (t) {
+    return '<div class="tab' + (t[0] === TAB ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>';
+  }).join('');
+  document.querySelectorAll('#tabs .tab').forEach(function (el) {
+    el.onclick = function () { TAB = el.getAttribute('data-tab'); localStorage.setItem('learnTab', TAB); renderTabs(); };
+  });
+  document.getElementById('panelMath').style.display = TAB === 'math' ? '' : 'none';
+  document.getElementById('panelPhysics').style.display = TAB === 'physics' ? '' : 'none';
+  document.getElementById('panelFrench').style.display = TAB === 'french' ? '' : 'none';
+}
 function render() {
   var d = I18N[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
@@ -286,11 +315,15 @@ function render() {
   document.getElementById('ptitle').textContent = d.title;
   document.getElementById('openBtn').textContent = d.open;
   document.getElementById('boardBtn').textContent = d.board;
-  document.getElementById('mathLinksHead').textContent = d.mathLinks;
   document.getElementById('formulasLink').textContent = d.formulas;
   document.getElementById('pythagorasLink').textContent = d.pythagoras;
   document.getElementById('physicsFormulasLink').textContent = d.physicsFormulas;
-  document.getElementById('physicsLinksHead').textContent = d.physicsLinks;
+  document.getElementById('physicsAnimLink').textContent = d.physicsAnim;
+  document.getElementById('grpLearnM').textContent = d.grpLearn;
+  document.getElementById('grpLearnP').textContent = d.grpLearn;
+  document.getElementById('grpPracticeM').textContent = d.grpPractice;
+  document.getElementById('grpPracticeP').textContent = d.grpPractice;
+  renderTabs();
   renderMath();
   renderPhysics();
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
