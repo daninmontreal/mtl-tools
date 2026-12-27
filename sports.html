@@ -36,19 +36,15 @@
 <script>
 var I18N = {
   zh: { back: '‹ 返回', title: '🏅 体育', items: [
-    ['tennis.html', '🎾 网球选手查询', 'Tennis Québec 排名、战绩、交手记录 →'],
+    ['https://daninmontreal.github.io/tennis-analysis/', '🎾 网球分析', '选手查询 / 测速 / 挥拍轨迹 / 战术板 →'],
     ['https://daninmontreal.github.io/chess-analysis/', '♟ 棋谱分析', 'CanBase / Chess.com / Lichess 对局，Stockfish 逐步分析 →'],
-    ['speed.html', '🎾 网球测速', '用慢动作视频测发球平均速度 →'],
-    ['swingtrail.html', '🎾 挥拍轨迹', '在视频上标记拍头，画出挥拍轨迹线 →'],
     ['soccertactics.html', '⚽ 足球战术板', '摆放球员、门将和足球，拖动讲战术 →'],
-    ['tennistactics.html', '🎾 网球战术板', '草地/硬地/红土，战术区域分区 →'] ] },
+ ] },
   en: { back: '‹ Back', title: '🏅 Sports', items: [
-    ['tennis.html', '🎾 Tennis Player Lookup', 'Tennis Québec rankings, results, head-to-head →'],
+    ['https://daninmontreal.github.io/tennis-analysis/', '🎾 Tennis Analysis', 'Player lookup / speed / swing trail / tactics board →'],
     ['https://daninmontreal.github.io/chess-analysis/', '♟ Chess Analysis', 'CanBase / Chess.com / Lichess games with Stockfish analysis →'],
-    ['speed.html', '🎾 Tennis Speed', 'Measure average serve speed from slow-motion video →'],
-    ['swingtrail.html', '🎾 Swing Trail', 'Mark the racket tip on video, draw the swing path →'],
     ['soccertactics.html', '⚽ Soccer Tactics Board', 'Drag players, goalkeepers and the ball →'],
-    ['tennistactics.html', '🎾 Tennis Tactics Board', 'Grass/hard/clay, tactical zones →'] ] }
+ ] }
 };
 var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
 function render() {
