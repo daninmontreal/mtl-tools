@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>保单续保整理 / Policy Renewal Organizer</title>
+<script src="libs/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0b1026 0%,#131a3a 55%,#0a2e35 100%);background-attachment:fixed;color:#fff;min-height:100dvh}
+.glow{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(10px)}
+.glow.a{top:-120px;right:-80px;width:300px;height:300px;background:radial-gradient(circle,rgba(45,212,191,.45),transparent 70%)}
+.glow.b{bottom:-140px;left:-90px;width:330px;height:330px;background:radial-gradient(circle,rgba(129,140,248,.4),transparent 70%)}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 16px 48px}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin-bottom:18px;gap:10px}
+.back{color:rgba(255,255,255,.85);font-size:15px;text-decoration:none;padding:6px 4px;white-space:nowrap}
+.ptitle{font-size:17px;font-weight:700;text-align:center}
+.lang{display:flex;border:1px solid rgba(255,255,255,.28);border-radius:999px;overflow:hidden;font-size:13px;backdrop-filter:blur(8px)}
+.lang span{padding:6px 14px;cursor:pointer;color:rgba(255,255,255,.75)}
+.lang span.on{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-weight:700}
+.card{background:rgba(10,16,40,.78);border:1px solid rgba(45,212,191,.35);border-radius:20px;padding:20px;margin-bottom:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.privacy{border-color:rgba(52,211,153,.5);font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.88)}
+.step{font-size:16px;font-weight:700;margin:0 0 6px}
+.hint{font-size:12.5px;color:rgba(255,255,255,.62);line-height:1.6;margin:0 0 14px}
+.drop{border:1.5px dashed rgba(45,212,191,.55);border-radius:16px;padding:26px 16px;text-align:center;cursor:pointer;background:rgba(45,212,191,.06)}
+.drop:active,.drop.over{background:rgba(45,212,191,.16)}
+.drop .big{font-size:34px}.drop .t{font-weight:700;margin-top:8px}.drop .d{font-size:12.5px;color:rgba(255,255,255,.6);margin-top:4px}
+.btn{display:inline-block;font-size:14px;font-weight:700;border-radius:999px;padding:11px 20px;border:0;cursor:pointer;text-decoration:none}
+.btn.teal{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+label.f{display:block;font-size:13px;color:rgba(255,255,255,.75);margin:14px 0 6px}
+select,input[type=number]{width:100%;background:rgba(13,20,48,.95);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px 14px;font-size:16px;color:#fff;outline:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.seg{display:flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:3px;margin-top:6px}
+.seg span{flex:1;text-align:center;padding:9px 6px;font-size:13.5px;border-radius:999px;cursor:pointer;color:rgba(255,255,255,.72)}
+.seg span.on{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px;margin-top:10px}
+.col{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 12px;cursor:pointer;font-size:14px;word-break:break-word}
+.col input{width:19px;height:19px;accent-color:#2dd4bf;flex:none}
+.mini{font-size:12.5px;color:#5eead4;cursor:pointer;margin-right:14px}
+.stats{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.stat{background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.35);border-radius:12px;padding:9px 13px;font-size:13px}
+.stat b{font-size:16px}
+.warn{color:#fcd34d;font-size:13px;line-height:1.6;margin-top:10px}
+.err{color:#fca5a5;font-size:13.5px;line-height:1.6;margin-top:10px}
+.tblwrap{overflow:auto;border:1px solid rgba(255,255,255,.14);border-radius:12px;margin-top:12px;max-height:300px}
+table{border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.09);text-align:left}
+th{background:rgba(45,212,191,.16);position:sticky;top:0}
+.hidden{display:none!important}
+.note{font-size:12px;color:rgba(255,255,255,.5);line-height:1.7;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="insurance.html" id="backBtn">‹ 返回</a>
+    <span class="ptitle" id="pageTitle">🗂️ 保单续保整理</span>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="card privacy" id="privacy"></div>
+
+  <div class="card">
+    <p class="step" id="s1t"></p><p class="hint" id="s1d"></p>
+    <div class="drop" id="drop"><div class="big">📥</div><div class="t" id="dropT"></div><div class="d" id="dropD"></div></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
+    <div class="btnrow"><button class="btn ghost" id="sampleBtn"></button><a class="btn ghost" href="policy-formatter.html?v=20261218-2357" id="fmtBtn"></a></div>
+    <div id="fileInfo" class="note"></div>
+    <div id="sheetWrap" class="hidden"><label class="f" id="sheetLab"></label><select id="sheetSel"></select></div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div class="card hidden" id="cfgCard">
+    <p class="step" id="s2t"></p><p class="hint" id="s2d"></p>
+    <div class="grid2">
+      <div><label class="f" id="dateLab"></label><select id="dateCol"></select></div>
+      <div><label class="f" id="titleLab"></label><select id="titleCol"></select></div>
+    </div>
+    <div class="grid2">
+      <div><label class="f" id="amountLab"></label><select id="amountCol"></select></div>
+      <div><label class="f" id="typeLab"></label><select id="typeCol"></select></div>
+    </div>
+    <div id="typeMapWrap" class="hidden"><label class="f" id="typeMapLab"></label><div id="typeMap"></div></div>
+    <label class="f" id="meaningLab"></label>
+    <div class="seg" id="meaningSeg"><span data-v="effective" class="on"></span><span data-v="renewal"></span></div>
+    <div class="grid2">
+      <div id="termWrap"><label class="f" id="termLab"></label><input type="number" id="termYears" value="1" min="1" max="10" step="1"></div>
+      <div><label class="f" id="remindLab"></label><input type="number" id="remindDays" value="7" min="0" max="90" step="1"></div>
+    </div>
+    <label class="f" id="colsLab"></label>
+    <div><span class="mini" id="allCols"></span><span class="mini" id="noCols"></span></div>
+    <div class="cols" id="cols"></div>
+    <label class="col" style="margin-top:12px"><input type="checkbox" id="addRenewal" checked><span id="addRenewalLab"></span></label>
+    <div class="stats" id="stats"></div>
+    <div class="warn" id="warn"></div>
+    <div class="tblwrap" id="previewWrap"></div>
+  </div>
+
+  <div class="card hidden" id="outCard">
+    <p class="step" id="s3t"></p><p class="hint" id="s3d"></p>
+    <div class="btnrow">
+      <button class="btn teal" id="xlsxBtn"></button>
+      <button class="btn teal" id="icsBtn"></button>
+    </div>
+    <div class="note" id="icsNote"></div>
+  </div>
+  <div id="testOut" class="hidden"></div>
+</div>
+<script>
+'use strict';
+var LANG=localStorage.getItem('mtlToolsLang')||'zh';
+var STR={
+zh:{back:'‹ 返回',title:'🗂️ 保单续保整理',privacy:'🔒 <b>全部在本机浏览器处理</b>：文件不上传、不保存。刷新页面即清空。客户资料请放心使用，但导出的 Excel / 日历文件请妥善保管。',
+s1t:'1 · 导入表格',s1d:'支持 .xlsx / .xls / .csv。第一行是表头，后面每行一份保单。',dropT:'点击选择文件，或拖到这里',dropD:'Excel / CSV 都可以',sample:'▶ 用示例数据试一下（虚构客户）',fmt:'🧹 表格太乱？先逐行格式化 →',
+sheetLab:'选择工作表',s2t:'2 · 指定日期列和输出列',s2d:'工具已按表头自动猜测并记住你的选择，下次自动套用；表结构变了手动改即可。',dateLab:'日期列（生效日期或到期日期）',titleLab:'日历标题列（客户姓名）',
+meaningLab:'这列日期是？',eff:'生效日期（+期限=续保日）',ren:'到期/续保日期（直接用）',termLab:'保单期限（年）',remindLab:'提前几天提醒',
+colsLab:'新表格保留哪些列（勾选）',all:'全选',none:'全不选',addRen:'在新表格里加一列「续保日期」',
+s3t:'3 · 生成',s3d:'新 Excel 按续保月份分 tab 页（2027-01、2027-02…），月内按续保日排序。日历 .ics 每份保单一个续保事件，带提前提醒。',
+xlsxBtn:'⬇ 生成按月 Excel',icsBtn:'⬇ 生成日历 .ics（导入手机）',icsNote:'手机导入：把 .ics 发到手机（邮件/微信文件/AirDrop），点开选择添加到日历即可。提醒在续保日当天 9:00 的事件上，提前设定天数弹出。',
+rows:'行数据',valid:'可识别日期',months:'个月份',bad:'行日期无法识别',badNote:'无法识别日期的行（含格式化工具的 skip 占位行）会放进 Excel 的「未识别日期」页，不进日历、不计入统计，补好日期后重新导入即可。',placeholder:'行 skip 占位（待手动补）',
+noColsErr:'至少勾选一列。',noValid:'没有可识别的日期，请检查日期列。',fileErr:'读不了这个文件，请确认是 Excel/CSV 且第一行是表头。',libErr:'表格库加载失败（需联网加载一次），请检查网络后刷新。',
+loaded:'已读取',preview:'预览（前 8 行）',renewalCol:'续保日期',unknownSheet:'未识别日期',eventPrefix:'保单续保',effDate:'生效日期',renDate:'续保日期',amountLab:'金额列（保费，可选）',typeLab:'险种列（可选）',typeMapLab:'险种对应（车险 / 房险 / 公寓 / 出租房 / 其他）',noneOpt:'（无）',auto:'🚗 车险',home:'🏠 房险',condo:'🏢 公寓',homeRented:'🏘️ 出租房',other:'其他',summary:'总览',month:'续保月份',count:'保单数',totalAmt:'金额合计',autoCount:'车险数',autoAmt:'车险金额',homeCount:'房险数',homeAmt:'房险金额',condoCount:'公寓数',condoAmt:'公寓金额',homeRentedCount:'出租房数',homeRentedAmt:'出租房金额',otherCount:'其他数',otherAmt:'其他金额',totalRow:'合计'},
+en:{back:'‹ Back',title:'🗂️ Policy Renewals',privacy:'🔒 <b>Everything runs locally in your browser</b>: files are never uploaded or stored. Refreshing clears it. Keep the exported Excel / calendar files safe.',
+s1t:'1 · Import spreadsheet',s1d:'.xlsx / .xls / .csv. Row 1 is the header, each following row is one policy.',dropT:'Tap to choose a file, or drop it here',dropD:'Excel / CSV',sample:'▶ Try sample data (fictional clients)',fmt:'🧹 Messy sheet? Format it row by row first →',
+sheetLab:'Worksheet',s2t:'2 · Pick date column & output columns',s2d:'Guessed from headers and remembered for next time; change manually if the structure changes.',dateLab:'Date column (effective or expiry)',titleLab:'Calendar title column (client name)',
+meaningLab:'This date column is…',eff:'Effective date (+term = renewal)',ren:'Expiry / renewal date (use as-is)',termLab:'Policy term (years)',remindLab:'Remind days before',
+colsLab:'Columns to keep in the new file',all:'Select all',none:'Select none',addRen:'Add a “Renewal date” column',
+s3t:'3 · Generate',s3d:'New Excel: one tab per renewal month (2027-01, 2027-02…), sorted by renewal date. Calendar .ics: one renewal event per policy with an advance alarm.',
+xlsxBtn:'⬇ Monthly Excel',icsBtn:'⬇ Calendar .ics (phone import)',icsNote:'Phone import: send the .ics to your phone (email / AirDrop), open it and add to calendar. Events are 9:00 on renewal day with an alarm the set days before.',
+rows:'rows',valid:'valid dates',months:'months',bad:'rows with unreadable dates',badNote:'Rows with unreadable dates (including formatter skip placeholders) go to an “Unknown date” sheet, are skipped in the calendar and excluded from stats; fill in the date and re-import.',placeholder:'skip placeholders (to complete)',
+noColsErr:'Select at least one column.',noValid:'No readable dates — check the date column.',fileErr:'Could not read this file. Make sure it is Excel/CSV with headers in row 1.',libErr:'Spreadsheet library failed to load (needs network once). Check connection and refresh.',
+loaded:'Loaded',preview:'Preview (first 8 rows)',renewalCol:'Renewal date',unknownSheet:'Unknown date',eventPrefix:'Policy renewal',effDate:'Effective date',renDate:'Renewal date',amountLab:'Amount column (premium, optional)',typeLab:'Policy type column (optional)',typeMapLab:'Type mapping (auto / home / condo / home-rented / other)',noneOpt:'(none)',auto:'🚗 Auto',home:'🏠 Home',condo:'🏢 Condo',homeRented:'🏘️ Home-Rented',other:'Other',summary:'Summary',month:'Renewal month',count:'Policies',totalAmt:'Total amount',autoCount:'Auto count',autoAmt:'Auto amount',homeCount:'Home count',homeAmt:'Home amount',condoCount:'Condo count',condoAmt:'Condo amount',homeRentedCount:'Home-Rented count',homeRentedAmt:'Home-Rented amount',otherCount:'Other count',otherAmt:'Other amount',totalRow:'Total'}};
+function t(k){return STR[LANG][k]}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var $=function(id){return document.getElementById(id)};
+var WB=null, HEADERS=[], ROWS=[], FILENAME='policies', meaning='effective', SAVED_TYPE_MAP=null;
+
+function applyLang(){
+  document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  $('langZh').className=LANG==='zh'?'on':'';$('langEn').className=LANG==='en'?'on':'';
+  $('backBtn').textContent=t('back');$('pageTitle').textContent=t('title');$('privacy').innerHTML=t('privacy');
+  $('s1t').textContent=t('s1t');$('s1d').textContent=t('s1d');$('dropT').textContent=t('dropT');$('dropD').textContent=t('dropD');
+  $('sampleBtn').textContent=t('sample');$('fmtBtn').textContent=t('fmt');$('sheetLab').textContent=t('sheetLab');
+  $('s2t').textContent=t('s2t');$('s2d').textContent=t('s2d');$('dateLab').textContent=t('dateLab');$('titleLab').textContent=t('titleLab');
+  $('meaningLab').textContent=t('meaningLab');$('amountLab').textContent=t('amountLab');$('typeLab').textContent=t('typeLab');$('typeMapLab').textContent=t('typeMapLab');
+  document.querySelector('#meaningSeg [data-v=effective]').textContent=t('eff');
+  document.querySelector('#meaningSeg [data-v=renewal]').textContent=t('ren');
+  $('termLab').textContent=t('termLab');$('remindLab').textContent=t('remindLab');$('colsLab').textContent=t('colsLab');
+  $('allCols').textContent=t('all');$('noCols').textContent=t('none');$('addRenewalLab').textContent=t('addRen');
+  $('s3t').textContent=t('s3t');$('s3d').textContent=t('s3d');$('xlsxBtn').textContent=t('xlsxBtn');$('icsBtn').textContent=t('icsBtn');$('icsNote').textContent=t('icsNote');
+  if(ROWS.length)refresh();
+}
+$('langZh').onclick=function(){LANG='zh';localStorage.setItem('mtlToolsLang',LANG);applyLang()};
+$('langEn').onclick=function(){LANG='en';localStorage.setItem('mtlToolsLang',LANG);applyLang()};
+
+/* ---------- date parsing ---------- */
+function mkDate(y,m,d){if(m<1||m>12||d<1||d>31)return null;var dt=new Date(y,m-1,d);return(dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d)?dt:null}
+function parseDate(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate());
+  if(typeof v==='number'){
+    var ns=String(v);if(/^\d{8}$/.test(ns))return mkDate(+ns.slice(0,4),+ns.slice(4,6),+ns.slice(6,8)); /* YYYYMMDD e.g. 20260416 */
+    /* Excel serial */
+    if(v<20000||v>80000)return null;
+    var d=new Date(Math.round((v-25569)*86400000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  }
+  var s=String(v).trim(),m;
+  if(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日?/))return mkDate(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/)){var a=+m[1],b=+m[2];return a>12?mkDate(+m[3],b,a):mkDate(+m[3],a,b)} /* mm/dd/yyyy, dd/mm if first>12 */
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})(?:\.0+)?$/))return mkDate(+m[1],+m[2],+m[3]); /* YYYYMMDD text */
+  var p=Date.parse(s);if(!isNaN(p)){var q=new Date(p);return new Date(q.getFullYear(),q.getMonth(),q.getDate())}
+  return null;
+}
+function addYears(d,n){var r=new Date(d.getFullYear()+n,d.getMonth(),d.getDate());if(r.getMonth()!==d.getMonth())r=new Date(d.getFullYear()+n,d.getMonth()+1,0);return r} /* Feb29 -> Feb28 */
+function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function renewalOf(row){
+  var d=parseDate(row[+$('dateCol').value]);if(!d)return null;
+  return meaning==='effective'?addYears(d,Math.max(1,parseInt($('termYears').value)||1)):d;
+}
+
+
+/* ---------- saved defaults (localStorage, by header name) ---------- */
+function loadDefaults(){try{return JSON.parse(localStorage.getItem('policyOrganizerDefaults')||'null')}catch(e){return null}}
+function saveDefaults(){
+  if(!HEADERS.length)return;
+  var d={headers:HEADERS.slice(),
+    dateCol:HEADERS[+$('dateCol').value],titleCol:HEADERS[+$('titleCol').value],
+    amountCol:+$('amountCol').value>=0?HEADERS[+$('amountCol').value]:null,
+    typeCol:+$('typeCol').value>=0?HEADERS[+$('typeCol').value]:null,
+    meaning:meaning,termYears:$('termYears').value,remindDays:$('remindDays').value,
+    addRenewal:$('addRenewal').checked,
+    cols:selectedCols().map(function(i){return HEADERS[i]}),typeMap:{}};
+  document.querySelectorAll('.typeMapSel').forEach(function(sel){d.typeMap[sel.dataset.val]=sel.value});
+  try{localStorage.setItem('policyOrganizerDefaults',JSON.stringify(d))}catch(e){}
+}
+function applyDefaults(){
+  var d=loadDefaults();if(!d)return false;
+  function setByName(id,name){if(name==null){$(id).value='-1';return true}var i=HEADERS.indexOf(name);if(i<0)return false;$(id).value=String(i);return true}
+  setByName('dateCol',d.dateCol);setByName('titleCol',d.titleCol);
+  setByName('amountCol',d.amountCol);setByName('typeCol',d.typeCol);
+  if(d.meaning){meaning=d.meaning;
+    document.querySelectorAll('#meaningSeg span').forEach(function(x){x.classList.toggle('on',x.dataset.v===meaning)});
+    $('termWrap').style.opacity=meaning==='effective'?'1':'.35';$('termYears').disabled=meaning!=='effective';}
+  if(d.termYears)$('termYears').value=d.termYears;
+  if(d.remindDays!=null)$('remindDays').value=d.remindDays;
+  if(d.addRenewal!=null)$('addRenewal').checked=!!d.addRenewal;
+  SAVED_TYPE_MAP=d.typeMap||null;
+  return d;
+}
+/* ---------- import ---------- */
+function guessCol(re,fallback){for(var i=0;i<HEADERS.length;i++)if(re.test(HEADERS[i]))return i;return fallback}
+function loadSheet(name){
+  var ws=WB.Sheets[name];
+  var aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+  aoa=aoa.filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
+  if(!aoa.length){$('err').textContent=t('fileErr');return}
+  HEADERS=aoa[0].map(function(h,i){return String(h==null||h===''?'Column '+(i+1):h).trim()});
+  ROWS=aoa.slice(1);
+  var dateGuess=guessCol(/生效|到期|续保|effective|expiry|expiration|renewal|effet|échéance|echeance|renouvellement|date|日期/i,0);
+  var titleGuess=guessCol(/姓名|客户|name|client|insured|被保险|assuré|assure|nom/i,0);
+  $('dateCol').innerHTML=HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===dateGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
+  $('titleCol').innerHTML=HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===titleGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
+  var amtGuess=guessCol(/保费|金额|premium|amount|price|prime|montant/i,-1);
+  var typeGuess=guessCol(/险种|类型|type|line|product|produit|branche/i,-1);
+  var optNone='<option value="-1">'+t('noneOpt')+'</option>';
+  $('amountCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===amtGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
+  $('typeCol').innerHTML=optNone+HEADERS.map(function(h,i){return '<option value="'+i+'"'+(i===typeGuess?' selected':'')+'>'+esc(h)+'</option>'}).join('');
+  var saved=applyDefaults();
+  buildTypeMap();
+  $('cols').innerHTML=HEADERS.map(function(h,i){
+    var on=!saved||!saved.cols?true:(saved.cols.indexOf(h)>=0||h==='Source Row');
+    return '<label class="col"><input type="checkbox" class="colChk" value="'+i+'"'+(on?' checked':'')+'><span>'+esc(h)+'</span></label>'}).join('');
+  document.querySelectorAll('.colChk').forEach(function(c){c.onchange=refresh});
+  $('cfgCard').classList.remove('hidden');$('outCard').classList.remove('hidden');
+  refresh();
+}
+function handleFile(f){
+  $('err').textContent='';
+  if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
+  FILENAME=f.name.replace(/\.[^.]+$/,'')||'policies';
+  f.arrayBuffer().then(function(buf){
+    try{
+      WB=XLSX.read(buf,{type:'array',cellDates:true});
+      $('fileInfo').textContent=t('loaded')+': '+f.name+' · '+WB.SheetNames.length+' sheet(s)';
+      if(WB.SheetNames.length>1){
+        $('sheetWrap').classList.remove('hidden');
+        $('sheetSel').innerHTML=WB.SheetNames.map(function(n){return '<option>'+esc(n)+'</option>'}).join('');
+      }else $('sheetWrap').classList.add('hidden');
+      loadSheet(WB.SheetNames[0]);
+    }catch(e){$('err').textContent=t('fileErr')}
+  });
+}
+$('drop').onclick=function(){$('file').click()};
+$('file').onchange=function(){if(this.files[0])handleFile(this.files[0])};
+['dragover','dragleave','drop'].forEach(function(ev){$('drop').addEventListener(ev,function(e){e.preventDefault();$('drop').classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])})});
+$('sheetSel').onchange=function(){loadSheet(this.value)};
+$('sampleBtn').onclick=function(){
+  if(typeof XLSX==='undefined'){$('err').textContent=t('libErr');return}
+  var data=[['客户姓名','保险公司','保单号','险种','生效日期','保费','电话'],
+    ['张三','Intact','AUTO-1001','车险','2026-01-01',1450,'514-555-0101'],
+    ['李四','TD','HOME-2002','房险','2026-01-15','his wife credit card one payment$325,91','514-555-0102'],
+    ['王五','Aviva','AUTO-1003','车险','2026-02-03','Amount: $2,690.60','514-555-0103'],
+    ['赵六','Desjardins','HOME-2004','房险','2026-03-20',870,'514-555-0104'],
+    ['Marie Tremblay','Intact','AUTO-1005','Auto',20260416,1390,'514-555-0105'],
+    ['Jean Côté','TD','HOME-2006','Home','2025-12-10',1040,'514-555-0106'],
+    ['陈七','Aviva','AUTO-1007','车险','日期待确认',1500,'514-555-0107']];
+  WB=XLSX.utils.book_new();XLSX.utils.book_append_sheet(WB,XLSX.utils.aoa_to_sheet(data),'Sheet1');
+  FILENAME='sample-policies';$('sheetWrap').classList.add('hidden');
+  $('fileInfo').textContent=t('loaded')+': sample';
+  loadSheet('Sheet1');
+};
+
+/* ---------- config / preview ---------- */
+document.querySelectorAll('#meaningSeg span').forEach(function(s){s.onclick=function(){
+  meaning=s.dataset.v;
+  document.querySelectorAll('#meaningSeg span').forEach(function(x){x.classList.toggle('on',x===s)});
+  $('termWrap').style.opacity=meaning==='effective'?'1':'.35';
+  $('termYears').disabled=meaning!=='effective';
+  refresh();
+}});
+['dateCol','titleCol','amountCol','termYears','remindDays','addRenewal'].forEach(function(id){$(id).onchange=refresh;$(id).oninput=refresh});
+$('typeCol').onchange=function(){buildTypeMap();refresh()};
+$('allCols').onclick=function(){document.querySelectorAll('.colChk').forEach(function(c){c.checked=true});refresh()};
+$('noCols').onclick=function(){document.querySelectorAll('.colChk').forEach(function(c){c.checked=false});refresh()};
+function selectedCols(){return Array.prototype.map.call(document.querySelectorAll('.colChk:checked'),function(c){return +c.value})}
+
+function parseAmount(v){
+  if(typeof v==='number')return isFinite(v)?v:0;
+  if(v==null)return 0;
+  var s=String(v).replace(/[\u00a0\u202f]/g,' ');
+  /* Amounts may be buried in a sentence, e.g. "his wife credit card one payment$325,91"
+     (comma = decimal) or "Amount: $2,690.60" (comma = thousands). Find every number,
+     score by currency/keyword context, and normalize its separators. */
+  function norm(tok){
+    var neg=(tok.indexOf('(')>=0&&tok.indexOf(')')>=0)||tok.indexOf('-')>=0;
+    var t=tok.replace(/[^0-9.,]/g,'');
+    if(!t)return null;
+    var ld=t.lastIndexOf('.'),lc=t.lastIndexOf(',');
+    if(ld>=0&&lc>=0){var dec=ld>lc?'.':',';t=t.split(dec==='.'?',':'.').join('').replace(dec,'.')}
+    else if(lc>=0){
+      var p=t.split(',');
+      if(p.length>2)t=p[p.length-1].length===3?p.join(''):p.slice(0,-1).join('')+'.'+p[p.length-1];
+      else if(p[1].length===3&&p[0].length<=3&&p[0]!=='0')t=p.join(''); /* 1,390 = thousands */
+      else t=p[0]+'.'+p[1]; /* 325,91 = comma decimal */
+    }else if(ld>=0){
+      var q=t.split('.');
+      if(q.length>2)t=q[q.length-1].length===3?q.join(''):q.slice(0,-1).join('')+'.'+q[q.length-1];
+    }
+    var n=parseFloat(t);return isNaN(n)?null:(neg?-n:n);
+  }
+  var re=/\(?\s*-?\s*(?:\$|CAD|USD|€)?\s*\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?\s*(?:\$|CAD|USD|€|dollars?)?\)?|\(?\s*-?\s*(?:\$|CAD|USD|€)?\s*\d+(?:[.,]\d+)*\s*(?:\$|CAD|USD|€|dollars?)?\)?/gi;
+  var best=null,bestScore=-1e9,m;
+  while((m=re.exec(s))!==null){
+    var tok=m[0],val=norm(tok);
+    if(val==null)continue;
+    var before=s.slice(Math.max(0,m.index-45),m.index),after=s.slice(m.index+tok.length,m.index+tok.length+25);
+    var score=0;
+    if(/\$|CAD|USD|€|dollars?/i.test(tok))score+=100;
+    if(/amount|payment|paid|pay|premium|total|price|cost|balance|montant|paiement|prime|保费|金额|付款|支付|总计|合计/i.test(before))score+=60;
+    if(/\.\d{2}$/.test(String(Math.abs(val)))||/[.,]\d{2}(?!\d)/.test(tok))score+=15;
+    if(/^\s*%/.test(after))score-=80;                                   /* a percent, not money */
+    if(/^\s*(payments?|months?|installments?|years?|次|个月|年)/i.test(after))score-=60; /* a count */
+    if(/[-/]\s*$/.test(before)||/^\s*[-/]\s*\d/.test(after))score-=80;  /* date / phone fragment */
+    if(/[A-Za-z]-$/.test(before))score-=60;                             /* policy-number fragment */
+    var digits=tok.replace(/\D/g,'');
+    if(!/\$|CAD|USD|€/i.test(tok)&&digits.length>=7)score-=80;         /* long ID / YYYYMMDD */
+    if(!/\$|CAD|USD|€/i.test(tok)&&/^(19|20)\d{2}$/.test(digits))score-=80; /* bare year */
+    score+=m.index*0.001; /* tie: later figure wins ("was $100, now $90") */
+    if(score>bestScore){bestScore=score;best=val}
+  }
+  return best==null?0:Math.round(best*100)/100;
+}
+function guessType(v){var s=String(v||'').toLowerCase();if(/出租房|出租|home[- ]?rented|rented|landlord|rental|locatif|loué|loue/.test(s))return'homeRented';if(/车|auto|vehicle|car|voiture|automobile|véhicule|vehicule/.test(s))return'auto';if(/公寓|condo|condominium|copropriété|copropriete/.test(s))return'condo';if(/房|home|house|property|tenant|租|habitation|maison|résidentiel|residentiel|locataire|propriétaire|proprietaire/.test(s))return'home';return'other'}
+function buildTypeMap(){
+  var idx=+$('typeCol').value,wrap=$('typeMapWrap');
+  if(idx<0||!ROWS.length){wrap.classList.add('hidden');$('typeMap').innerHTML='';return}
+  var seen={},vals=[];
+  ROWS.forEach(function(r){var v=cellText(r[idx]).trim();if(v&&!seen[v]){seen[v]=1;vals.push(v)}});
+  wrap.classList.remove('hidden');
+  $('typeMap').innerHTML=vals.map(function(v){
+    var guessed=guessType(v),g=(guessed==='homeRented'||guessed==='condo')?guessed:((SAVED_TYPE_MAP&&SAVED_TYPE_MAP[v])||guessed);
+    return '<div class="grid2" style="align-items:center;margin-bottom:8px"><div style="font-size:14px;word-break:break-word">'+esc(v)+'</div><select class="typeMapSel" data-val="'+esc(v)+'">'+
+      ['auto','home','condo','homeRented','other'].map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+t(k)+'</option>'}).join('')+'</select></div>';
+  }).join('');
+  document.querySelectorAll('.typeMapSel').forEach(function(sel){sel.onchange=refresh});
+}
+function typeOf(row){
+  var idx=+$('typeCol').value;if(idx<0)return'other';
+  var v=cellText(row[idx]).trim(),found=null;
+  document.querySelectorAll('.typeMapSel').forEach(function(sel){if(sel.dataset.val===v)found=sel.value});
+  return found||guessType(v);
+}
+function monthStats(items){
+  var amtIdx=+$('amountCol').value;
+  var st={count:items.length,total:0,auto:{count:0,total:0},home:{count:0,total:0},condo:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
+  items.forEach(function(x){var a=amtIdx>=0?parseAmount(x.row[amtIdx]):0;st.total+=a;var k=typeOf(x.row);st[k].count++;st[k].total+=a});
+  return st;
+}
+function money(n){return Math.round(n*100)/100}
+function grouped(){
+  var map={},bad=[];
+  ROWS.forEach(function(r){var d=renewalOf(r);if(!d){bad.push(r);return}var k=fmt(d).slice(0,7);(map[k]=map[k]||[]).push({row:r,renewal:d})});
+  Object.keys(map).forEach(function(k){map[k].sort(function(a,b){return a.renewal-b.renewal})});
+  return{map:map,bad:bad,keys:Object.keys(map).sort()};
+}
+function cellText(v){if(v instanceof Date)return fmt(v);return v==null?'':String(v)}
+function refresh(){
+  if(!ROWS.length)return;
+  var g=grouped(),valid=ROWS.length-g.bad.length;
+  $('stats').innerHTML='<span class="stat"><b>'+ROWS.length+'</b> '+t('rows')+'</span><span class="stat"><b>'+valid+'</b> '+t('valid')+'</span><span class="stat"><b>'+g.keys.length+'</b> '+t('months')+'</span>'+(g.bad.length?'<span class="stat" style="border-color:rgba(252,211,77,.6)"><b>'+g.bad.length+'</b> '+t('bad')+'</span>':'');
+  var ph=ROWS.filter(function(r){return r.some(function(c){return /^\[TODO skipped src row /.test(String(c||''))})}).length;if(ph)$('stats').innerHTML+='<span class="stat" style="border-color:rgba(252,211,77,.6)"><b>'+ph+'</b> '+t('placeholder')+'</span>';
+  $('warn').textContent=g.bad.length?t('badNote'):'';
+  if(+$('amountCol').value>=0){var all=[];g.keys.forEach(function(k){all=all.concat(g.map[k])});var st0=monthStats(all);
+    $('stats').innerHTML+='<span class="stat">💰 <b>'+money(st0.total).toLocaleString()+'</b></span><span class="stat">'+t('auto')+' <b>'+st0.auto.count+'</b> · '+money(st0.auto.total).toLocaleString()+'</span><span class="stat">'+t('home')+' <b>'+st0.home.count+'</b> · '+money(st0.home.total).toLocaleString()+'</span><span class="stat">'+t('condo')+' <b>'+st0.condo.count+'</b> · '+money(st0.condo.total).toLocaleString()+'</span><span class="stat">'+t('homeRented')+' <b>'+st0.homeRented.count+'</b> · '+money(st0.homeRented.total).toLocaleString()+'</span>';}
+  var cols=selectedCols();
+  var head='<tr>'+cols.map(function(i){return '<th>'+esc(HEADERS[i])+'</th>'}).join('')+($('addRenewal').checked?'<th>'+t('renewalCol')+'</th>':'')+'</tr>';
+  var body=ROWS.slice(0,8).map(function(r){var d=renewalOf(r);return '<tr>'+cols.map(function(i){return '<td>'+esc(cellText(r[i]))+'</td>'}).join('')+($('addRenewal').checked?'<td>'+(d?fmt(d):'—')+'</td>':'')+'</tr>'}).join('');
+  $('previewWrap').innerHTML='<table><caption style="text-align:left;padding:8px 10px;color:rgba(255,255,255,.6)">'+t('preview')+'</caption>'+head+body+'</table>';
+  $('xlsxBtn').disabled=!cols.length;$('icsBtn').disabled=!valid;
+  saveDefaults();
+}
+
+/* ---------- outputs ---------- */
+function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800)}
+function buildWorkbook(){
+  var cols=selectedCols(),g=grouped(),wb=XLSX.utils.book_new();
+  var head=cols.map(function(i){return HEADERS[i]});if($('addRenewal').checked)head.push(t('renewalCol'));
+  /* summary sheet */
+  var sumHead=[t('month'),t('count'),t('totalAmt'),t('autoCount'),t('autoAmt'),t('homeCount'),t('homeAmt'),t('condoCount'),t('condoAmt'),t('homeRentedCount'),t('homeRentedAmt'),t('otherCount'),t('otherAmt')];
+  var sumAoa=[sumHead],grand={count:0,total:0,auto:{count:0,total:0},home:{count:0,total:0},condo:{count:0,total:0},homeRented:{count:0,total:0},other:{count:0,total:0}};
+  g.keys.forEach(function(k){var st=monthStats(g.map[k]);
+    sumAoa.push([k,st.count,money(st.total),st.auto.count,money(st.auto.total),st.home.count,money(st.home.total),st.condo.count,money(st.condo.total),st.homeRented.count,money(st.homeRented.total),st.other.count,money(st.other.total)]);
+    grand.count+=st.count;grand.total+=st.total;['auto','home','condo','homeRented','other'].forEach(function(x){grand[x].count+=st[x].count;grand[x].total+=st[x].total});
+  });
+  sumAoa.push([t('totalRow'),grand.count,money(grand.total),grand.auto.count,money(grand.auto.total),grand.home.count,money(grand.home.total),grand.condo.count,money(grand.condo.total),grand.homeRented.count,money(grand.homeRented.total),grand.other.count,money(grand.other.total)]);
+  var sws=XLSX.utils.aoa_to_sheet(sumAoa);
+  sws['!cols']=sumHead.map(function(){return{wch:15}});sws['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,sws,t('summary'));
+  g.keys.forEach(function(k){
+    var aoa=[head].concat(g.map[k].map(function(x){
+      var r=cols.map(function(i){var v=x.row[i];return v instanceof Date?fmt(v):v});
+      if($('addRenewal').checked)r.push(fmt(x.renewal));return r;
+    }));
+    var st=monthStats(g.map[k]);
+    aoa.push([]);
+    aoa.push([t('totalRow'),st.count,t('totalAmt'),money(st.total)]);
+    aoa.push([t('auto'),st.auto.count,t('autoAmt'),money(st.auto.total)]);
+    aoa.push([t('home'),st.home.count,t('homeAmt'),money(st.home.total)]);
+    aoa.push([t('condo'),st.condo.count,t('condoAmt'),money(st.condo.total)]);
+    aoa.push([t('homeRented'),st.homeRented.count,t('homeRentedAmt'),money(st.homeRented.total)]);
+    if(st.other.count)aoa.push([t('other'),st.other.count,t('otherAmt'),money(st.other.total)]);
+    var ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=head.map(function(h){return{wch:Math.max(12,Math.min(30,String(h).length+8))}});
+    ws['!autofilter']={ref:'A1:'+XLSX.utils.encode_col(head.length-1)+(g.map[k].length+1)};
+    ws['!freeze']={xSplit:0,ySplit:1};
+    XLSX.utils.book_append_sheet(wb,ws,k);
+  });
+  if(g.bad.length){
+    var aoa2=[head].concat(g.bad.map(function(r){var o=cols.map(function(i){var v=r[i];return v instanceof Date?fmt(v):v});if($('addRenewal').checked)o.push('');return o}));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa2),t('unknownSheet').slice(0,31));
+  }
+  return wb;
+}
+$('xlsxBtn').onclick=function(){
+  if(!selectedCols().length){$('warn').textContent=t('noColsErr');return}
+  XLSX.writeFile(buildWorkbook(),FILENAME+'-by-renewal-month.xlsx');
+};
+function icsEsc(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsDate(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+function buildIcs(){
+  var cols=selectedCols(),titleIdx=+$('titleCol').value,days=Math.max(0,parseInt($('remindDays').value)||0);
+  var now=new Date(),stamp=icsDate(now)+'T'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0');
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//mtl-tools//policy-organizer//ZH','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  var n=0;
+  ROWS.forEach(function(r,i){
+    var d=renewalOf(r);if(!d)return;n++;
+    var title=cellText(r[titleIdx])||('#'+(i+1));
+    var desc=cols.map(function(c){return HEADERS[c]+': '+cellText(r[c])}).join('\n');
+    var eff=parseDate(r[+$('dateCol').value]);
+    desc+=(desc?'\n':'')+(meaning==='effective'?t('effDate')+': '+fmt(eff)+'\n':'')+t('renDate')+': '+fmt(d);
+    lines.push('BEGIN:VEVENT','UID:policy-'+icsDate(d)+'-'+i+'-'+n+'@mtl-tools.local','DTSTAMP:'+stamp,
+      'DTSTART:'+icsDate(d)+'T090000','DTEND:'+icsDate(d)+'T093000',
+      'SUMMARY:'+icsEsc(t('eventPrefix')+' · '+title),'DESCRIPTION:'+icsEsc(desc),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(t('eventPrefix')+' · '+title),
+      'TRIGGER:'+(days>0?'-P'+days+'D':'-PT0M'),'END:VALARM','END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  return{ics:lines.join('\r\n')+'\r\n',count:n};
+}
+$('icsBtn').onclick=function(){
+  var r=buildIcs();
+  if(!r.count){$('warn').textContent=t('noValid');return}
+  download(new Blob(['\ufeff'+r.ics],{type:'text/calendar;charset=utf-8'}),FILENAME+'-renewals.ics');
+};
+
+applyLang();
+if(/[?&]sample=1/.test(location.search)){
+  $('sampleBtn').click();
+  if(/[?&]test=1/.test(location.search)){
+    var wb=buildWorkbook(),r=buildIcs();
+    $('testOut').textContent='TEST sheets='+wb.SheetNames.join(',')+' summary='+JSON.stringify(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}))+' icsEvents='+r.count+' trigger='+(r.ics.match(/TRIGGER:[^\r]+/)||[])[0]+' defaults='+(localStorage.getItem('policyOrganizerDefaults')||'none')+' firstSummary='+(r.ics.match(/SUMMARY:[^\r]+/)||[])[0];
+  }
+}
+</script>
+</body>
+</html>
