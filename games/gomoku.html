@@ -99,7 +99,7 @@ var STR = {
     roomNotFound: 'Room not found or expired, check the code', signalFail: 'Cannot reach signaling service',
     black: 'Black ⚫', white: 'White ⚪', idleMsg: 'One device creates a room, the other joins with the 4-digit code' }
 };
-var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var LANG='zh';try{LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh'}catch(e){}
 function $(id) { return document.getElementById(id); }
 function t(k) { return STR[LANG][k]; }
 
@@ -423,7 +423,7 @@ function applyLang() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   updateStatus();
 }
-function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+function setLang(l) { LANG = l; try{localStorage.setItem('mtlToolsLang', l)}catch(e){} applyLang(); }
 $('langZh').addEventListener('click', function () { setLang('zh'); });
 $('langEn').addEventListener('click', function () { setLang('en'); });
 
