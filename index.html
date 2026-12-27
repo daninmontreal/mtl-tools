@@ -92,72 +92,49 @@
 <div class="glow a"></div><div class="glow b"></div>
 <div class="wrap">
   <div class="topbar">
-    <a class="back hidden" id="backBtn" href="#/"></a>
-    <span class="ptitle hidden" id="pageTitle"></span>
-    <span id="topSpacer"></span>
+    <span></span>
     <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
   </div>
   <div id="view"></div>
-  <div style="text-align:center;color:rgba(230,244,255,.4);font-size:12px;margin:18px 0 6px">v2026.12.27-home2</div>
+  <div style="text-align:center;color:rgba(230,244,255,.4);font-size:12px;margin:18px 0 6px">v2026.12.27-home3</div>
 </div>
-<script src="er-data.js"></script>
 <script>
 'use strict';
 var LANG = localStorage.getItem('mtlToolsLang') || 'zh';
 var STR = {
   zh: {
-    back: '‹ 返回',
-    erTitle: '🏥 急诊状态查询', erDesc: '附近医院急诊占用率、等待人数<br>成人 / 儿童模式', erBtn: '立即查询 →', bkDesc: '官方预约入口<br>iPhone 一键填表脚本', bkBtn: '去预约 →',
-    spTitle: '🏅 体育', gmTitle: '🎮 游戏', spDesc: '国际象棋、网球选手查询', spBtn: '打开 →',
-    tlTitle: '🧰 工具', lbMed: '医疗', insTitle: '🛡️ 保险', lbIns: '保险', lbSport: '体育', lbTool: '工具', lbFun: '娱乐', lbLearn: '学习', lbEdu: '教育', tlDesc: '脚本下载、诊所预约等小工具', tlBtn: '打开工具 →', tlInsD: '填驾驶员/车辆/房产资料，复制发给经纪人 →', tlTacT: '⚽ 足球战术板', tlTacD: '摆放我方/对方球员、门将和足球，拖动讲战术 →', tlTenT: '🎾 网球战术板', tlTenD: '草地/硬地/红土，战术区域分区，拖动讲战术 →', tlIgaT: '🎾 IGA 订场助手', tlIgaD: 'Stade IGA 抢场油猴脚本，iPhone 安装说明 →', tlSpeedD: '用慢动作视频测发球平均速度，网页版直接用 →', sBookD: 'iPhone 一键填表，健康卡号只存手机，不上传', sChessD: '在 CMA / FQE 网站上查等级分、比赛与交手记录', sTqD: '在 Tennis Québec 网站上查排名、比赛与交手记录', sSpeedD: '用手机视频测发球平均速度',
-    postalPh: '邮编，如 H3A 1A1', locate: '📍 定位', adult: '成人', child: '儿童',
-    occ: '占用', stretcher: '担架', over24: '超24小时', pedTag: '儿童专科',
-    erHint: '输入邮编或点定位，查看附近急诊。',
-    erBadPostal: '邮编格式不对，请输入魁省邮编（如 H3A 1A1）。',
-    erLoading: '正在加载急诊数据…', erFail: '数据加载失败，请稍后再试。',
-    erUpdated: '数据更新于 ', erSrc: '数据来源：MSSS / Données Québec（开放数据）。紧急情况请打 911。',
-    locFail: '定位失败，请手动输入邮编。', govTag: '政府官方', gapD: 'GAP 服务帮你找附近可约的诊所（电话服务）', installT: '安装说明（iPhone）'
+    erTitle: '🏥 急诊状态查询',
+    insTitle: '🛡️ 保险',
+    spTitle: '🏅 体育',
+    tlTitle: '🧰 工具',
+    gmTitle: '🎮 游戏',
+    lbMed: '医疗',
+    lbIns: '保险',
+    lbSport: '体育',
+    lbTool: '工具',
+    lbFun: '娱乐',
+    lbLearn: '学习'
   },
   en: {
-    back: '‹ Back',
-    erTitle: '🏥 ER Status', erDesc: 'Nearby emergency room occupancy<br>Adult / Child mode', erBtn: 'Check now →', bkDesc: 'Official booking links<br>iPhone one-tap autofill script', bkBtn: 'Book →',
-    spTitle: '🏅 Sports', gmTitle: '🎮 Games', spDesc: 'Chess and tennis player lookup', spBtn: 'Open →',
-    tlTitle: '🧰 Tools', lbMed: 'Health', insTitle: '🛡️ Insurance', lbIns: 'Insurance', lbSport: 'Sports', lbTool: 'Tools', lbFun: 'Games', lbLearn: 'Learning', lbEdu: 'Education', tlDesc: 'Script downloads, clinic booking and more', tlBtn: 'Open tools →', tlInsD: 'Fill in driver / vehicle / property info and send it to your broker →', tlTacT: '⚽ Soccer tactics', tlTacD: 'Drag our players, opponents, goalkeepers and the ball →', tlTenT: '🎾 Tennis tactics', tlTenD: 'Grass/hard/clay, tactical zones, drag to teach →', tlIgaT: '🎾 IGA Booking Assistant', tlIgaD: 'Stade IGA court-grabbing userscript, iPhone install guide →', tlSpeedD: 'Measure average serve speed from slow-motion video, right in the browser →', sBookD: 'One-tap booking autofill on iPhone; health card numbers stay on your phone', sChessD: 'Ratings, tournaments and head-to-head on the CMA / FQE sites', sTqD: 'Rankings, matches and head-to-head on the Tennis Québec site', sSpeedD: 'Measure average serve speed from phone video',
-    postalPh: 'Postal code, e.g. H3A 1A1', locate: '📍 Locate', adult: 'Adult', child: 'Child',
-    occ: 'Occupancy', stretcher: 'Stretchers', over24: '>24h', pedTag: 'Pediatric',
-    erHint: 'Enter a postal code or tap Locate to see nearby ERs.',
-    erBadPostal: 'Invalid postal code. Please enter a Québec postal code (e.g. H3A 1A1).',
-    erLoading: 'Loading ER data…', erFail: 'Failed to load data. Please try again later.',
-    erUpdated: 'Updated ', erSrc: 'Source: MSSS / Données Québec (open data). For emergencies call 911.',
-    locFail: 'Location failed. Please enter a postal code.', govTag: 'Government', gapD: 'The GAP service helps you find a nearby clinic (by phone)', installT: 'Install guide (iPhone)'
+    erTitle: '🏥 ER Status',
+    insTitle: '🛡️ Insurance',
+    spTitle: '🏅 Sports',
+    tlTitle: '🧰 Tools',
+    gmTitle: '🎮 Games',
+    lbMed: 'Health',
+    lbIns: 'Insurance',
+    lbSport: 'Sports',
+    lbTool: 'Tools',
+    lbFun: 'Games',
+    lbLearn: 'Learning'
   }
 };
 function t(k) { return STR[LANG][k]; }
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-
-/* ---------- views ---------- */
 var viewEl = document.getElementById('view');
-var backBtn = document.getElementById('backBtn');
-var pageTitle = document.getElementById('pageTitle');
-var topSpacer = document.getElementById('topSpacer');
-
-function setTop(title, backHref) {
-  if (title) {
-    backBtn.textContent = t('back'); backBtn.href = backHref || '#/';
-    backBtn.classList.remove('hidden');
-    pageTitle.textContent = title; pageTitle.classList.remove('hidden');
-    topSpacer.classList.add('hidden');
-  } else {
-    backBtn.classList.add('hidden'); pageTitle.classList.add('hidden');
-    topSpacer.classList.remove('hidden');
-  }
-}
-
 function viewHome() {
-  setTop(null);
   viewEl.innerHTML =
     '<div class="tiles">' +
-    '<a class="tile" href="#/er" aria-label="' + t('erTitle') + '"><span class="ticon">🏥</span><span class="tlabel">' + t('lbMed') + '</span></a>' +
+    '<a class="tile" href="er.html" aria-label="' + t('erTitle') + '"><span class="ticon">🏥</span><span class="tlabel">' + t('lbMed') + '</span></a>' +
     '<a class="tile" href="insurance/" aria-label="' + t('insTitle') + '"><span class="ticon">🏠</span><span class="tlabel">' + t('lbIns') + '</span></a>' +
     '<a class="tile" href="sports.html" aria-label="' + t('spTitle') + '"><span class="ticon">🏅</span><span class="tlabel">' + t('lbSport') + '</span></a>' +
     '<a class="tile" href="tools.html" aria-label="' + t('tlTitle') + '"><span class="ticon">🧰</span><span class="tlabel">' + t('lbTool') + '</span></a>' +
@@ -166,133 +143,15 @@ function viewHome() {
     '</div>';
 }
 
-/* ---------- ER ---------- */
-var ER_API = 'https://www.donneesquebec.ca/recherche/api/3/action/datastore_search?resource_id=a9272cc9-8234-40d1-9806-9f6b4c75c20d&limit=300';
-var erCache = null, erMode = 'adult', erOrigin = null;
-
-function haversine(lat1, lon1, lat2, lon2) {
-  var R = 6371, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lon2 - lon1) * Math.PI / 180;
-  var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-function titleCase(s) {
-  return String(s || '').toLowerCase().replace(/(^|[\s\-'’])(\S)/g, function (m, p, c) { return p + c.toUpperCase(); })
-    .replace(/\bDe\b/g, 'de').replace(/\bDu\b/g, 'du').replace(/\bDes\b/g, 'des').replace(/\bLa\b/g, 'la').replace(/\bLe\b/g, 'le');
-}
-function erResults() {
-  if (!erCache || !erOrigin) return [];
-  var out = [];
-  erCache.records.forEach(function (r) {
-    var h = window.ER_HOSPITALS[String(r.No_permis_installation)];
-    if (!h) return;
-    var kind = h[2] === 1 ? 'pediatric' : (h[2] === 2 ? 'specialized' : 'general');
-    if (erMode === 'adult' && kind === 'pediatric') return;
-    if (erMode === 'child' && kind === 'specialized') return;
-    var cap = parseInt(r.Nombre_de_civieres_fonctionnelles, 10) || 0;
-    var occ = parseInt(r.Nombre_de_civieres_occupees, 10) || 0;
-    out.push({
-      name: titleCase(r.Nom_installation), kind: kind,
-      dist: haversine(erOrigin[0], erOrigin[1], h[0], h[1]),
-      cap: cap, occ: occ, pct: cap > 0 ? Math.round(occ / cap * 100) : null,
-      over24: parseInt(r.Nombre_de_patients_sur_civiere_plus_de_24_heures, 10) || 0
-    });
-  });
-  out.sort(function (a, b) {
-    if (erMode === 'child') {
-      var pa = a.kind === 'pediatric' ? 0 : 1, pb = b.kind === 'pediatric' ? 0 : 1;
-      if (pa !== pb) return pa - pb;
-    }
-    return a.dist - b.dist;
-  });
-  return out.slice(0, 20);
-}
-function renderER() {
-  var box = document.getElementById('erOut');
-  if (!box) return;
-  if (!erOrigin) { box.innerHTML = '<div class="msg">' + t('erHint') + '</div>'; return; }
-  if (!erCache) { box.innerHTML = '<div class="msg">' + t('erLoading') + '</div>'; return; }
-  var rows = erResults().map(function (r, i) {
-    var cls = r.pct == null ? 'g' : (r.pct >= 85 ? 'r' : (r.pct >= 60 ? 'y' : 'g'));
-    var w = r.pct == null ? 0 : Math.min(100, r.pct);
-    return '<div class="hcard" style="animation-delay:' + (i * 0.04) + 's">' +
-      '<div class="hhead"><span class="hname">' + esc(r.name) +
-      (r.kind === 'pediatric' ? '<span class="tag">' + t('pedTag') + '</span>' : '') +
-      '</span><span class="hdist">' + r.dist.toFixed(1) + ' km</span></div>' +
-      '<div class="bar"><i class="' + cls + '" style="width:' + w + '%"></i></div>' +
-      '<div class="hmeta">' + t('occ') + ' <b>' + (r.pct == null ? '—' : r.pct + '%') + '</b> · ' +
-      t('stretcher') + ' ' + r.occ + '/' + r.cap +
-      (r.over24 ? ' · ' + t('over24') + ' ' + r.over24 : '') + '</div></div>';
-  }).join('');
-  box.innerHTML = rows + '<div class="note">' + t('erUpdated') + esc(erCache.updated) + '<br>' + t('erSrc') + '</div>';
-}
-function loadER() {
-  if (erCache) { renderER(); return; }
-  fetch(ER_API).then(function (r) { return r.json(); }).then(function (d) {
-    var recs = (d && d.result && d.result.records) || [];
-    if (recs.length < 20) throw new Error('few');
-    erCache = { records: recs, updated: String(recs[0].Mise_a_jour || '').replace('T', ' ').slice(0, 16) };
-    renderER();
-  }).catch(function () {
-    var box = document.getElementById('erOut');
-    if (box) box.innerHTML = '<div class="msg">' + t('erFail') + '</div>';
-  });
-}
-function viewER() {
-  setTop(t('erTitle'));
-  viewEl.innerHTML =
-    '<div class="row"><input id="erPostal" type="text" placeholder="' + t('postalPh') + '" autocomplete="off" autocapitalize="characters">' +
-    '<button class="go" id="erLocate" style="background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#06202b">' + t('locate') + '</button></div>' +
-    '<div class="seg"><span id="segAdult">' + t('adult') + '</span><span id="segChild">' + t('child') + '</span></div>' +
-    '<div id="erOut"></div>';
-  var segA = document.getElementById('segAdult'), segC = document.getElementById('segChild');
-  function seg() { segA.className = erMode === 'adult' ? 'on' : ''; segC.className = erMode === 'child' ? 'on' : ''; }
-  seg();
-  segA.onclick = function () { erMode = 'adult'; seg(); renderER(); };
-  segC.onclick = function () { erMode = 'child'; seg(); renderER(); };
-  var inp = document.getElementById('erPostal');
-  var saved = localStorage.getItem('mtlToolsPostal');
-  if (saved) inp.value = saved;
-  function fromPostal() {
-    var pc = inp.value.replace(/\s+/g, '').toUpperCase();
-    var f = window.ER_FSA[pc.slice(0, 3)];
-    if (!/^[A-Z][0-9][A-Z]/.test(pc) || !f) {
-      document.getElementById('erOut').innerHTML = '<div class="msg">' + t('erBadPostal') + '</div>';
-      return;
-    }
-    localStorage.setItem('mtlToolsPostal', pc);
-    erOrigin = f; renderER(); loadER();
-  }
-  inp.addEventListener('change', fromPostal);
-  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') fromPostal(); });
-  document.getElementById('erLocate').onclick = function () {
-    if (!navigator.geolocation) { alert(t('locFail')); return; }
-    navigator.geolocation.getCurrentPosition(function (p) {
-      erOrigin = [p.coords.latitude, p.coords.longitude]; renderER(); loadER();
-    }, function () { alert(t('locFail')); }, { timeout: 10000 });
-  };
-  renderER();
-  if (erOrigin) loadER();
-  else if (saved) fromPostal();
-}
-
-/* ---------- router + language ---------- */
-function route() {
-  var h = location.hash || '#/';
-  if (h === '#/er') viewER();
-  else viewHome();
-  window.scrollTo(0, 0);
-}
 function setLang(l) {
   LANG = l; localStorage.setItem('mtlToolsLang', l);
   document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
   document.getElementById('langZh').className = l === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = l === 'en' ? 'on' : '';
-  route();
+  viewHome();
 }
 document.getElementById('langZh').onclick = function () { setLang('zh'); };
 document.getElementById('langEn').onclick = function () { setLang('en'); };
-window.addEventListener('hashchange', route);
 setLang(LANG);
 </script>
 </body>
