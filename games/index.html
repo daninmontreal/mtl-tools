@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>游戏 / Games</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e6f4ff; background: radial-gradient(900px 600px at 85% -10%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(56,189,248,.30), transparent 60%), #0b1026; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 15px; }
+  .ptitle { font-size: 20px; font-weight: 700; color: #fff; }
+  .lang { flex: 0 0 auto; display: flex; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; font-size: 13px; }
+  .lang span { flex: 0 0 auto; white-space: nowrap; line-height: 1; padding: 6px 12px; cursor: pointer; color: rgba(255,255,255,.75); }
+  .lang span.on { background: linear-gradient(90deg,#2dd4bf,#38bdf8); color: #06202b; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    aspect-ratio: 1/1; text-decoration: none; background: rgba(10,16,40,.78);
+    border: 1px solid rgba(45,212,191,.35); border-radius: 20px; color: #fff;
+    box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .tile:active { transform: scale(.97); }
+  .ticon { flex: 0 0 auto; width: 64px; height: 64px; display: grid; place-items: center; font-size: 52px; line-height: 1; }
+  .tname { font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" id="backLink" href="../index.html"></a>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+  </div>
+  <div class="tiles">
+    <a class="tile" href="2048.html"><span class="ticon">🔢</span><span class="tname">2048</span></a>
+    <a class="tile" href="gomoku.html"><span class="ticon">⚫</span><span class="tname" id="gomokuName"></span></a>
+    <a class="tile" href="tennis3d.html"><span class="ticon">🎾</span><span class="tname" id="tennisName"></span></a>
+    <a class="tile" href="flight3d.html"><span class="ticon">✈️</span><span class="tname" id="flightName"></span></a>
+  </div>
+</main>
+<script>
+var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋', flight: '战斗机', tennis: '网球' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku', flight: 'Fighter Jet', tennis: 'Tennis' } };
+var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+function $(id) { return document.getElementById(id); }
+function applyLang() {
+  $('backLink').textContent = STR[LANG].back; $('ptitle').textContent = STR[LANG].title;
+  $('gomokuName').textContent = STR[LANG].gomoku;
+  $('flightName').textContent = STR[LANG].flight;
+  $('tennisName').textContent = STR[LANG].tennis;
+  document.title = STR[LANG].title;
+  $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+}
+function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+$('langZh').addEventListener('click', function () { setLang('zh'); });
+$('langEn').addEventListener('click', function () { setLang('en'); });
+applyLang();
+</script>
+<!-- mtl-fullscreen -->
+<style>
+#mtlFsBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:9998;width:40px;height:40px;border-radius:50%;border:1px solid rgba(45,212,191,.5);background:rgba(10,16,40,.72);color:#e6f4ff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);touch-action:manipulation}
+#mtlFsBtn:active{transform:scale(.94)}
+#mtlFsToast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:rgba(10,16,40,.92);border:1px solid rgba(45,212,191,.5);color:#e6f4ff;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+</style>
+<script>
+(function(){
+  function lang(){try{return localStorage.getItem('mtlToolsLang')||'zh'}catch(e){return 'zh'}}
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function toast(){
+    var t=document.getElementById('mtlFsToast');
+    if(!t){t=document.createElement('div');t.id='mtlFsToast';document.body.appendChild(t)}
+    t.textContent=lang()==='en'
+      ?'Fullscreen is not supported in iPhone Safari. Tap Share \u2192 Add to Home Screen, then open it from the home screen for fullscreen.'
+      :'iPhone Safari \u4e0d\u652f\u6301\u7f51\u9875\u5168\u5c4f\u3002\u70b9\u5206\u4eab \u2192 \u6dfb\u52a0\u5230\u4e3b\u5c4f\u5e55\uff0c\u518d\u4ece\u4e3b\u5c4f\u5e55\u6253\u5f00\u5373\u53ef\u5168\u5c4f\u3002';
+    t.style.display='block';
+    clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500);
+  }
+  function toggle(){
+    var el=document.documentElement;
+    try{
+      if(isFs()){
+        var ex=document.exitFullscreen||document.webkitExitFullscreen;
+        if(ex){var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}
+      }else{
+        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(!rq){toast();return}
+        var p2=rq.call(el);
+        if(p2&&p2.catch)p2.catch(function(){toast()});
+      }
+    }catch(e){toast()}
+  }
+  var btns=[];
+  ['fsBtn','cropFsBtn'].forEach(function(id){var b=document.getElementById(id);if(b)btns.push(b)});
+  if(!btns.length){
+    var b=document.createElement('button');b.id='mtlFsBtn';b.type='button';b.textContent='\u26f6';
+    document.body.appendChild(b);btns.push(b);
+  }
+  function paint(){
+    btns.forEach(function(b){
+      var lbl=b.querySelector('.ml');
+      if(lbl)lbl.textContent=isFs()?(lang()==='en'?'Exit fullscreen':'\u9000\u51fa\u5168\u5c4f'):(lang()==='en'?'Fullscreen':'\u5168\u5c4f');
+      else b.textContent=isFs()?'\u2921':'\u26f6';
+      b.title=lang()==='en'?'Fullscreen':'\u5168\u5c4f';
+      b.setAttribute('aria-label',b.title);
+    });
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){toggle();setTimeout(paint,300)})});
+  document.addEventListener('fullscreenchange',paint);
+  document.addEventListener('webkitfullscreenchange',paint);
+  paint();
+  window.__mtlFsToggle=toggle;
+})();
+</script>
+<style>
+/* 防整页选中：长按/拖动不选文本（输入框除外） Dec 16 */
+*, *::before, *::after { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; }
+input, textarea { -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important; }
+::selection { background: transparent; }
+input::selection, textarea::selection { background: rgba(56,189,248,.45); }
+</style>
+<script>
+/* 防整页选中：长按/拖动不选文本（输入框除外） */
+(function(){
+  function isInput(e){var t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable||(t.closest&&t.closest('input,textarea')));}
+  document.addEventListener('selectstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('contextmenu',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('dragstart',function(e){if(!isInput(e))e.preventDefault();},true);
+  document.addEventListener('selectionchange',function(){
+    var s=window.getSelection&&window.getSelection();
+    if(s&&s.rangeCount&&!s.isCollapsed){
+      var a=document.activeElement;
+      if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)))s.removeAllRanges();
+    }
+  });
+})();
+</script>
+</body>
+</html>
