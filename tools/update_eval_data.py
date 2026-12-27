@@ -60,14 +60,14 @@ def main():
         sys.exit(1)
     out = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
     try:
-        with open("eval-data.json", encoding="utf-8") as f:
+        with open("insurance/eval-data.json", encoding="utf-8") as f:
             old = f.read()
     except FileNotFoundError:
         old = ""
     if old == out:
         print("No change,", len(rows), "rows")
         return
-    with open("eval-data.json", "w", encoding="utf-8") as f:
+    with open("insurance/eval-data.json", "w", encoding="utf-8") as f:
         f.write(out)
     print("Updated eval-data.json:", len(rows), "rows")
 
