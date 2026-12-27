@@ -17,7 +17,7 @@
 - `soccertactics.html` — 足球战术板
 - `tools.html` — 工具页（诊所预约 RVSQ/TELUS + 一键填表脚本、IGA 订场助手入口）
 - `iga-booking.html` — IGA 订场助手安装说明 + 脚本下载
-- `insurance/` — 保险：`index.html` 主页、`intake.html` 客户资料表（+ `licence.js`/`vin.js`，CourtiaQC 表单深色副本，字段改动需与原版手动同步）、`policy-organizer.html` / `policy-formatter.html` 保单整理、`eval.html` + `eval-data.json` 车辆保险评估（IBC 风险指数）
+- `insurance/` — 保险：`index.html` 主页、`intake.html` 客户资料表（+ `licence.js`/`vin.js`）、`policy-organizer.html` / `policy-formatter.html` 保单整理、`eval.html` + `eval-data.json` 车辆保险评估（IBC 风险指数）
 - `games/` — 游戏：`index.html` 大厅、`2048.html`、`flight3d.html`、`gomoku.html`、`tennis3d.html`；新游戏放这里，大厅加一行入口
 - `scripts/` — 油猴脚本：诊所预约填表、IGA 订场、国际象棋查询、TQ 网球查询、网球测速（公开脱敏版）
 - `libs/` — Tesseract OCR 引擎与语言包（intake 驾照识别用）
@@ -27,4 +27,3 @@
 ## 说明
 
 - 语言选择 `mtlToolsLang` 全站共享，独立站同域名下也共享。
-- 保险录入页是 CourtiaQC 的第二份拷贝，原版改字段/文案时这边要同步。
