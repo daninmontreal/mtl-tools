@@ -69,7 +69,7 @@
   <div class="panel" id="panelFrench" style="display:none">
     <div class="card" id="tree"></div>
   </div>
-  <div id="learn-footer" style="text-align:center;color:rgba(230,244,255,.4);font-size:12px;margin-top:22px">v2026.12.27-learn-tabs1</div>
+  <div id="learn-footer" style="text-align:center;color:rgba(230,244,255,.4);font-size:12px;margin-top:22px">v2026.12.27-learn-tabs2</div>
 </main>
 <script>
 /* 学习专题：目录树直接读 GitHub 仓库 study/ 文件夹（公开仓库 API），
@@ -142,102 +142,6 @@ function docKeyFromHref(href) {
   if (q.get('file')) return 'file:' + q.get('file');
   if (q.get('url')) return 'url:' + q.get('url');
   return '';
-}
-/* 初始定位：打开学习页时展开全局最近打开文档所在的文件夹链，滚动到它并闪一下；
-   其他目录不自动展开，各自的绿点手动展开时可见。
-   只在初次加载做；用户一旦手动操作（点/滚/按键）就取消，不打扰浏览；
-   文档不存在或数据迟迟不到，超时放弃，不迟到地拽滚动。 */
-var LOCATE_KEY = mostRecentKey();
-var LOCATE_ACTIVE = !!LOCATE_KEY;
-var locateTimer = null;
-function cancelLocate() {
-  LOCATE_ACTIVE = false;
-  if (locateTimer) { clearTimeout(locateTimer); locateTimer = null; }
-}
-['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (ev) {
-  document.addEventListener(ev, cancelLocate, { passive: true });
-});
-if (LOCATE_ACTIVE) setTimeout(cancelLocate, 10000);
-function scheduleLocate() {
-  if (!LOCATE_ACTIVE) return;
-  if (locateTimer) clearTimeout(locateTimer);
-  locateTimer = setTimeout(tryLocate, 60);
-}
-function tryLocate() {
-  locateTimer = null;
-  if (!LOCATE_ACTIVE) return;
-  var anchors = document.querySelectorAll('a.row[href^="study.html?"]');
-  for (var i = 0; i < anchors.length; i++) {
-    if (docKeyFromHref(anchors[i].getAttribute('href')) === LOCATE_KEY) {
-      var el = anchors[i];
-      cancelLocate();
-      el.classList.add('located');
-      el.scrollIntoView({ block: 'center', behavior: 'auto' });
-      setTimeout(function () { el.classList.remove('located'); }, 2000);
-      return;
-    }
-  }
-  /* 还没渲染出来（目录/索引异步加载中）：等下一次 render 再试 */
-}
-function migrateFound(dirId, key) { // 全局最近文档查到所属目录后补记该目录进度（旧数据迁移）
-  if (!LAST_MAP[dirId] || LAST_MAP[dirId].key !== key) {
-    LAST_MAP[dirId] = { key: key, at: Date.now() };
-    saveLastMap();
-  }
-}
-function prepareLocate() {
-  if (!LOCATE_ACTIVE) return;
-  if (LOCATE_KEY.indexOf('file:') === 0) {
-    var parts = LOCATE_KEY.slice(5).split('/'); // study/文件夹/.../文件.pdf
-    var p = parts[0];
-    for (var i = 1; i < parts.length - 1; i++) { p += '/' + parts[i]; OPEN[p] = true; }
-    return;
-  }
-  if (LOCATE_KEY.indexOf('url:') !== 0) return;
-  var url = LOCATE_KEY.slice(4);
-  var km = url.match(/^https:\/\/docs\.mathkangaroo\.ca\/samples\/(\d{4})\//);
-  if (km) { // 袋鼠杯：年份就在 URL 里
-    MATH_OPEN.kangaroo = true;
-    MATH_OPEN['k:' + km[1]] = true;
-    loadMath('kangaroo');
-    loadMath('k:' + km[1]);
-    return;
-  }
-  /* 其余外部文档（AQJM/DOCM/CAP）在静态索引里找它属于哪个文件夹，
-     找到就展开那条链；索引顺带加载好，文件夹行上的文件数也直接显示 */
-  fetch('math-links.json', { cache: 'no-cache' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      AQJM = j;
-      (j.aqjm || []).forEach(function (yr) {
-        yr.items.forEach(function (it) {
-          if (j.base + it.file === url) { MATH_OPEN.aqjm = true; MATH_OPEN['a:' + yr.title] = true; migrateFound('a:' + yr.title, LOCATE_KEY); }
-        });
-      });
-      renderMath();
-    }).catch(function () {});
-  fetch('docm-links.json', { cache: 'no-cache' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      DOCM = j;
-      (j.docm || []).forEach(function (yr) {
-        yr.items.forEach(function (it) {
-          if (it.url === url) { MATH_OPEN.docm = true; MATH_OPEN['d:' + yr.title] = true; migrateFound('d:' + yr.title, LOCATE_KEY); }
-        });
-      });
-      renderMath();
-    }).catch(function () {});
-  fetch('physics-links.json', { cache: 'no-cache' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      CAP = j;
-      (j.cap || []).forEach(function (yr) {
-        yr.items.forEach(function (it) {
-          if (it.url === url) { PHYS_OPEN.cap = true; PHYS_OPEN['c:' + yr.title] = true; migrateFound('c:' + yr.title, LOCATE_KEY); }
-        });
-      });
-      renderPhysics();
-    }).catch(function () {});
 }
 /* 点击文档时把同级列表（同一文件夹/年份/章节的直接子行）存入 sessionStorage，
    study.html 的「下一个文档」据此跳转；同时记该目录进度 + 全局最近（绿点） */
@@ -338,7 +242,6 @@ function render() {
     row.onclick = function () { var p = row.getAttribute('data-dir'); OPEN[p] = !OPEN[p]; render(); };
   });
   bindDocLinks(el);
-  scheduleLocate();
 }
 
 /* 数学外部习题：袋鼠杯走官方 API（经 sport-proxy 转发，无 CORS），
@@ -432,7 +335,6 @@ function renderMath() {
     };
   });
   bindDocLinks(el);
-  scheduleLocate();
 }
 
 /* 物理竞赛：CAP 历年题用静态索引 physics-links.json（UBC 物理系 outreach 官方页，
@@ -475,7 +377,6 @@ function renderPhysics() {
     };
   });
   bindDocLinks(el);
-  scheduleLocate();
 }
 
 function loadMath(key) {
@@ -512,7 +413,6 @@ function loadMath(key) {
 }
 document.getElementById('langZh').onclick = function () { LANG = 'zh'; localStorage.setItem('mtlToolsLang', 'zh'); render(); };
 document.getElementById('langEn').onclick = function () { LANG = 'en'; localStorage.setItem('mtlToolsLang', 'en'); render(); };
-prepareLocate();
 render();
 (function load() {
   var cacheKey = 'learnTreeCacheV1';
