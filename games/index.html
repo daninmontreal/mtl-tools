@@ -42,7 +42,7 @@
 </main>
 <script>
 var STR = { zh: { back: '‹ 返回', title: '🎮 游戏', gomoku: '五子棋', flight: '战斗机', tennis: '网球' }, en: { back: '‹ Back', title: '🎮 Games', gomoku: 'Gomoku', flight: 'Fighter Jet', tennis: 'Tennis' } };
-var LANG = localStorage.getItem('mtlToolsLang') === 'en' ? 'en' : 'zh';
+var LANG='zh';try{LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh'}catch(e){}
 function $(id) { return document.getElementById(id); }
 function applyLang() {
   $('backLink').textContent = STR[LANG].back; $('ptitle').textContent = STR[LANG].title;
@@ -53,7 +53,7 @@ function applyLang() {
   $('langZh').className = LANG === 'zh' ? 'on' : ''; $('langEn').className = LANG === 'en' ? 'on' : '';
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
 }
-function setLang(l) { LANG = l; localStorage.setItem('mtlToolsLang', l); applyLang(); }
+function setLang(l) { LANG = l; try{localStorage.setItem('mtlToolsLang', l)}catch(e){} applyLang(); }
 $('langZh').addEventListener('click', function () { setLang('zh'); });
 $('langEn').addEventListener('click', function () { setLang('en'); });
 applyLang();
