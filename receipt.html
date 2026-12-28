@@ -112,7 +112,7 @@
     <button class="btn ghost" id="csvBtn"></button>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt5</div>
+  <div class="foot">v2026.12.28-receipt6</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -589,16 +589,34 @@ $('copyBtn').onclick = function(){
   $('copyBtn').textContent = t('copied');
   setTimeout(function(){ $('copyBtn').textContent = t('copy'); }, 1500);
 };
-$('csvBtn').onclick = function(){
-  var items = readItems();
-  var csv = 'item,price\n' + items.map(function(i){
-    return '"' + i.name.replace(/"/g,'""') + '",' + i.price.toFixed(2);
-  }).join('\n');
-  if ($('inTotal').value) csv += '\n"TOTAL",' + $('inTotal').value;
+function csvEsc(v){ v = (v===null||v===undefined)?'':String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function csvNum(v){ var n = parseFloat(v); return isNaN(n) ? '' : n.toFixed(2); }
+// Schema: receipt,store,date,type,item,price,subtotal,tps,tvq,total
+// item rows carry price only; one summary row per receipt carries subtotal/tps/tvq/total
+// (price empty) so summing the price column never double-counts the total.
+function buildCsv(list){
+  var rows = ['receipt,store,date,type,item,price,subtotal,tps,tvq,total'];
+  list.forEach(function(r, k){
+    if (k > 0) rows.push('');
+    (r.items || []).forEach(function(it){
+      rows.push([r.no, csvEsc(r.store||''), r.date||'', 'item', csvEsc(it.name), it.price.toFixed(2), '', '', '', ''].join(','));
+    });
+    rows.push([r.no, csvEsc(r.store||''), r.date||'', 'summary', '', '',
+      csvNum(r.sub), csvNum(r.tps), csvNum(r.tvq), csvNum(r.total)].join(','));
+  });
+  return rows.join('\n');
+}
+function downloadCsv(name, csv){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff'+csv], { type:'text/csv' }));
-  a.download = 'receipt.csv'; a.click();
+  a.download = name; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+$('csvBtn').onclick = function(){
+  var c = cur();
+  downloadCsv('receipt.csv', buildCsv([{ no: curIdx+1, store: c.store, date: c.date,
+    items: readItems(), sub: $('inSub').value, tps: $('inTps').value,
+    tvq: $('inTvq').value, total: $('inTotal').value }]));
 };
 function rcptTotal(r){
   var tv = parseFloat(r.total); if (!isNaN(tv)) return tv;
@@ -651,19 +669,12 @@ $('newRcptBtn').onclick = function(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 $('csvAllBtn').onclick = function(){
-  var rows = ['receipt,store,date,item,price'];
-  receipts.forEach(function(r, i){
-    (r.items || []).forEach(function(it){
-      rows.push([i+1, '"'+(r.store||'').replace(/"/g,'""')+'"', r.date||'',
-        '"'+it.name.replace(/"/g,'""')+'"', it.price.toFixed(2)].join(','));
-    });
+  downloadCsv('receipts.csv', buildCsv(receipts.map(function(r, i){
     var tot = rcptTotal(r);
-    if (tot !== null) rows.push([i+1, '"'+(r.store||'').replace(/"/g,'""')+'"', r.date||'', '"TOTAL"', tot.toFixed(2)].join(','));
-  });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')], { type:'text/csv' }));
-  a.download = 'receipts.csv'; a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    return { no: i+1, store: r.store, date: r.date, items: r.items || [],
+      sub: r.sub, tps: r.tps, tvq: r.tvq,
+      total: (r.total !== '' && r.total !== undefined && r.total !== null) ? r.total : (tot===null?'':tot) };
+  })));
 };
 applyLang();
 </script>
