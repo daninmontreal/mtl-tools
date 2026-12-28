@@ -53,6 +53,11 @@
     border:1px solid rgba(255,255,255,.2); border-radius:12px; cursor:pointer; font-size:14px; }
   .rcpt.on { border-color:#2dd4bf; background:rgba(45,212,191,.12); }
   .rcpt .del { font-size:15px; }
+  .modeRow { display:flex; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap; font-size:13px; color:rgba(255,255,255,.85); }
+  .modeBtn { font-size:13px; font-weight:700; border-radius:999px; padding:8px 14px; cursor:pointer;
+    background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.3); }
+  .modeBtn.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; border-color:transparent; }
+  #hintBox { display:none; color:#fbbf24; font-size:13px; line-height:1.6; margin-bottom:10px; }
   details { margin-top: 10px; } summary { font-size: 13px; color: rgba(255,255,255,.7); cursor: pointer; }
   pre { white-space: pre-wrap; font-size: 12px; color: rgba(255,255,255,.75); max-height: 260px; overflow: auto; }
 </style>
@@ -77,6 +82,7 @@
     <button class="btn teal" id="camBtn"></button>
     <button class="btn ghost" id="upBtn"></button>
     <input type="file" id="fileIn" accept="image/*" multiple hidden>
+    <div class="modeRow"><span id="modeLabel"></span><button class="modeBtn" id="modeSeparateBtn"></button><button class="modeBtn" id="modeSegmentsBtn"></button></div>
     <div id="camBox">
       <video id="cam" playsinline autoplay muted></video>
       <div id="guide"></div>
@@ -91,6 +97,7 @@
   </div>
 
   <div class="card" id="resCard" style="display:none">
+    <div id="hintBox"></div>
     <table><tbody id="rows"></tbody></table>
     <button class="btn ghost" id="addBtn"></button>
     <div style="margin-top:12px">
@@ -105,7 +112,7 @@
     <button class="btn ghost" id="csvBtn"></button>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt3</div>
+  <div class="foot">v2026.12.28-receipt5</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -115,7 +122,7 @@ var LANG = 'zh';
 try { LANG = localStorage.getItem('mtlToolsLang') || 'zh'; } catch (e) {}
 var STR = {
   zh: { back:'‹ 返回', title:'🧾 账单扫描',
-    hint:'长账单分段拍：开摄像头，把账单对准虚线框，一段一段点「拍这一段」，段与段留一点重叠。也可以直接选多张照片。识别在本机完成，不上传。',
+    hint:'长账单分段拍：开摄像头，把账单对准虚线框，一段一段点「拍这一段」，段与段留一点重叠。选多张照片时先选下面模式。识别在本机完成，不上传。',
     cam:'📷 开摄像头扫描', up:'🖼 选照片', shot:'拍这一段', camOff:'关摄像头',
     ocr:'开始识别', ocrN:function(n){return '开始识别（'+n+' 段）';},
     add:'＋ 加一行', items:'各项合计', sub:'小计（税前）', total:'总计（含税）',
@@ -129,9 +136,12 @@ var STR = {
     ocrFail:function(m){return '识别失败：'+m+'。检查网络后重试，或点缩略图左上角 ↻ 手动旋转再识别。';},
     ocrEmpty:'没识别出文字。点缩略图左上角 ↻ 把照片转正，或换一张更清晰、光线更好的照片再试。',
     rotTip:'旋转90°',
-    newRcpt:'＋ 新账单', grand:'全部账单总计', csvAll:'导出全部 CSV', rcptN:function(n){return '账单 '+n;}, notScanned:'未识别' },
+    newRcpt:'＋ 新账单', grand:'全部账单总计', csvAll:'导出全部 CSV', rcptN:function(n){return '账单 '+n;}, notScanned:'未识别',
+    modeLabel:'选多张照片时：', modeSeparate:'每张是独立账单', modeSegments:'同一张账单分段',
+    ocrRcpts:function(n){return '开始识别（'+n+' 张账单）';},
+    multiHint:'⚠ 这几段里有多个总计，可能是几张不同的账单被合并了。切换到「每张是独立账单」重新选照片试试。' },
   en: { back:'‹ Back', title:'🧾 Receipt Scanner',
-    hint:'Long receipt: open the camera, align each part inside the dashed frame and tap “Capture segment”, overlapping slightly between segments. Or pick multiple photos. OCR runs on-device; nothing is uploaded.',
+    hint:'Long receipt: open the camera, align each part inside the dashed frame and tap “Capture segment”, overlapping slightly between segments. When picking multiple photos, choose the mode below first. OCR runs on-device; nothing is uploaded.',
     cam:'📷 Scan with camera', up:'🖼 Pick photos', shot:'Capture segment', camOff:'Close camera',
     ocr:'Start OCR', ocrN:function(n){return 'Start OCR ('+n+' segments)';},
     add:'＋ Add row', items:'Items sum', sub:'Subtotal (pre-tax)', total:'Total (tax incl.)',
@@ -145,12 +155,16 @@ var STR = {
     ocrFail:function(m){return 'OCR failed: '+m+'. Check network and retry, or tap ↻ on the thumbnail to rotate manually.';},
     ocrEmpty:'No text recognized. Tap ↻ on the thumbnail to rotate the photo upright, or try a clearer, better-lit photo.',
     rotTip:'Rotate 90°',
-    newRcpt:'＋ New receipt', grand:'Grand total (all receipts)', csvAll:'Export all CSV', rcptN:function(n){return 'Receipt '+n;}, notScanned:'not scanned' }
+    newRcpt:'＋ New receipt', grand:'Grand total (all receipts)', csvAll:'Export all CSV', rcptN:function(n){return 'Receipt '+n;}, notScanned:'not scanned',
+    modeLabel:'Multiple photos:', modeSeparate:'Each photo = separate receipt', modeSegments:'Segments of one receipt',
+    ocrRcpts:function(n){return 'Start OCR ('+n+' receipts)';},
+    multiHint:'⚠ Multiple totals found across segments — these may be separate receipts merged together. Switch to “Each photo = separate receipt” and pick the photos again.' }
 };
 function t(k){ return STR[LANG][k]; }
 function $(id){ return document.getElementById(id); }
-function blankReceipt(){ return { store:'', date:'', segments:[], items:null, sub:'', tps:'', tvq:'', total:'', raw:'', taxIncl:false }; }
+function blankReceipt(){ return { store:'', date:'', segments:[], items:null, sub:'', tps:'', tvq:'', total:'', raw:'', taxIncl:false, dirty:false, multiHint:'' }; }
 var receipts = [blankReceipt()], curIdx = 0;
+var pickMode = 'separate', lastBatch = [];
 function cur(){ return receipts[curIdx]; }
 var stream = null;
 
@@ -163,7 +177,7 @@ function applyLang(){
   $('lbTotal').textContent = t('total'); $('copyBtn').textContent = t('copy');
   $('csvBtn').textContent = t('csv'); $('rawSum').textContent = t('raw');
   $('newRcptBtn').textContent = t('newRcpt'); $('csvAllBtn').textContent = t('csvAll');
-  $('lbGrand').textContent = t('grand'); renderReceiptList();
+  $('lbGrand').textContent = t('grand'); renderReceiptList(); applyModeUI();
   $('langZh').className = LANG==='zh' ? 'on' : ''; $('langEn').className = LANG==='en' ? 'on' : '';
   refreshOcrBtn(); checkSums();
 }
@@ -171,17 +185,59 @@ function setLang(l){ LANG = l; try { localStorage.setItem('mtlToolsLang', l); } 
 $('langZh').onclick = function(){ setLang('zh'); };
 $('langEn').onclick = function(){ setLang('en'); };
 
-function refreshOcrBtn(){
-  $('ocrBtn').disabled = !cur().segments.length;
-  $('ocrBtn').textContent = cur().segments.length ? t('ocrN')(cur().segments.length) : t('ocr');
+function ocrTargets(){
+  if (pickMode === 'separate') {
+    var ts = receipts.filter(function(r){ return r.segments.length && (r.items === null || r.dirty); });
+    if (ts.length) return ts;
+  }
+  return cur().segments.length ? [cur()] : [];
 }
+function refreshOcrBtn(){
+  var ts = ocrTargets();
+  $('ocrBtn').disabled = !ts.length;
+  $('ocrBtn').textContent = !ts.length ? t('ocr')
+    : (ts.length > 1 ? t('ocrRcpts')(ts.length) : t('ocrN')(ts[0].segments.length));
+}
+function applyModeUI(){
+  $('modeLabel').textContent = t('modeLabel');
+  $('modeSeparateBtn').textContent = t('modeSeparate');
+  $('modeSegmentsBtn').textContent = t('modeSegments');
+  $('modeSeparateBtn').className = 'modeBtn' + (pickMode === 'separate' ? ' on' : '');
+  $('modeSegmentsBtn').className = 'modeBtn' + (pickMode === 'segments' ? ' on' : '');
+}
+function setMode(m){
+  if (m === pickMode) { applyModeUI(); return; }
+  pickMode = m;
+  if (m === 'separate') {
+    var c = cur();
+    if (c.segments.length > 1 && c.items === null) {
+      var batch = [c];
+      c.segments.slice(1).forEach(function(src){
+        var r = blankReceipt(); r.segments.push(src); r.dirty = true;
+        receipts.splice(receipts.indexOf(c) + batch.length, 0, r); batch.push(r);
+      });
+      c.segments = c.segments.slice(0, 1); c.dirty = true; lastBatch = batch;
+    }
+  } else if (lastBatch.length > 1 &&
+      lastBatch.every(function(r){ return receipts.indexOf(r) >= 0 && r.items === null; })) {
+    var first = lastBatch[0];
+    lastBatch.slice(1).forEach(function(r){
+      first.segments = first.segments.concat(r.segments);
+      receipts.splice(receipts.indexOf(r), 1);
+    });
+    first.dirty = true; curIdx = receipts.indexOf(first); lastBatch = [first];
+  }
+  applyModeUI(); loadReceiptUI();
+}
+$('modeSeparateBtn').onclick = function(){ setMode('separate'); };
+$('modeSegmentsBtn').onclick = function(){ setMode('segments'); };
 function renderThumbs(){
   var box = $('thumbs'); box.innerHTML = '';
   cur().segments.forEach(function(src, i){
     var d = document.createElement('div'); d.className = 'thumb';
     d.innerHTML = '<img src="'+src+'"><span class="n">'+(i+1)+'</span>';
     var b = document.createElement('button'); b.textContent = '×';
-    b.onclick = function(){ cur().segments.splice(i,1); renderThumbs(); };
+    b.onclick = function(){ cur().segments.splice(i,1); cur().dirty = true; renderThumbs(); };
     var rb = document.createElement('button'); rb.className = 'rot'; rb.textContent = '↻'; rb.title = t('rotTip');
     rb.onclick = function(){ rotateSegment(i); };
     d.appendChild(b); d.appendChild(rb); box.appendChild(d);
@@ -210,18 +266,38 @@ $('shotBtn').onclick = function(){
   var sy = v.videoHeight*0.06, sh = v.videoHeight*0.88;
   var c = document.createElement('canvas'); c.width = sw; c.height = sh;
   c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
-  cur().segments.push(c.toDataURL('image/jpeg', 0.92));
+  cur().segments.push(c.toDataURL('image/jpeg', 0.92)); cur().dirty = true;
   renderThumbs();
 };
 $('upBtn').onclick = function(){ $('fileIn').click(); };
 $('fileIn').onchange = function(){
-  Array.prototype.forEach.call(this.files, function(f){
+  var files = Array.prototype.slice.call(this.files); this.value = '';
+  if (!files.length) return;
+  var datas = new Array(files.length), left = files.length;
+  files.forEach(function(f, i){
     var r = new FileReader();
-    r.onload = function(){ cur().segments.push(r.result); renderThumbs(); };
+    r.onload = function(){ datas[i] = r.result; if (--left === 0) addPhotos(datas.filter(Boolean)); };
+    r.onerror = function(){ if (--left === 0) addPhotos(datas.filter(Boolean)); };
     r.readAsDataURL(f);
   });
-  this.value = '';
 };
+function addPhotos(datas){
+  if (!datas.length) return;
+  if (pickMode === 'separate' && datas.length > 1) {
+    var targets = [];
+    datas.forEach(function(src, i){
+      var r;
+      if (i === 0 && !cur().segments.length && cur().items === null) r = cur();
+      else { r = blankReceipt(); receipts.push(r); }
+      r.segments.push(src); r.dirty = true; targets.push(r);
+    });
+    lastBatch = targets; curIdx = receipts.indexOf(targets[0]);
+  } else {
+    datas.forEach(function(src){ cur().segments.push(src); });
+    cur().dirty = true; lastBatch = [cur()];
+  }
+  loadReceiptUI();
+}
 
 function rotateSegment(i){
   var img = new Image();
@@ -231,7 +307,7 @@ function rotateSegment(i){
     var ctx = c.getContext('2d');
     ctx.translate(c.width/2, c.height/2); ctx.rotate(Math.PI/2);
     ctx.drawImage(img, -img.width/2, -img.height/2);
-    cur().segments[i] = c.toDataURL('image/jpeg', 0.92);
+    cur().segments[i] = c.toDataURL('image/jpeg', 0.92); cur().dirty = true;
     renderThumbs();
   };
   img.src = cur().segments[i];
@@ -362,65 +438,88 @@ function setProg(txt, pct, isErr){
 }
 $('ocrBtn').onclick = function(){
   if (typeof Tesseract === 'undefined') { setProg(t('ocrFail')('engine not loaded (network?)'), 0, true); return; }
-  var segs = cur().segments.slice(), n = segs.length;
+  var targets = ocrTargets();
+  if (!targets.length) return;
+  var totalSegs = targets.reduce(function(a, r){ return a + r.segments.length; }, 0);
   $('ocrBtn').disabled = true;
   setProg(t('loading'), 2);
-  var phase = 'load', segIdx = 0;
+  var phase = 'load', doneSegs = 0;
   Tesseract.createWorker(['fra','eng'], 1, {
     logger: function(m){
       if (m.status === 'loading language traineddata') setProg(t('dlLang'), 5 + m.progress * 10);
       else if (m.status === 'initializing api' || m.status === 'initializing tesseract')
         setProg(t('initOcr'), 15 + m.progress * 5);
       else if (m.status === 'recognizing text' && phase === 'recog')
-        setProg(null, 20 + ((segIdx + m.progress) / n) * 80);
+        setProg(null, 20 + ((doneSegs + m.progress) / totalSegs) * 80);
     }
   }).then(function(worker){
-    var segLines = [], errors = [];
-    function recognizeSeg(i){
-      // probe orientation on downscaled image: 0 first, skip others if clearly readable
+    var errors = [];
+    function recognizeSeg(src){
       var angles = [0, 90, 270], best = null;
       function probe(k){
         if (k >= angles.length) return Promise.resolve(best);
         var a = angles[k];
         phase = 'probe';
-        setProg(t('probe')(i+1, n, a), 20 + ((i + k/angles.length*0.5) / n) * 80);
-        return preprocess(segs[i], a, 900).then(function(img){
+        setProg(t('probe')(doneSegs + 1, totalSegs, a), 20 + ((doneSegs + k / angles.length * 0.5) / totalSegs) * 80);
+        return preprocess(src, a, 900).then(function(img){
           return worker.recognize(img);
         }).then(function(r){
           var sc = scoreText(r.data.text, r.data.confidence);
           if (!best || sc > best.score) best = { angle: a, score: sc };
-          if (a === 0 && sc >= 25) return best; // readable upright, no need to probe
-          return probe(k+1);
+          if (a === 0 && sc >= 25) return best;
+          return probe(k + 1);
         });
       }
       return probe(0).then(function(b){
         phase = 'recog';
-        setProg(t('recog')(i+1, n, b.angle), 20 + ((i + 0.5) / n) * 80);
-        return preprocess(segs[i], b.angle, 1800).then(function(img){
+        setProg(t('recog')(doneSegs + 1, totalSegs, b.angle), 20 + ((doneSegs + 0.5) / totalSegs) * 80);
+        return preprocess(src, b.angle, 1800).then(function(img){
           return worker.recognize(img);
         }).then(function(r){ return r.data.text.split('\n'); });
       });
     }
-    function next(){
-      if (segIdx >= n){
-        worker.terminate();
-        $('ocrBtn').disabled = false;
-        var lines = mergeSegments(segLines);
-        var hasText = lines.some(function(l){ return /[a-zà-ÿ0-9]/i.test(l); });
-        if (errors.length && !hasText) { setProg(t('ocrFail')(errors[0]), 0, true); return; }
-        if (!hasText) { setProg(t('ocrEmpty'), 0, true); showResult(lines); return; }
-        $('prog').style.display = 'none';
-        showResult(lines);
-        return;
+    function processReceipt(ti){
+      if (ti >= targets.length) { finish(); return; }
+      var rcpt = targets[ti], segs = rcpt.segments.slice(), segLines = [], si = 0;
+      function nextSeg(){
+        if (si >= segs.length) {
+          var lines = mergeSegments(segLines);
+          var hasText = lines.some(function(l){ return /[a-zà-ÿ0-9]/i.test(l); });
+          if (!hasText) { errors.push({ empty: true }); rcpt.multiHint = ''; }
+          else {
+            var totals = segLines.filter(function(sl){ return parseReceipt(sl).total !== null; }).length;
+            var parsed = parseReceipt(lines);
+            var sum = parsed.items.reduce(function(a, i){ return a + i.price; }, 0);
+            var hint = (segs.length > 1 && totals >= 2 && parsed.total !== null &&
+              Math.abs(sum - parsed.total) > Math.max(1, parsed.total * 0.2)) ? t('multiHint') : '';
+            storeResult(rcpt, lines, hint);
+          }
+          processReceipt(ti + 1);
+          return;
+        }
+        recognizeSeg(segs[si]).then(function(lines){
+          segLines.push(lines); si++; doneSegs++; nextSeg();
+        }).catch(function(e){
+          errors.push({ msg: String(e && e.message || e) });
+          segLines.push([]); si++; doneSegs++; nextSeg();
+        });
       }
-      recognizeSeg(segIdx).then(function(lines){
-        segLines.push(lines); segIdx++; next();
-      }).catch(function(e){
-        errors.push(String(e && e.message || e));
-        segLines.push([]); segIdx++; next();
-      });
+      nextSeg();
     }
-    next();
+    function finish(){
+      worker.terminate();
+      $('ocrBtn').disabled = false;
+      curIdx = receipts.indexOf(targets[0]); if (curIdx < 0) curIdx = 0;
+      loadReceiptUI(); refreshOcrBtn();
+      var anyItems = targets.some(function(r){ return r.items; });
+      if (errors.length && !anyItems)
+        setProg(errors[0].empty ? t('ocrEmpty') : t('ocrFail')(errors[0].msg), 0, true);
+      else if (errors.length)
+        setProg(errors[0].empty ? t('ocrEmpty') : t('ocrFail')(errors[0].msg), 100, true);
+      else $('prog').style.display = 'none';
+      if (cur().items) $('resCard').scrollIntoView({ behavior: 'smooth' });
+    }
+    processReceipt(0);
   }).catch(function(e){
     $('ocrBtn').disabled = false;
     setProg(t('ocrFail')(String(e && e.message || e)), 0, true);
@@ -472,24 +571,12 @@ function checkSums(){
   renderReceiptList();
 }
 ['inSub','inTps','inTvq','inTotal'].forEach(function(id){ $(id).oninput = checkSums; });
-function showResult(lines){
+function storeResult(rcpt, lines, hint){
   var r = parseReceipt(lines);
-  var c = cur(); c.store = r.store; c.date = r.date; c.raw = lines.join('\n'); c.taxIncl = !!r.taxIncl;
-  c.items = r.items;
-  c.sub = r.sub===null?'':r.sub.toFixed(2); c.tps = r.tps===null?'':r.tps.toFixed(2);
-  c.tvq = r.tvq===null?'':r.tvq.toFixed(2); c.total = r.total===null?'':r.total.toFixed(2);
-  renderReceiptList();
-  $('rows').innerHTML = '';
-  r.items.forEach(function(i){ addRow(i.name, i.price); });
-  if (!r.items.length) addRow('', null);
-  $('inSub').value = r.sub === null ? '' : r.sub.toFixed(2);
-  $('inTps').value = r.tps === null ? '' : r.tps.toFixed(2);
-  $('inTvq').value = r.tvq === null ? '' : r.tvq.toFixed(2);
-  $('inTotal').value = r.total === null ? '' : r.total.toFixed(2);
-  $('rawTxt').textContent = lines.join('\n');
-  $('resCard').style.display = 'block';
-  checkSums();
-  $('resCard').scrollIntoView({ behavior: 'smooth' });
+  rcpt.store = r.store; rcpt.date = r.date; rcpt.raw = lines.join('\n'); rcpt.taxIncl = !!r.taxIncl;
+  rcpt.items = r.items; rcpt.dirty = false; rcpt.multiHint = hint || '';
+  rcpt.sub = r.sub===null?'':r.sub.toFixed(2); rcpt.tps = r.tps===null?'':r.tps.toFixed(2);
+  rcpt.tvq = r.tvq===null?'':r.tvq.toFixed(2); rcpt.total = r.total===null?'':r.total.toFixed(2);
 }
 $('copyBtn').onclick = function(){
   var items = readItems(), lines = items.map(function(i){ return i.name + '\t' + i.price.toFixed(2); });
@@ -539,6 +626,8 @@ function renderReceiptList(){
 function loadReceiptUI(){
   renderThumbs();
   var c = cur();
+  $('hintBox').textContent = c.multiHint || '';
+  $('hintBox').style.display = c.multiHint ? 'block' : 'none';
   if (c.items) {
     $('rows').innerHTML = '';
     c.items.forEach(function(i){ addRow(i.name, i.price); });
