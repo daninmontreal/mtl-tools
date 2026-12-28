@@ -57,6 +57,9 @@
   .modeBtn { font-size:13px; font-weight:700; border-radius:999px; padding:8px 14px; cursor:pointer;
     background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.3); }
   .modeBtn.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; border-color:transparent; }
+  .saveImgRow { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; color:rgba(255,255,255,.9); cursor:pointer; }
+  .saveImgRow input { width:20px; height:20px; accent-color:#2dd4bf; }
+  #exportMsg { font-size:13px; color:#5eead4; margin-top:8px; min-height:18px; }
   #hintBox { display:none; color:#fbbf24; font-size:13px; line-height:1.6; margin-bottom:10px; }
   details { margin-top: 10px; } summary { font-size: 13px; color: rgba(255,255,255,.7); cursor: pointer; }
   pre { white-space: pre-wrap; font-size: 12px; color: rgba(255,255,255,.75); max-height: 260px; overflow: auto; }
@@ -74,6 +77,8 @@
     <div id="rcptList"></div>
     <button class="btn teal" id="newRcptBtn"></button>
     <button class="btn ghost" id="csvAllBtn"></button>
+    <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
+    <div id="exportMsg"></div>
     <div class="sumrow" style="margin-top:10px"><span id="lbGrand"></span><span id="grandTotal" style="font-weight:700">0.00 $</span></div>
   </div>
 
@@ -110,12 +115,14 @@
     </div>
     <button class="btn teal" id="copyBtn"></button>
     <button class="btn ghost" id="csvBtn"></button>
+    <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt6</div>
+  <div class="foot">v2026.12.28-receipt7</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 'use strict';
 var LANG = 'zh';
@@ -139,6 +146,11 @@ var STR = {
     newRcpt:'＋ 新账单', grand:'全部账单总计', csvAll:'导出全部 CSV', rcptN:function(n){return '账单 '+n;}, notScanned:'未识别',
     modeLabel:'选多张照片时：', modeSeparate:'每张是独立账单', modeSegments:'同一张账单分段',
     ocrRcpts:function(n){return '开始识别（'+n+' 张账单）';},
+    saveImg:'同时保存账单图片（与 CSV 同名文件夹）',
+    expFolder:function(n){return '✓ 已保存到文件夹 '+n+'/（含 CSV 和图片）';},
+    expZip:function(n){return '✓ 已下载 '+n+'.zip，解压后是同名文件夹（含 CSV 和图片）';},
+    expNoImg:'⚠ 没有图片可保存，只导出了 CSV',
+    expFail:function(m){return '导出失败：'+m;},
     multiHint:'⚠ 这几段里有多个总计，可能是几张不同的账单被合并了。切换到「每张是独立账单」重新选照片试试。' },
   en: { back:'‹ Back', title:'🧾 Receipt Scanner',
     hint:'Long receipt: open the camera, align each part inside the dashed frame and tap “Capture segment”, overlapping slightly between segments. When picking multiple photos, choose the mode below first. OCR runs on-device; nothing is uploaded.',
@@ -158,6 +170,11 @@ var STR = {
     newRcpt:'＋ New receipt', grand:'Grand total (all receipts)', csvAll:'Export all CSV', rcptN:function(n){return 'Receipt '+n;}, notScanned:'not scanned',
     modeLabel:'Multiple photos:', modeSeparate:'Each photo = separate receipt', modeSegments:'Segments of one receipt',
     ocrRcpts:function(n){return 'Start OCR ('+n+' receipts)';},
+    saveImg:'Also save receipt images (folder named like the CSV)',
+    expFolder:function(n){return '✓ Saved to folder '+n+'/ (CSV + images)';},
+    expZip:function(n){return '✓ Downloaded '+n+'.zip — unzip for the folder (CSV + images)';},
+    expNoImg:'⚠ No images to save — CSV only',
+    expFail:function(m){return 'Export failed: '+m;},
     multiHint:'⚠ Multiple totals found across segments — these may be separate receipts merged together. Switch to “Each photo = separate receipt” and pick the photos again.' }
 };
 function t(k){ return STR[LANG][k]; }
@@ -165,6 +182,14 @@ function $(id){ return document.getElementById(id); }
 function blankReceipt(){ return { store:'', date:'', segments:[], items:null, sub:'', tps:'', tvq:'', total:'', raw:'', taxIncl:false, dirty:false, multiHint:'' }; }
 var receipts = [blankReceipt()], curIdx = 0;
 var pickMode = 'separate', lastBatch = [];
+var saveImages = !!window.showDirectoryPicker; // desktop Chrome/Edge: default on
+try { var _si = localStorage.getItem('receiptSaveImages'); if (_si !== null) saveImages = _si === '1'; } catch(e){}
+document.querySelectorAll('.saveImgChk').forEach(function(chk){
+  chk.checked = saveImages;
+  chk.onchange = function(){ saveImages = chk.checked;
+    try { localStorage.setItem('receiptSaveImages', saveImages ? '1' : '0'); } catch(e){}
+    document.querySelectorAll('.saveImgChk').forEach(function(e){ e.checked = saveImages; }); };
+});
 function cur(){ return receipts[curIdx]; }
 var stream = null;
 
@@ -177,7 +202,9 @@ function applyLang(){
   $('lbTotal').textContent = t('total'); $('copyBtn').textContent = t('copy');
   $('csvBtn').textContent = t('csv'); $('rawSum').textContent = t('raw');
   $('newRcptBtn').textContent = t('newRcpt'); $('csvAllBtn').textContent = t('csvAll');
-  $('lbGrand').textContent = t('grand'); renderReceiptList(); applyModeUI();
+  $('lbGrand').textContent = t('grand');
+  document.querySelectorAll('.saveImgLb').forEach(function(e){ e.textContent = t('saveImg'); });
+  document.querySelectorAll('.saveImgChk').forEach(function(e){ e.checked = saveImages; }); renderReceiptList(); applyModeUI();
   $('langZh').className = LANG==='zh' ? 'on' : ''; $('langEn').className = LANG==='en' ? 'on' : '';
   refreshOcrBtn(); checkSums();
 }
@@ -606,17 +633,77 @@ function buildCsv(list){
   });
   return rows.join('\n');
 }
-function downloadCsv(name, csv){
+function downloadBlob(name, blob){
   var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff'+csv], { type:'text/csv' }));
+  a.href = URL.createObjectURL(blob);
   a.download = name; a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+function downloadCsv(name, csv){
+  downloadBlob(name, new Blob(['\ufeff'+csv], { type:'text/csv' }));
+}
+function todayStr(){ var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function segToJpegBlob(dataUrl){
+  return new Promise(function(res, rej){
+    var img = new Image();
+    img.onload = function(){
+      var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img, 0, 0);
+      c.toBlob(function(b){ b ? res(b) : rej(new Error('image encode')); }, 'image/jpeg', 0.92);
+    };
+    img.onerror = function(){ rej(new Error('image load')); };
+    img.src = dataUrl;
+  });
+}
+// imgList: [{no, segments:[dataUrl]}]. Folder named `base`, containing base.csv + receiptN-segM.jpg
+async function exportWithImages(base, csv, imgList){
+  var msg = $('exportMsg'); msg.textContent = '';
+  var files = [{ name: base + '.csv', blob: new Blob(['\ufeff'+csv], { type:'text/csv' }) }];
+  var nImg = 0;
+  for (var i = 0; i < imgList.length; i++) {
+    var segs = imgList[i].segments || [];
+    for (var j = 0; j < segs.length; j++) {
+      files.push({ name: 'receipt' + imgList[i].no + '-seg' + (j+1) + '.jpg',
+                   blob: await segToJpegBlob(segs[j]) });
+      nImg++;
+    }
+  }
+  if (!nImg) { downloadCsv(base + '.csv', csv); msg.textContent = t('expNoImg'); return; }
+  if (window.showDirectoryPicker) {
+    try {
+      var root = await window.showDirectoryPicker({ mode: 'readwrite' });
+      var dir = await root.getDirectoryHandle(base, { create: true });
+      for (var k = 0; k < files.length; k++) {
+        var fh = await dir.getFileHandle(files[k].name, { create: true });
+        var w = await fh.createWritable();
+        await w.write(files[k].blob); await w.close();
+      }
+      msg.textContent = t('expFolder')(base); return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // user cancelled picker
+      // fall through to zip
+    }
+  }
+  if (!window.JSZip) { msg.textContent = t('expFail')('JSZip not loaded'); return; }
+  var zip = new JSZip(), folder = zip.folder(base);
+  files.forEach(function(f){ folder.file(f.name, f.blob); });
+  var zb = await zip.generateAsync({ type: 'blob' });
+  downloadBlob(base + '.zip', zb);
+  msg.textContent = t('expZip')(base);
+}
+function doExport(base, csv, imgList){
+  if (!saveImages) { downloadCsv(base + '.csv', csv); return; }
+  exportWithImages(base + '-' + todayStr(), csv, imgList)
+    .catch(function(e){ $('exportMsg').textContent = t('expFail')(e && e.message || e); });
 }
 $('csvBtn').onclick = function(){
   var c = cur();
-  downloadCsv('receipt.csv', buildCsv([{ no: curIdx+1, store: c.store, date: c.date,
+  doExport('receipt', buildCsv([{ no: curIdx+1, store: c.store, date: c.date,
     items: readItems(), sub: $('inSub').value, tps: $('inTps').value,
-    tvq: $('inTvq').value, total: $('inTotal').value }]));
+    tvq: $('inTvq').value, total: $('inTotal').value }]),
+    [{ no: curIdx+1, segments: c.segments }]);
 };
 function rcptTotal(r){
   var tv = parseFloat(r.total); if (!isNaN(tv)) return tv;
@@ -669,12 +756,12 @@ $('newRcptBtn').onclick = function(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 $('csvAllBtn').onclick = function(){
-  downloadCsv('receipts.csv', buildCsv(receipts.map(function(r, i){
+  doExport('receipts', buildCsv(receipts.map(function(r, i){
     var tot = rcptTotal(r);
     return { no: i+1, store: r.store, date: r.date, items: r.items || [],
       sub: r.sub, tps: r.tps, tvq: r.tvq,
       total: (r.total !== '' && r.total !== undefined && r.total !== null) ? r.total : (tot===null?'':tot) };
-  })));
+  })), receipts.map(function(r, i){ return { no: i+1, segments: r.segments }; }));
 };
 applyLang();
 </script>
