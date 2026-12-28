@@ -105,7 +105,7 @@
     <button class="btn ghost" id="csvBtn"></button>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt2</div>
+  <div class="foot">v2026.12.28-receipt3</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -296,21 +296,34 @@ function mergeSegments(segLines){
   return out;
 }
 function parseReceipt(lines){
-  var items = [], sub = null, tps = null, tvq = null, total = null, taxIncl = false;
+  var items = [], sub = null, tps = null, tvq = null, total = null, totalTier = 0, taxIncl = false;
+  // total priority: explicit Total (3) > Amount Paid/Due (2) > payment line (1); Balance never counts
+  function setTotal(price, tier){ if (tier > totalTier) { total = price; totalTier = tier; } }
   lines.forEach(function(raw){
     var line = raw.trim(); if (!line) return;
-    var m = line.match(PRICE_RE); if (!m) return;
+    var m = line.match(PRICE_RE);
+    if (!m) {
+      // payment/total lines may carry a date after the amount: "MasterCard 280.00$ 2026-05-07"
+      var lowAll = line.toLowerCase();
+      var pm = line.match(/(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$/);
+      if (pm && /master\s?card|visa|débit|debit|comptant|cash|amount pay|montant pay|total/.test(lowAll)) {
+        var pp = parsePrice(pm[1]);
+        if (pp !== null) setTotal(pp, /total/.test(lowAll) ? 3 : (/amount pay|montant pay/.test(lowAll) ? 2 : 1));
+      }
+      return;
+    }
     var price = parsePrice(m[1]); if (price === null) return;
-    var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').trim();
+    var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').replace(/^[^a-zà-ÿ0-9]+/i,'').trim();
     var low = name.toLowerCase();
     if (/sous[- ]?total|subtotal/.test(low)) { sub = price; return; }
     if (/\btps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     if (/\btvq\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
-    if (/^total\b|total à payer|montant dû|balance due/.test(low)) { total = price; return; }
-    if (/master\s?card|visa|débit|debit|comptant|cash|monnaie|change|solde|points|économ|econom|rabais total/.test(low)) {
-      if (total === null && /master\s?card|visa|débit|debit|comptant|cash/.test(low)) total = price;
-      return;
-    }
+    // ignore lines (OCR garbage may precede the keyword, so match anywhere, not just line start)
+    if (/économ|econom|savings|rabais|discount|monnaie|change due|points|solde/.test(low)) return;
+    if (/\bbalance\b/.test(low) && !/balance due/.test(low)) return;
+    if (/\btotal\b|montant dû/.test(low)) { setTotal(price, 3); return; }
+    if (/amount paye?d|montant payé|amount due|balance due|paid/.test(low)) { setTotal(price, 2); return; }
+    if (/master\s?card|visa|débit|debit|comptant|cash|payment|paiement/.test(low)) { setTotal(price, 1); return; }
     if (!name || !/[a-zà-ÿ]/i.test(name)) return;
     if (/^\d+$/.test(name.replace(/\s/g,''))) return; // bare barcode/PLU line
     items.push({ name: name, price: price });
