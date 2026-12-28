@@ -33,6 +33,8 @@
   .thumb img { width: 84px; height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(45,212,191,.4); }
   .thumb button { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%;
     border: 0; background: #ef4444; color: #fff; font-weight: 700; cursor: pointer; }
+  .thumb button.rot { right: auto; left: -7px; background: rgba(10,16,40,.9); border: 1px solid #2dd4bf; color: #5eead4; font-size: 14px; line-height: 1; }
+  #prog.err { color: #f87171; }
   .thumb .n { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.65); font-size: 11px; padding: 1px 7px; border-radius: 999px; }
   #prog { display: none; margin-top: 12px; font-size: 13px; color: #5eead4; }
   #barWrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 999px; margin-top: 6px; overflow: hidden; }
@@ -103,7 +105,7 @@
     <button class="btn ghost" id="csvBtn"></button>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt1</div>
+  <div class="foot">v2026.12.28-receipt2</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -121,6 +123,12 @@ var STR = {
     match:'✓ 对得上', mismatch:'⚠ 对不上，检查标红处', noTotal:'没识别到总计，手动填',
     camErr:'摄像头打不开（需 HTTPS 并允许权限），可以改用选照片。',
     loading:'加载识别引擎…', seg:function(i,n){return '识别第 '+i+'/'+n+' 段';},
+    dlLang:'下载识别语言包（法语+英语，首次较慢）…', initOcr:'初始化识别引擎…',
+    probe:function(i,n,a){return '第 '+i+'/'+n+' 段：检测方向 '+a+'°…';},
+    recog:function(i,n,a){return '识别第 '+i+'/'+n+' 段（'+a+'°）…';},
+    ocrFail:function(m){return '识别失败：'+m+'。检查网络后重试，或点缩略图左上角 ↻ 手动旋转再识别。';},
+    ocrEmpty:'没识别出文字。点缩略图左上角 ↻ 把照片转正，或换一张更清晰、光线更好的照片再试。',
+    rotTip:'旋转90°',
     newRcpt:'＋ 新账单', grand:'全部账单总计', csvAll:'导出全部 CSV', rcptN:function(n){return '账单 '+n;}, notScanned:'未识别' },
   en: { back:'‹ Back', title:'🧾 Receipt Scanner',
     hint:'Long receipt: open the camera, align each part inside the dashed frame and tap “Capture segment”, overlapping slightly between segments. Or pick multiple photos. OCR runs on-device; nothing is uploaded.',
@@ -131,11 +139,17 @@ var STR = {
     match:'✓ Adds up', mismatch:'⚠ Mismatch — check highlighted', noTotal:'No total found — enter manually',
     camErr:'Camera unavailable (needs HTTPS + permission). Pick photos instead.',
     loading:'Loading OCR engine…', seg:function(i,n){return 'Segment '+i+'/'+n;},
+    dlLang:'Downloading language data (French+English, slow first time)…', initOcr:'Initializing OCR engine…',
+    probe:function(i,n,a){return 'Segment '+i+'/'+n+': checking orientation '+a+'°…';},
+    recog:function(i,n,a){return 'Recognizing segment '+i+'/'+n+' ('+a+'°)…';},
+    ocrFail:function(m){return 'OCR failed: '+m+'. Check network and retry, or tap ↻ on the thumbnail to rotate manually.';},
+    ocrEmpty:'No text recognized. Tap ↻ on the thumbnail to rotate the photo upright, or try a clearer, better-lit photo.',
+    rotTip:'Rotate 90°',
     newRcpt:'＋ New receipt', grand:'Grand total (all receipts)', csvAll:'Export all CSV', rcptN:function(n){return 'Receipt '+n;}, notScanned:'not scanned' }
 };
 function t(k){ return STR[LANG][k]; }
 function $(id){ return document.getElementById(id); }
-function blankReceipt(){ return { store:'', date:'', segments:[], items:null, sub:'', tps:'', tvq:'', total:'', raw:'' }; }
+function blankReceipt(){ return { store:'', date:'', segments:[], items:null, sub:'', tps:'', tvq:'', total:'', raw:'', taxIncl:false }; }
 var receipts = [blankReceipt()], curIdx = 0;
 function cur(){ return receipts[curIdx]; }
 var stream = null;
@@ -168,7 +182,9 @@ function renderThumbs(){
     d.innerHTML = '<img src="'+src+'"><span class="n">'+(i+1)+'</span>';
     var b = document.createElement('button'); b.textContent = '×';
     b.onclick = function(){ cur().segments.splice(i,1); renderThumbs(); };
-    d.appendChild(b); box.appendChild(d);
+    var rb = document.createElement('button'); rb.className = 'rot'; rb.textContent = '↻'; rb.title = t('rotTip');
+    rb.onclick = function(){ rotateSegment(i); };
+    d.appendChild(b); d.appendChild(rb); box.appendChild(d);
   });
   refreshOcrBtn();
 }
@@ -207,17 +223,36 @@ $('fileIn').onchange = function(){
   this.value = '';
 };
 
-/* ---------- preprocess: grayscale + contrast, cap width ---------- */
-function preprocess(src){
-  return new Promise(function(res){
+function rotateSegment(i){
+  var img = new Image();
+  img.onload = function(){
+    var c = document.createElement('canvas');
+    c.width = img.height; c.height = img.width;
+    var ctx = c.getContext('2d');
+    ctx.translate(c.width/2, c.height/2); ctx.rotate(Math.PI/2);
+    ctx.drawImage(img, -img.width/2, -img.height/2);
+    cur().segments[i] = c.toDataURL('image/jpeg', 0.92);
+    renderThumbs();
+  };
+  img.src = cur().segments[i];
+}
+
+/* ---------- preprocess: rotate + grayscale + contrast, cap size ---------- */
+function preprocess(src, angle, maxDim){
+  angle = angle || 0; maxDim = maxDim || 1800;
+  return new Promise(function(res, rej){
     var img = new Image();
+    img.onerror = function(){ rej(new Error('image load failed')); };
     img.onload = function(){
-      var scale = Math.min(1, 1800 / img.width);
-      if (img.width < 1000) scale = Math.min(2, 1400 / img.width);
+      var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      if (maxDim >= 1800 && img.width < 1000 && angle % 180 === 0)
+        scale = Math.min(2, 1400 / img.width);
+      var w = Math.round(img.width*scale), h = Math.round(img.height*scale);
       var c = document.createElement('canvas');
-      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+      if (angle % 180 === 0) { c.width = w; c.height = h; } else { c.width = h; c.height = w; }
       var ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.translate(c.width/2, c.height/2); ctx.rotate(angle * Math.PI/180);
+      ctx.drawImage(img, -w/2, -h/2, w, h);
       var d = ctx.getImageData(0,0,c.width,c.height), p = d.data;
       for (var i=0;i<p.length;i+=4){
         var g = 0.299*p[i] + 0.587*p[i+1] + 0.114*p[i+2];
@@ -243,7 +278,7 @@ function parsePrice(s){
   var v = parseFloat(s);
   return isNaN(v) ? null : (neg ? -v : v);
 }
-var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?\s*[A-Za-z]{0,2}\s*$/;
+var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?\s*[A-Za-z]{0,4}\s*$/;
 function normLine(s){ return s.toLowerCase().replace(/[^a-z0-9à-ÿ]/g,''); }
 function mergeSegments(segLines){
   var out = [];
@@ -261,7 +296,7 @@ function mergeSegments(segLines){
   return out;
 }
 function parseReceipt(lines){
-  var items = [], sub = null, tps = null, tvq = null, total = null;
+  var items = [], sub = null, tps = null, tvq = null, total = null, taxIncl = false;
   lines.forEach(function(raw){
     var line = raw.trim(); if (!line) return;
     var m = line.match(PRICE_RE); if (!m) return;
@@ -269,10 +304,13 @@ function parseReceipt(lines){
     var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').trim();
     var low = name.toLowerCase();
     if (/sous[- ]?total|subtotal/.test(low)) { sub = price; return; }
-    if (/\btps\b|\bgst\b/.test(low)) { tps = price; return; }
-    if (/\btvq\b|\bqst\b/.test(low)) { tvq = price; return; }
+    if (/\btps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
+    if (/\btvq\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     if (/^total\b|total à payer|montant dû|balance due/.test(low)) { total = price; return; }
-    if (/mastercard|visa|débit|debit|comptant|cash|monnaie|change|solde|points|économ|econom|rabais total/.test(low)) return;
+    if (/master\s?card|visa|débit|debit|comptant|cash|monnaie|change|solde|points|économ|econom|rabais total/.test(low)) {
+      if (total === null && /master\s?card|visa|débit|debit|comptant|cash/.test(low)) total = price;
+      return;
+    }
     if (!name || !/[a-zà-ÿ]/i.test(name)) return;
     if (/^\d+$/.test(name.replace(/\s/g,''))) return; // bare barcode/PLU line
     items.push({ name: name, price: price });
@@ -285,42 +323,94 @@ function parseReceipt(lines){
     if (!store && L.length > 2 && /[a-zà-ÿ]/i.test(L) && !PRICE_RE.test(L) && !/facture|invoice|reçu|receipt/i.test(L)) store = L;
     if (store && date) break;
   }
-  return { items: items, sub: sub, tps: tps, tvq: tvq, total: total, store: store, date: date };
+  return { items: items, sub: sub, tps: tps, tvq: tvq, total: total, store: store, date: date, taxIncl: taxIncl };
 }
 // __PARSE_END__
 
 /* ---------- OCR ---------- */
+// __SCORE_START__
+function scoreText(text, conf){
+  var s = 0;
+  String(text || '').split('\n').forEach(function(l){
+    l = l.trim(); if (!l) return;
+    if (PRICE_RE.test(l)) s += 10;
+    if (/total|sous|tps|tvq/i.test(l)) s += 5;
+  });
+  s += (String(text || '').match(/[a-zà-ÿ]/gi) || []).length / 50;
+  s += (conf || 0) / 20;
+  return s;
+}
+// __SCORE_END__
+function setProg(txt, pct, isErr){
+  $('prog').style.display = 'block';
+  $('prog').className = isErr ? 'err' : '';
+  if (txt !== null && txt !== undefined) $('progTxt').textContent = txt;
+  if (pct !== null && pct !== undefined) $('bar').style.width = Math.round(pct) + '%';
+}
 $('ocrBtn').onclick = function(){
-  if (typeof Tesseract === 'undefined') { alert('OCR engine failed to load (network?)'); return; }
+  if (typeof Tesseract === 'undefined') { setProg(t('ocrFail')('engine not loaded (network?)'), 0, true); return; }
+  var segs = cur().segments.slice(), n = segs.length;
   $('ocrBtn').disabled = true;
-  $('prog').style.display = 'block'; $('progTxt').textContent = t('loading'); $('bar').style.width = '2%';
-  var segLines = [], idx = 0;
+  setProg(t('loading'), 2);
+  var phase = 'load', segIdx = 0;
   Tesseract.createWorker(['fra','eng'], 1, {
     logger: function(m){
-      if (m.status === 'recognizing text')
-        $('bar').style.width = Math.round(((idx + m.progress) / cur().segments.length) * 100) + '%';
+      if (m.status === 'loading language traineddata') setProg(t('dlLang'), 5 + m.progress * 10);
+      else if (m.status === 'initializing api' || m.status === 'initializing tesseract')
+        setProg(t('initOcr'), 15 + m.progress * 5);
+      else if (m.status === 'recognizing text' && phase === 'recog')
+        setProg(null, 20 + ((segIdx + m.progress) / n) * 80);
     }
   }).then(function(worker){
+    var segLines = [], errors = [];
+    function recognizeSeg(i){
+      // probe orientation on downscaled image: 0 first, skip others if clearly readable
+      var angles = [0, 90, 270], best = null;
+      function probe(k){
+        if (k >= angles.length) return Promise.resolve(best);
+        var a = angles[k];
+        phase = 'probe';
+        setProg(t('probe')(i+1, n, a), 20 + ((i + k/angles.length*0.5) / n) * 80);
+        return preprocess(segs[i], a, 900).then(function(img){
+          return worker.recognize(img);
+        }).then(function(r){
+          var sc = scoreText(r.data.text, r.data.confidence);
+          if (!best || sc > best.score) best = { angle: a, score: sc };
+          if (a === 0 && sc >= 25) return best; // readable upright, no need to probe
+          return probe(k+1);
+        });
+      }
+      return probe(0).then(function(b){
+        phase = 'recog';
+        setProg(t('recog')(i+1, n, b.angle), 20 + ((i + 0.5) / n) * 80);
+        return preprocess(segs[i], b.angle, 1800).then(function(img){
+          return worker.recognize(img);
+        }).then(function(r){ return r.data.text.split('\n'); });
+      });
+    }
     function next(){
-      if (idx >= cur().segments.length){
+      if (segIdx >= n){
         worker.terminate();
-        $('prog').style.display = 'none'; $('ocrBtn').disabled = false;
-        showResult(mergeSegments(segLines));
+        $('ocrBtn').disabled = false;
+        var lines = mergeSegments(segLines);
+        var hasText = lines.some(function(l){ return /[a-zà-ÿ0-9]/i.test(l); });
+        if (errors.length && !hasText) { setProg(t('ocrFail')(errors[0]), 0, true); return; }
+        if (!hasText) { setProg(t('ocrEmpty'), 0, true); showResult(lines); return; }
+        $('prog').style.display = 'none';
+        showResult(lines);
         return;
       }
-      $('progTxt').textContent = t('seg')(idx+1, cur().segments.length);
-      preprocess(cur().segments[idx]).then(function(img){
-        return worker.recognize(img);
-      }).then(function(r){
-        segLines.push(r.data.text.split('\n')); idx++; next();
+      recognizeSeg(segIdx).then(function(lines){
+        segLines.push(lines); segIdx++; next();
       }).catch(function(e){
-        segLines.push([]); idx++; next();
+        errors.push(String(e && e.message || e));
+        segLines.push([]); segIdx++; next();
       });
     }
     next();
   }).catch(function(e){
-    $('prog').style.display = 'none'; $('ocrBtn').disabled = false;
-    alert('OCR error: ' + e);
+    $('ocrBtn').disabled = false;
+    setProg(t('ocrFail')(String(e && e.message || e)), 0, true);
   });
 };
 
@@ -355,13 +445,14 @@ function checkSums(){
   var sub = parseFloat($('inSub').value), tps = parseFloat($('inTps').value) || 0,
       tvq = parseFloat($('inTvq').value) || 0, total = parseFloat($('inTotal').value);
   var bad = false, msg = '';
+  var taxAdd = cur().taxIncl ? 0 : tps + tvq;
   if (!isNaN(sub) && Math.abs(sum - sub) > 0.02) bad = true;
-  if (!isNaN(total) && !isNaN(sub) && Math.abs(sub + tps + tvq - total) > 0.02) bad = true;
+  if (!isNaN(total) && !isNaN(sub) && Math.abs(sub + taxAdd - total) > 0.02) bad = true;
   if (isNaN(total)) msg = t('noTotal');
   else msg = bad ? t('mismatch') : t('match');
   $('checkTxt').textContent = msg;
   $('checkTxt').className = (!isNaN(total) && !bad) ? 'ok' : 'bad';
-  $('checkVal').textContent = isNaN(total) ? '' : fmt(sum + tps + tvq) + ' / ' + fmt(total);
+  $('checkVal').textContent = isNaN(total) ? '' : fmt(sum + taxAdd) + ' / ' + fmt(total);
   $('sumItems').className = (!isNaN(sub) && Math.abs(sum-sub) > 0.02) ? 'bad' : '';
   var c = cur(); c.items = items; c.sub = $('inSub').value; c.tps = $('inTps').value;
   c.tvq = $('inTvq').value; c.total = $('inTotal').value;
@@ -370,7 +461,7 @@ function checkSums(){
 ['inSub','inTps','inTvq','inTotal'].forEach(function(id){ $(id).oninput = checkSums; });
 function showResult(lines){
   var r = parseReceipt(lines);
-  var c = cur(); c.store = r.store; c.date = r.date; c.raw = lines.join('\n');
+  var c = cur(); c.store = r.store; c.date = r.date; c.raw = lines.join('\n'); c.taxIncl = !!r.taxIncl;
   c.items = r.items;
   c.sub = r.sub===null?'':r.sub.toFixed(2); c.tps = r.tps===null?'':r.tps.toFixed(2);
   c.tvq = r.tvq===null?'':r.tvq.toFixed(2); c.total = r.total===null?'':r.total.toFixed(2);
