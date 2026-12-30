@@ -118,7 +118,7 @@
     <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.30-receipt11</div>
+  <div class="foot">v2026.12.30-receipt12</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -461,9 +461,10 @@ function parseReceipt(lines){
     var taxSum = (tps || 0) + (tvq || 0), bestSub = sub, bestDiff = Infinity;
     sousVals.forEach(function(v){
       var diff = Math.abs(v + taxSum - total);
+      if (tps === null || tvq === null) diff = Math.abs(v * 1.14975 - total);
       if (diff < bestDiff) { bestDiff = diff; bestSub = v; }
     });
-    if (bestDiff < Math.abs(sub + taxSum - total)) sub = bestSub;
+    sub = bestSub;
   }
   if (tvq === null && sub !== null) {
     for (var ti2 = 0; ti2 < items.length; ti2++){
@@ -473,6 +474,16 @@ function parseReceipt(lines){
         tvq = it2.price; items.splice(ti2, 1); break;
       }
     }
+  }
+  if (tps === null && sub !== null && total !== null) {
+    var implied = total - sub - (tvq || 0);
+    if (Math.abs(implied - sub * 0.05) < 0.05) tps = Math.round(implied * 100) / 100;
+  }
+  // drop a >50%-of-subtotal line when items overshoot (header balance misread as item)
+  if (sub !== null) {
+    var sum1 = items.reduce(function(a, i){ return a + i.price; }, 0);
+    if (sum1 > sub + 0.02)
+      items = items.filter(function(it){ return it.price <= sub * 0.5; });
   }
   // if items overshoot subtotal, drop up to 3 spurious lines that reconcile exactly
   if (sub !== null && items.length <= 30) {
