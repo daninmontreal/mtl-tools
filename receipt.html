@@ -118,7 +118,7 @@
     <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.30-receipt8</div>
+  <div class="foot">v2026.12.30-receipt9</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -381,7 +381,7 @@ function parsePrice(s){
   var v = parseFloat(s);
   return isNaN(v) ? null : (neg ? -v : v);
 }
-var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?(?:\s*[A-Za-z]{1,4}){0,3}\s*$/;
+var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?(?:\s*[A-Za-z0-9]{1,4}){0,3}\s*$/;
 function normLine(s){ return s.toLowerCase().replace(/[^a-z0-9à-ÿ]/g,''); }
 function mergeSegments(segLines){
   var out = [];
@@ -404,7 +404,11 @@ function parseReceipt(lines){
   function setTotal(price, tier){ if (tier > totalTier) { total = price; totalTier = tier; } }
   lines.forEach(function(raw){
     var line = raw.trim(); if (!line) return;
-    var m = line.match(PRICE_RE);
+    // last price-like token on the line (OCR junk may follow it; unit price may precede it)
+    var cands = [], cm, cre = /-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2}/g;
+    while ((cm = cre.exec(line)) !== null) cands.push(cm);
+    var m = cands.length ? cands[cands.length - 1] : null;
+    if (m && cands.length === 1 && /@/.test(line.slice(0, m.index))) m = null; // unit-price-only line
     if (!m) {
       // payment/total lines may carry a date after the amount: "MasterCard 280.00$ 2026-05-07"
       var lowAll = line.toLowerCase();
@@ -415,21 +419,39 @@ function parseReceipt(lines){
       }
       return;
     }
-    var price = parsePrice(m[1]); if (price === null) return;
+    var price = parsePrice(m[0]); if (price === null) return;
     var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').replace(/^[^a-zà-ÿ0-9]+/i,'').trim();
     var low = name.toLowerCase();
     if (/sous[- ]?total|subtotal/.test(low)) { if (sub === null) sub = price; return; }
     if (/\b[t1il]ps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     if (/\btv[qdo]\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     // ignore lines (OCR garbage may precede the keyword, so match anywhere, not just line start)
-    if (/économ|econom|savings|rabais|discount|escompte|gift ?card|carte.?cadeau|wechat|alipay|monnaie|change due|points|solde/.test(low)) return;
+    if (/économ|econom|savings|rabais|discount|esc\w*pte|[ée]n?ploy|gift ?card|carte.?cadeau|wechat|chat ?pay|alipay|monnaie|change due|points|solde/.test(low)) return;
     if (/\bbalance\b/.test(low) && !/balance due/.test(low)) return;
-    if (/\btotal\b|montant dû/.test(low)) { setTotal(price, 3); return; }
+    if (/\b[tf]otal\b|montant dû/.test(low)) { setTotal(price, 3); return; }
     if (/amount paye?d|montant payé|amount due|balance due|paid/.test(low)) { setTotal(price, 2); return; }
     if (/master\s?card|visa|débit|debit|comptant|cash|payment|paiement/.test(low)) { setTotal(price, 1); return; }
-    if (!name || !/[a-zà-ÿ]/i.test(name)) return;
+    if (!name || !/[a-zà-ÿ]/i.test(name)) {
+      if (sub !== null && total === null && price > 0) {
+        if (tps === null) tps = price; else if (tvq === null) tvq = price;
+      }
+      return;
+    }
     if (/^\d+$/.test(name.replace(/\s/g,''))) return; // bare barcode/PLU line
-    items.push({ name: name, price: price });
+    if (total !== null) return;
+    if (sub !== null && price > 0) {
+      if (tps === null && Math.abs(price - sub * 0.05) < 0.03) { tps = price; return; }
+      if (tvq === null && Math.abs(price - sub * 0.09975) < 0.03) { tvq = price; return; }
+    }
+    var dup = items.some(function(it){
+      if (Math.abs(it.price - price) > 0.001) return false;
+      var a = normLine(it.name), b = normLine(name);
+      return a.indexOf(b) >= 0 || b.indexOf(a) >= 0 || a.length < 12 || b.length < 12;
+    });
+    if (!dup) items.push({ name: name, price: price });
+  });
+  if (sub !== null) items = items.filter(function(it){
+    return Math.abs(it.price - sub) > 0.001 && Math.abs(it.price) <= sub * 1.5 + 0.01;
   });
   var store = '', date = '';
   for (var i = 0; i < lines.length; i++) {
@@ -505,6 +527,7 @@ $('ocrBtn').onclick = function(){
         setProg(null, 20 + ((doneSegs + m.progress) / totalSegs) * 80);
     }
   }).then(function(worker){
+    worker.setParameters({ tessedit_pageseg_mode: '6' });
     var errors = [];
     function recognizeSeg(src){
       var angles = [0, 90, 270], best = null;
@@ -530,8 +553,15 @@ $('ocrBtn').onclick = function(){
           function nextBand(){
             if (bi >= bands.length) return Promise.resolve(mergeSegments(out));
             return preprocess(bands[bi], 0, 1800).then(function(img){
-              return worker.recognize(img);
-            }).then(function(r){ out.push(r.data.text.split('\n')); bi++; return nextBand(); });
+              return worker.setParameters({ tessedit_pageseg_mode: '6' })
+                .then(function(){ return worker.recognize(img); })
+                .then(function(r){
+                  out.push(r.data.text.split('\n'));
+                  return worker.setParameters({ tessedit_pageseg_mode: '4' })
+                    .then(function(){ return worker.recognize(img); });
+                })
+                .then(function(r){ out.push(r.data.text.split('\n')); bi++; return nextBand(); });
+            });
           }
           return nextBand();
         });
