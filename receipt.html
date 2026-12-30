@@ -118,7 +118,7 @@
     <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.30-receipt9</div>
+  <div class="foot">v2026.12.30-receipt10</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -399,10 +399,10 @@ function mergeSegments(segLines){
   return out;
 }
 function parseReceipt(lines){
-  var items = [], sub = null, tps = null, tvq = null, total = null, totalTier = 0, taxIncl = false;
+  var items = [], sousVals = [], sub = null, tps = null, tvq = null, total = null, totalTier = 0, taxIncl = false;
   // total priority: explicit Total (3) > Amount Paid/Due (2) > payment line (1); Balance never counts
   function setTotal(price, tier){ if (tier > totalTier) { total = price; totalTier = tier; } }
-  lines.forEach(function(raw){
+  lines.forEach(function(raw, lineIdx){
     var line = raw.trim(); if (!line) return;
     // last price-like token on the line (OCR junk may follow it; unit price may precede it)
     var cands = [], cm, cre = /-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2}/g;
@@ -422,7 +422,7 @@ function parseReceipt(lines){
     var price = parsePrice(m[0]); if (price === null) return;
     var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').replace(/^[^a-zà-ÿ0-9]+/i,'').trim();
     var low = name.toLowerCase();
-    if (/sous[- ]?total|subtotal/.test(low)) { if (sub === null) sub = price; return; }
+    if (/sous[- ]?total|subtotal/.test(low)) { sousVals.push(price); if (sub === null) sub = price; return; }
     if (/\b[t1il]ps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     if (/\btv[qdo]\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     // ignore lines (OCR garbage may precede the keyword, so match anywhere, not just line start)
@@ -441,18 +441,40 @@ function parseReceipt(lines){
     if (total !== null) return;
     if (sub !== null && price > 0) {
       if (tps === null && Math.abs(price - sub * 0.05) < 0.03) { tps = price; return; }
-      if (tvq === null && Math.abs(price - sub * 0.09975) < 0.03) { tvq = price; return; }
+      if (tvq === null && price > sub * 0.085 && price < sub * 0.105) { tvq = price; return; }
     }
     var dup = items.some(function(it){
       if (Math.abs(it.price - price) > 0.001) return false;
+      if (lineIdx - it._line <= 8) return true;
       var a = normLine(it.name), b = normLine(name);
       return a.indexOf(b) >= 0 || b.indexOf(a) >= 0 || a.length < 12 || b.length < 12;
     });
-    if (!dup) items.push({ name: name, price: price });
+    if (!dup) items.push({ name: name, price: price, _line: lineIdx });
   });
-  if (sub !== null) items = items.filter(function(it){
-    return Math.abs(it.price - sub) > 0.001 && Math.abs(it.price) <= sub * 1.5 + 0.01;
+  items = items.filter(function(it){
+    if (sousVals.some(function(v){ return Math.abs(it.price - v) < 0.001; })) return false;
+    if (total !== null && Math.abs(it.price - total) < 0.001) return false;
+    if (sub !== null && Math.abs(it.price) > sub * 1.5 + 0.01) return false;
+    return true;
   });
+  // if items overshoot subtotal, drop up to 3 spurious lines that reconcile exactly
+  if (sub !== null && items.length <= 30) {
+    var sum0 = items.reduce(function(a, i){ return a + i.price; }, 0);
+    if (sum0 > sub + 0.02) {
+      var excess = sum0 - sub, drop = null;
+      (function search(start, left, acc, chosen){
+        if (drop) return;
+        if (Math.abs(acc - excess) < 0.02 && chosen.length) { drop = chosen.slice(); return; }
+        if (!left || acc > excess + 0.02) return;
+        for (var i = start; i < items.length; i++){
+          chosen.push(i); search(i + 1, left - 1, acc + items[i].price, chosen); chosen.pop();
+          if (drop) return;
+        }
+      })(0, 3, 0, []);
+      if (drop) items = items.filter(function(_, i){ return drop.indexOf(i) < 0; });
+    }
+  }
+  items.forEach(function(it){ delete it._line; });
   var store = '', date = '';
   for (var i = 0; i < lines.length; i++) {
     var L = lines[i].trim();
@@ -473,15 +495,51 @@ function splitBands(src, angle){
     var img = new Image();
     img.onerror = function(){ res([src]); };
     img.onload = function(){
-      if (img.height < 1400 || img.height / img.width < 1.25) { res([src]); return; }
+      // auto-crop to the bright receipt strip (columns mostly bright)
+      var x0 = 0, x1 = img.width;
+      try {
+        var sw = Math.max(50, Math.round(img.width / 4)), sh = Math.max(50, Math.round(img.height / 4));
+        var sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
+        var sctx = sc.getContext('2d'); sctx.drawImage(img, 0, 0, sw, sh);
+        var d = sctx.getImageData(0, 0, sw, sh).data;
+        var runStart = -1, bestRun = null;
+        for (var x = 0; x <= sw; x++){
+          var bright = 0;
+          if (x < sw) for (var y = 0; y < sh; y++){
+            var p = (y * sw + x) * 4;
+            if (0.299*d[p] + 0.587*d[p+1] + 0.114*d[p+2] > 180) bright++;
+          }
+          var isBright = x < sw && bright / sh > 0.45;
+          if (isBright && runStart < 0) runStart = x;
+          if (!isBright && runStart >= 0){
+            if (!bestRun || x - runStart > bestRun[1] - bestRun[0]) bestRun = [runStart, x];
+            runStart = -1;
+          }
+        }
+        if (bestRun){
+          var rw = (bestRun[1] - bestRun[0]) / sw;
+          if (rw > 0.35 && rw < 0.85){
+            var margin = Math.round(img.width * 0.03);
+            x0 = Math.max(0, Math.round(bestRun[0] / sw * img.width) - margin);
+            x1 = Math.min(img.width, Math.round(bestRun[1] / sw * img.width) + margin);
+          }
+        }
+      } catch (e) {}
+      var cw = x1 - x0;
+      if (img.height < 1400 || img.height / img.width < 1.25){
+        if (cw === img.width) { res([src]); return; }
+        var cc = document.createElement('canvas'); cc.width = cw; cc.height = img.height;
+        cc.getContext('2d').drawImage(img, x0, 0, cw, img.height, 0, 0, cw, img.height);
+        res([cc.toDataURL('image/png')]); return;
+      }
       var bands = [], n = 3, overlap = 0.12;
       var bh = img.height / n;
       for (var i = 0; i < n; i++){
         var y0 = Math.max(0, Math.round(i * bh - bh * overlap));
         var y1 = Math.min(img.height, Math.round((i + 1) * bh + bh * overlap));
         var c = document.createElement('canvas');
-        c.width = img.width; c.height = y1 - y0;
-        c.getContext('2d').drawImage(img, 0, y0, img.width, y1 - y0, 0, 0, img.width, y1 - y0);
+        c.width = cw; c.height = y1 - y0;
+        c.getContext('2d').drawImage(img, x0, y0, cw, y1 - y0, 0, 0, cw, y1 - y0);
         bands.push(c.toDataURL('image/png'));
       }
       res(bands);
@@ -556,11 +614,14 @@ $('ocrBtn').onclick = function(){
               return worker.setParameters({ tessedit_pageseg_mode: '6' })
                 .then(function(){ return worker.recognize(img); })
                 .then(function(r){
-                  out.push(r.data.text.split('\n'));
+                  var best = r;
                   return worker.setParameters({ tessedit_pageseg_mode: '4' })
-                    .then(function(){ return worker.recognize(img); });
-                })
-                .then(function(r){ out.push(r.data.text.split('\n')); bi++; return nextBand(); });
+                    .then(function(){ return worker.recognize(img); })
+                    .then(function(r2){
+                      if (scoreText(r2.data.text, r2.data.confidence) > scoreText(best.data.text, best.data.confidence)) best = r2;
+                      out.push(best.data.text.split('\n')); bi++; return nextBand();
+                    });
+                });
             });
           }
           return nextBand();
