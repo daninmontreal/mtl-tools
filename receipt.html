@@ -118,7 +118,7 @@
     <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.30-receipt10</div>
+  <div class="foot">v2026.12.30-receipt11</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -401,7 +401,7 @@ function mergeSegments(segLines){
 function parseReceipt(lines){
   var items = [], sousVals = [], sub = null, tps = null, tvq = null, total = null, totalTier = 0, taxIncl = false;
   // total priority: explicit Total (3) > Amount Paid/Due (2) > payment line (1); Balance never counts
-  function setTotal(price, tier){ if (tier > totalTier) { total = price; totalTier = tier; } }
+  function setTotal(price, tier){ if (tier > totalTier || (tier === totalTier && tier === 3 && price > total)) { total = price; totalTier = tier; } }
   lines.forEach(function(raw, lineIdx){
     var line = raw.trim(); if (!line) return;
     // last price-like token on the line (OCR junk may follow it; unit price may precede it)
@@ -457,6 +457,23 @@ function parseReceipt(lines){
     if (sub !== null && Math.abs(it.price) > sub * 1.5 + 0.01) return false;
     return true;
   });
+  if (total !== null && sousVals.length > 1) {
+    var taxSum = (tps || 0) + (tvq || 0), bestSub = sub, bestDiff = Infinity;
+    sousVals.forEach(function(v){
+      var diff = Math.abs(v + taxSum - total);
+      if (diff < bestDiff) { bestDiff = diff; bestSub = v; }
+    });
+    if (bestDiff < Math.abs(sub + taxSum - total)) sub = bestSub;
+  }
+  if (tvq === null && sub !== null) {
+    for (var ti2 = 0; ti2 < items.length; ti2++){
+      var it2 = items[ti2];
+      if (it2.name.replace(/[^a-zà-ÿ]/gi,'').length <= 3 &&
+          it2.price > sub * 0.085 && it2.price < sub * 0.105) {
+        tvq = it2.price; items.splice(ti2, 1); break;
+      }
+    }
+  }
   // if items overshoot subtotal, drop up to 3 spurious lines that reconcile exactly
   if (sub !== null && items.length <= 30) {
     var sum0 = items.reduce(function(a, i){ return a + i.price; }, 0);
@@ -611,17 +628,9 @@ $('ocrBtn').onclick = function(){
           function nextBand(){
             if (bi >= bands.length) return Promise.resolve(mergeSegments(out));
             return preprocess(bands[bi], 0, 1800).then(function(img){
-              return worker.setParameters({ tessedit_pageseg_mode: '6' })
+              return worker.setParameters({ tessedit_pageseg_mode: '4' })
                 .then(function(){ return worker.recognize(img); })
-                .then(function(r){
-                  var best = r;
-                  return worker.setParameters({ tessedit_pageseg_mode: '4' })
-                    .then(function(){ return worker.recognize(img); })
-                    .then(function(r2){
-                      if (scoreText(r2.data.text, r2.data.confidence) > scoreText(best.data.text, best.data.confidence)) best = r2;
-                      out.push(best.data.text.split('\n')); bi++; return nextBand();
-                    });
-                });
+                .then(function(r){ out.push(r.data.text.split('\n')); bi++; return nextBand(); });
             });
           }
           return nextBand();
