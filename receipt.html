@@ -118,7 +118,7 @@
     <label class="saveImgRow"><input type="checkbox" class="saveImgChk"><span class="saveImgLb"></span></label>
     <details><summary id="rawSum"></summary><pre id="rawTxt"></pre></details>
   </div>
-  <div class="foot">v2026.12.28-receipt7</div>
+  <div class="foot">v2026.12.30-receipt8</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -348,8 +348,8 @@ function preprocess(src, angle, maxDim){
     img.onerror = function(){ rej(new Error('image load failed')); };
     img.onload = function(){
       var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      if (maxDim >= 1800 && img.width < 1000 && angle % 180 === 0)
-        scale = Math.min(2, 1400 / img.width);
+      if (maxDim >= 1800 && img.width < 1800 && angle % 180 === 0)
+        scale = Math.min(2, 1800 / img.width);
       var w = Math.round(img.width*scale), h = Math.round(img.height*scale);
       var c = document.createElement('canvas');
       if (angle % 180 === 0) { c.width = w; c.height = h; } else { c.width = h; c.height = w; }
@@ -381,7 +381,7 @@ function parsePrice(s){
   var v = parseFloat(s);
   return isNaN(v) ? null : (neg ? -v : v);
 }
-var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?\s*[A-Za-z]{0,4}\s*$/;
+var PRICE_RE = /(-?\d{1,4}(?:[ .,]\d{3})*[.,]\d{2})\s*\$?\s*-?(?:\s*[A-Za-z]{1,4}){0,3}\s*$/;
 function normLine(s){ return s.toLowerCase().replace(/[^a-z0-9à-ÿ]/g,''); }
 function mergeSegments(segLines){
   var out = [];
@@ -418,11 +418,11 @@ function parseReceipt(lines){
     var price = parsePrice(m[1]); if (price === null) return;
     var name = line.slice(0, m.index).replace(/[\s.·•*_-]+$/,'').replace(/^[^a-zà-ÿ0-9]+/i,'').trim();
     var low = name.toLowerCase();
-    if (/sous[- ]?total|subtotal/.test(low)) { sub = price; return; }
-    if (/\btps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
-    if (/\btvq\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
+    if (/sous[- ]?total|subtotal/.test(low)) { if (sub === null) sub = price; return; }
+    if (/\b[t1il]ps\b|\bgst\b/.test(low)) { tps = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
+    if (/\btv[qdo]\b|\bqst\b/.test(low)) { tvq = price; if (/inclus|included/.test(low)) taxIncl = true; return; }
     // ignore lines (OCR garbage may precede the keyword, so match anywhere, not just line start)
-    if (/économ|econom|savings|rabais|discount|monnaie|change due|points|solde/.test(low)) return;
+    if (/économ|econom|savings|rabais|discount|escompte|gift ?card|carte.?cadeau|wechat|alipay|monnaie|change due|points|solde/.test(low)) return;
     if (/\bbalance\b/.test(low) && !/balance due/.test(low)) return;
     if (/\btotal\b|montant dû/.test(low)) { setTotal(price, 3); return; }
     if (/amount paye?d|montant payé|amount due|balance due|paid/.test(low)) { setTotal(price, 2); return; }
@@ -442,6 +442,31 @@ function parseReceipt(lines){
   return { items: items, sub: sub, tps: tps, tvq: tvq, total: total, store: store, date: date, taxIncl: taxIncl };
 }
 // __PARSE_END__
+
+
+function splitBands(src, angle){
+  // Tall whole-receipt photo: OCR in 3 overlapping horizontal bands so text stays large.
+  return new Promise(function(res){
+    if (angle % 180 !== 0) { res([src]); return; }
+    var img = new Image();
+    img.onerror = function(){ res([src]); };
+    img.onload = function(){
+      if (img.height < 1400 || img.height / img.width < 1.25) { res([src]); return; }
+      var bands = [], n = 3, overlap = 0.12;
+      var bh = img.height / n;
+      for (var i = 0; i < n; i++){
+        var y0 = Math.max(0, Math.round(i * bh - bh * overlap));
+        var y1 = Math.min(img.height, Math.round((i + 1) * bh + bh * overlap));
+        var c = document.createElement('canvas');
+        c.width = img.width; c.height = y1 - y0;
+        c.getContext('2d').drawImage(img, 0, y0, img.width, y1 - y0, 0, 0, img.width, y1 - y0);
+        bands.push(c.toDataURL('image/png'));
+      }
+      res(bands);
+    };
+    img.src = src;
+  });
+}
 
 /* ---------- OCR ---------- */
 // __SCORE_START__
@@ -500,9 +525,16 @@ $('ocrBtn').onclick = function(){
       return probe(0).then(function(b){
         phase = 'recog';
         setProg(t('recog')(doneSegs + 1, totalSegs, b.angle), 20 + ((doneSegs + 0.5) / totalSegs) * 80);
-        return preprocess(src, b.angle, 1800).then(function(img){
-          return worker.recognize(img);
-        }).then(function(r){ return r.data.text.split('\n'); });
+        return splitBands(src, b.angle).then(function(bands){
+          var out = [], bi = 0;
+          function nextBand(){
+            if (bi >= bands.length) return Promise.resolve(mergeSegments(out));
+            return preprocess(bands[bi], 0, 1800).then(function(img){
+              return worker.recognize(img);
+            }).then(function(r){ out.push(r.data.text.split('\n')); bi++; return nextBand(); });
+          }
+          return nextBand();
+        });
       });
     }
     function processReceipt(ti){
